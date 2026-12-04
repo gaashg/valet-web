@@ -9,7 +9,7 @@
 
 import { he } from "../src/strings/he";
 
-import { expect, expectAccessible, expectPhoneLayout, lastEmail, test } from "./fixtures";
+import { expect, expectAccessible, expectPhoneLayout, lastEmail, open, test } from "./fixtures";
 
 test("welcome: right to left, fits the phone, accessible", async ({ page, seed }) => {
   void seed;
@@ -20,7 +20,7 @@ test("welcome: right to left, fits the phone, accessible", async ({ page, seed }
 });
 
 test("login with a password lands on home", async ({ page, seed }) => {
-  await page.goto("/login");
+  await open(page, "/login");
   await expectAccessible(page);
   await page.getByLabel(he.fields.email).fill(seed.people.dana);
   await page.getByLabel(he.fields.password).fill(seed.password);
@@ -31,7 +31,7 @@ test("login with a password lands on home", async ({ page, seed }) => {
 });
 
 test("a wrong password says so", async ({ page, seed }) => {
-  await page.goto("/login");
+  await open(page, "/login");
   await page.getByLabel(he.fields.email).fill(seed.people.dana);
   await page.getByLabel(he.fields.password).fill("not-the-password");
   await page.getByRole("button", { name: he.login.submit }).click();
@@ -41,7 +41,7 @@ test("a wrong password says so", async ({ page, seed }) => {
 
 test("signup, confirm the email, join with the building code, then wait for approval", async ({ page, seed }) => {
   const email = "shir@example.org";
-  await page.goto("/signup");
+  await open(page, "/signup");
   await expectAccessible(page);
   await page.getByLabel(he.fields.email).fill(email);
   await page.getByLabel(he.signup.passwordOptional).fill("shir-password-1");

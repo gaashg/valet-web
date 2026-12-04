@@ -67,3 +67,55 @@ jobs:
       - run: npm run gen:api
       - name: Types match the server
         run: git diff --exit-code -- src/lib/api/schema.d.ts || (echo "::error::Run 'npm run gen:api' with valet-api checked out at ../parking-api, and commit the result." && exit 1)
+
+  # End-to-end: this app's production build on two phones (Chromium as Android, WebKit
+  # as iPhone), against valet-api's main with a throwaway database. See e2e/README.md.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: parking-web
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: parking_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/parking_e2e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: parking-web
+      - uses: actions/checkout@v4
+        with:
+          repository: gaashg/valet-api
+          path: parking-api
+      - uses: astral-sh/setup-uv@v6
+        with:
+          working-directory: parking-api
+          cache-dependency-glob: parking-api/uv.lock
+      - run: uv sync --locked
+        working-directory: parking-api
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: parking-web/package-lock.json
+      - run: npm ci
+      # The full Chromium (channel "chromium") and WebKit; no headless shell.
+      - run: npx playwright install --with-deps --no-shell chromium webkit
+      # CI=true: Playwright starts the API and the web build itself.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            parking-web/playwright-report/
+            parking-web/test-results/
+          retention-days: 7

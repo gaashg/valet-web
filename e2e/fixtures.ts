@@ -42,6 +42,18 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
+/**
+ * Open a server-rendered page and wait until React has hydrated its form. Typing
+ * earlier is lost: hydration resets controlled fields (seen on WebKit).
+ */
+export async function open(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.waitForFunction(() => {
+    const field = document.querySelector("main input, main button");
+    return field !== null && Object.keys(field).some((key) => key.startsWith("__reactProps$"));
+  });
+}
+
 /** Log in through the API, and put the session where the app keeps it (lib/session.ts). */
 export async function loginAs(page: Page, seed: Seed, who: Person, path = "/"): Promise<void> {
   const response = await page.request.post("/api/auth/login", {
