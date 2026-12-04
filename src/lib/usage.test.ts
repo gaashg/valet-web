@@ -9,7 +9,13 @@
 
 import { describe, expect, it } from "vitest";
 
-import { megabytes, meters, tickIsStale, type Usage } from "./usage";
+import {
+  megabytes,
+  meters,
+  tickHadFailures,
+  tickIsStale,
+  type Usage,
+} from "./usage";
 
 const MB = 1024 * 1024;
 const usage: Usage = {
@@ -22,6 +28,7 @@ const usage: Usage = {
   emails_today: 3,
   emails_limit: 400,
   last_tick: "2026-12-10T05:58:00Z",
+  last_ok_tick: "2026-12-10T05:58:00Z",
   notifications_failed: 0,
   notifications_retrying: 0,
 };
@@ -33,15 +40,26 @@ describe("usage", () => {
 
   it("builds a meter for each free tier, warning near the limit", () => {
     const [database, storage, users, emails] = meters(usage);
-    expect(database).toMatchObject({ text: "12.3 MB מתוך 500 MB", near: false });
+    expect(database).toMatchObject({
+      text: "12.3 MB מתוך 500 MB",
+      near: false,
+    });
     expect(database!.share).toBeCloseTo(12.34 / 500);
-    expect(storage).toEqual({ label: "קבצים (שרטוטים)", text: "לא ידוע כאן", share: null, near: false });
+    expect(storage).toEqual({
+      label: "קבצים (שרטוטים)",
+      text: "לא ידוע כאן",
+      share: null,
+      near: false,
+    });
     expect(users).toMatchObject({ share: 0.9, near: true });
     expect(emails).toMatchObject({ text: "3 מתוך 400", near: false });
   });
 
   it("caps the share at the limit", () => {
-    expect(meters({ ...usage, emails_today: 900 })[3]).toMatchObject({ share: 1, near: true });
+    expect(meters({ ...usage, emails_today: 900 })[3]).toMatchObject({
+      share: 1,
+      near: true,
+    });
   });
 
   it("finds a scheduler that stopped", () => {
@@ -49,5 +67,16 @@ describe("usage", () => {
     expect(tickIsStale("2026-12-10T05:58:00Z", now)).toBe(false);
     expect(tickIsStale("2026-12-10T05:44:00Z", now)).toBe(true);
     expect(tickIsStale(null, now)).toBe(true);
+  });
+
+  it("finds a scheduler whose jobs fail", () => {
+    expect(
+      tickHadFailures("2026-12-10T05:58:00Z", "2026-12-10T05:58:00Z"),
+    ).toBe(false);
+    expect(
+      tickHadFailures("2026-12-10T05:58:00Z", "2026-12-10T05:23:00Z"),
+    ).toBe(true);
+    expect(tickHadFailures("2026-12-10T05:58:00Z", null)).toBe(true);
+    expect(tickHadFailures(null, null)).toBe(false);
   });
 });

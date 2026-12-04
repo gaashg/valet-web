@@ -3139,6 +3139,8 @@ export interface components {
             emails_limit: number;
             /** Last Tick */
             last_tick: string | null;
+            /** Last Ok Tick */
+            last_ok_tick: string | null;
             /** Notifications Failed */
             notifications_failed: number;
             /** Notifications Retrying */
@@ -4409,6 +4411,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

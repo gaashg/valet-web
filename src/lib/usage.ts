@@ -25,12 +25,28 @@ export function megabytes(bytes: number): string {
   return he.system.megabytes(number.format(bytes / MB));
 }
 
-export type Meter = { label: string; text: string; share: number | null; near: boolean };
+export type Meter = {
+  label: string;
+  text: string;
+  share: number | null;
+  near: boolean;
+};
 
-function meter(label: string, used: number | null, limit: number, format: (value: number) => string): Meter {
-  if (used === null) return { label, text: he.system.unknown, share: null, near: false };
+function meter(
+  label: string,
+  used: number | null,
+  limit: number,
+  format: (value: number) => string,
+): Meter {
+  if (used === null)
+    return { label, text: he.system.unknown, share: null, near: false };
   const share = limit > 0 ? Math.min(1, used / limit) : 0;
-  return { label, text: he.system.of(format(used), format(limit)), share, near: share >= NEAR_LIMIT };
+  return {
+    label,
+    text: he.system.of(format(used), format(limit)),
+    share,
+    near: share >= NEAR_LIMIT,
+  };
 }
 
 /** The free tiers, in the order the screen shows them. */
@@ -38,15 +54,33 @@ export function meters(usage: Usage): Meter[] {
   const m = he.system.meters;
   const plain = (value: number) => number.format(value);
   return [
-    meter(m.database, usage.database_bytes, usage.database_limit_bytes, megabytes),
+    meter(
+      m.database,
+      usage.database_bytes,
+      usage.database_limit_bytes,
+      megabytes,
+    ),
     meter(m.storage, usage.storage_bytes, usage.storage_limit_bytes, megabytes),
     meter(m.activeUsers, usage.active_users, usage.active_users_limit, plain),
     meter(m.emails, usage.emails_today, usage.emails_limit, plain),
   ];
 }
 
+/** True when the last tick ran but some of its jobs failed (the server's log has which). */
+export function tickHadFailures(
+  lastTick: string | null,
+  lastOkTick: string | null,
+): boolean {
+  if (!lastTick) return false;
+  return (
+    !lastOkTick || toDate(lastOkTick).getTime() < toDate(lastTick).getTime()
+  );
+}
+
 /** True when the last tick is older than it should be. */
 export function tickIsStale(lastTick: string | null, now: Date): boolean {
   if (!lastTick) return true;
-  return now.getTime() - toDate(lastTick).getTime() > STALE_TICK_MINUTES * MINUTE_MS;
+  return (
+    now.getTime() - toDate(lastTick).getTime() > STALE_TICK_MINUTES * MINUTE_MS
+  );
 }

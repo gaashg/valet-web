@@ -57,7 +57,11 @@ export const he = {
 
   welcome: {
     tagline: "חניות פנויות בבניין, בין שכנים.",
-    points: ["לראות מה פנוי עכשיו", "להזמין בלחיצה, בלי לחכות לאישור", "לפרסם את החנייה כשהיא ריקה"],
+    points: [
+      "לראות מה פנוי עכשיו",
+      "להזמין בלחיצה, בלי לחכות לאישור",
+      "לפרסם את החנייה כשהיא ריקה",
+    ],
     login: "כניסה",
     signup: "הרשמה",
     inviteHint: "קיבלת הזמנה מוועד הבית? הקישור במייל מוביל ישר להרשמה.",
@@ -97,7 +101,8 @@ export const he = {
     stepOf: (step: number, total: number) => `שלב ${step} מתוך ${total}`,
     accountTitle: "יצירת חשבון",
     passwordOptional: "סיסמה (לא חובה)",
-    passwordHint: "10 תווים לפחות. אפשר גם בלי סיסמה, ולהיכנס כל פעם עם קישור במייל.",
+    passwordHint:
+      "10 תווים לפחות. אפשר גם בלי סיסמה, ולהיכנס כל פעם עם קישור במייל.",
     passwordTooShort: "הסיסמה צריכה להיות באורך 10 תווים לפחות.",
     passwordTooLong: "הסיסמה ארוכה מדי.",
     createAccount: "ליצור חשבון",
@@ -117,7 +122,7 @@ export const he = {
     chooseSpotsHint: "אפשר לבחור יותר מחנייה אחת.",
     noSpot: "אין לי חנייה",
     noSpotsListed: "אין חניות ברשימה של הבניין.",
-    pickSpotOrNone: "צריך לבחור חנייה, או \"אין לי חנייה\".",
+    pickSpotOrNone: 'צריך לבחור חנייה, או "אין לי חנייה".',
     detailsTitle: "פרטים אישיים",
     phoneHint: "מספר נייד, למשל 050-1234567.",
     invalidPhone: "מספר הטלפון לא נראה תקין.",
@@ -187,9 +192,11 @@ export const he = {
   about: {
     title: "אודות ורישיון",
     link: "אודות ורישיון",
-    intro: "שכנייה היא תוכנה חופשית בקוד פתוח, לשיתוף חניות בין דיירים של בניין אחד.",
+    intro:
+      "שכנייה היא תוכנה חופשית בקוד פתוח, לשיתוף חניות בין דיירים של בניין אחד.",
     licenseLabel: "הרישיון:",
-    licenseTerms: "עם תנאי ייחוס נוספים: כל עותק וכל גרסה משונה שומרים על הקרדיט שלמטה.",
+    licenseTerms:
+      "עם תנאי ייחוס נוספים: כל עותק וכל גרסה משונה שומרים על הקרדיט שלמטה.",
     freedom:
       "מותר להשתמש בתוכנה, להעתיק אותה, לשנות אותה ולהפיץ אותה לפי תנאי הרישיון. גרסה משונה שרצה כשירות צריכה לתת למשתמשים שלה את קוד המקור שלה.",
     noWarranty: "התוכנה ניתנת כמו שהיא, בלי שום אחריות.",
@@ -204,10 +211,13 @@ export const he = {
     title: "התראות",
     today: "היום",
     earlier: "קודם",
-    empty: "אין התראות חדשות. כשמישהו יזמין, יבטל או כשהזמנה תתקרב לסוף, זה יופיע כאן.",
+    empty:
+      "אין התראות חדשות. כשמישהו יזמין, יבטל או כשהזמנה תתקרב לסוף, זה יופיע כאן.",
     unread: "חדשה",
-    minutesAgo: (minutes: number) => (minutes < 1 ? "עכשיו" : `לפני ${minutes} דק׳`),
-    noChannel: "כרגע ההתראות מופיעות רק כאן. כדי לקבל אותן גם כשהאפליקציה סגורה, אפשר להפעיל התראות.",
+    minutesAgo: (minutes: number) =>
+      minutes < 1 ? "עכשיו" : `לפני ${minutes} דק׳`,
+    noChannel:
+      "כרגע ההתראות מופיעות רק כאן. כדי לקבל אותן גם כשהאפליקציה סגורה, אפשר להפעיל התראות.",
     toSettings: "להגדרות ההתראות",
   },
 
@@ -225,11 +235,17 @@ export const he = {
     theme: {
       title: "ערכת עיצוב",
       help: "הבחירה נשמרת בחשבון, ועוברת לכל טלפון שמתחברים ממנו.",
-      names: { toy: "מכונית צעצוע", ticket: "כרטיס חניון", seventies: "שנות ה-70", meter: "מדחן" },
+      names: {
+        toy: "מכונית צעצוע",
+        ticket: "כרטיס חניון",
+        seventies: "שנות ה-70",
+        meter: "מדחן",
+      },
       chosen: (name: string) => `הערכה "${name}" נבחרה.`,
     },
     channels: "ערוצי התראה",
-    channelsHelp: "ההתראות תמיד מופיעות בפעמון. ערוץ מחובר מביא אותן לטלפון גם כשהאפליקציה סגורה.",
+    channelsHelp:
+      "ההתראות תמיד מופיעות בפעמון. ערוץ מחובר מביא אותן לטלפון גם כשהאפליקציה סגורה.",
     unavailable: "הערוץ הזה לא זמין כרגע.",
     push: {
       title: "התראות בטלפון",
@@ -238,14 +254,16 @@ export const he = {
       on: "פעיל בטלפון הזה",
       enabled: "ההתראות הופעלו בטלפון הזה.",
       disabled: "ההתראות כובו בטלפון הזה.",
-      devices: (count: number) => (count === 1 ? "פעיל במכשיר אחד" : `פעיל ב-${count} מכשירים`),
+      devices: (count: number) =>
+        count === 1 ? "פעיל במכשיר אחד" : `פעיל ב-${count} מכשירים`,
       unsupported: "הדפדפן הזה לא תומך בהתראות. אפשר לחבר טלגרם במקום.",
-      denied: "ההתראות חסומות בהגדרות הדפדפן. כדי להפעיל אותן, צריך לאשר התראות לאתר בהגדרות הטלפון.",
+      denied:
+        "ההתראות חסומות בהגדרות הדפדפן. כדי להפעיל אותן, צריך לאשר התראות לאתר בהגדרות הטלפון.",
       failed: "לא הצלחנו להפעיל התראות. אפשר לנסות שוב.",
       installTitle: "באייפון, התראות מגיעות רק מהאפליקציה שבמסך הבית:",
       installSteps: [
         "ללחוץ על כפתור השיתוף בתחתית Safari.",
-        "לבחור \"הוספה למסך הבית\".",
+        'לבחור "הוספה למסך הבית".',
         "לפתוח את שכנייה מהאייקון החדש, ולהפעיל כאן התראות.",
       ],
     },
@@ -253,7 +271,7 @@ export const he = {
       title: "טלגרם",
       connect: "לחבר טלגרם",
       open: "לפתוח את הבוט בטלגרם",
-      openHelp: "בטלגרם צריך ללחוץ על \"התחל\". הקישור תקף ל-10 דקות.",
+      openHelp: 'בטלגרם צריך ללחוץ על "התחל". הקישור תקף ל-10 דקות.',
       connected: "מחובר",
       disconnect: "לנתק",
       disconnected: "טלגרם נותק.",
@@ -275,7 +293,8 @@ export const he = {
     saved: "נשמר.",
     requests: "בקשות חנייה",
     requestsOn: "לקבל בקשות חנייה",
-    requestsOnHelp: "כשדייר מחפש חנייה, והחנייה שלך לא מוזמנת ולא פורסמה בזמן הזה.",
+    requestsOnHelp:
+      "כשדייר מחפש חנייה, והחנייה שלך לא מוזמנת ולא פורסמה בזמן הזה.",
     requestHours: "השעות לקבלת בקשות",
     requestHoursHelp: "בקשה שמגיעה מחוץ לשעות האלה מחכה לתחילת השעות שלך.",
     requestHoursFrom: "משעה",
@@ -290,9 +309,11 @@ export const he = {
     yesterday: "אתמול",
     // ISO weekdays: index 1 is Monday ... 7 is Sunday.
     weekdays: ["", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳", "א׳"],
-    dayDate: (weekday: string, dayMonth: string) => `יום ${weekday}, ${dayMonth}`,
+    dayDate: (weekday: string, dayMonth: string) =>
+      `יום ${weekday}, ${dayMonth}`,
     range: (day: string, from: string, to: string) => `${day}, ${from}–${to}`,
-    acrossDays: (fromDay: string, from: string, toDay: string, to: string) => `${fromDay} ${from} – ${toDay} ${to}`,
+    acrossDays: (fromDay: string, from: string, toDay: string, to: string) =>
+      `${fromDay} ${from} – ${toDay} ${to}`,
     hours: (h: number) => (h === 1 ? "שעה" : h === 2 ? "שעתיים" : `${h} שעות`),
     left: (minutes: number) => {
       if (minutes < 60) return `עוד ${minutes} דק׳`;
@@ -322,7 +343,8 @@ export const he = {
 
   vacate: {
     button: "פיניתי",
-    confirm: (label: string) => `האם לשחרר עכשיו את חנייה ${label}? אחרי זה היא תהיה פנויה לאחרים.`,
+    confirm: (label: string) =>
+      `האם לשחרר עכשיו את חנייה ${label}? אחרי זה היא תהיה פנויה לאחרים.`,
     confirmButton: "כן, פיניתי",
     done: (label: string) => `חנייה ${label} שוחררה. תודה!`,
   },
@@ -359,9 +381,12 @@ export const he = {
     chosen: "נבחרה",
     empty: "אין חניות פנויות בשעות האלה. רוצה לשאול את השכנים?",
     missing: (count: number) =>
-      count === 1 ? "חסרה חנייה אחת. לשאול את השכנים?" : `חסרות ${count} חניות. לשאול את השכנים?`,
+      count === 1
+        ? "חסרה חנייה אחת. לשאול את השכנים?"
+        : `חסרות ${count} חניות. לשאול את השכנים?`,
     sendRequest: "לשלוח בקשה",
-    book: (count: number) => (count === 1 ? "להזמין חנייה" : `להזמין ${count} חניות`),
+    book: (count: number) =>
+      count === 1 ? "להזמין חנייה" : `להזמין ${count} חניות`,
     coverage: (free: string) => `פס כיסוי: ${free}`,
   },
 
@@ -369,13 +394,19 @@ export const he = {
     title: "אישור הזמנה",
     spots: (labels: string) => `חניות: ${labels}`,
     oneSpot: (label: string) => `חנייה ${label}`,
-    anySpots: (count: number) => (count === 1 ? "החנייה הפנויה הראשונה" : `${count} החניות הפנויות הראשונות`),
+    anySpots: (count: number) =>
+      count === 1
+        ? "החנייה הפנויה הראשונה"
+        : `${count} החניות הפנויות הראשונות`,
     forGuest: "בשביל אורח",
     confirm: "לאשר",
     doneTitle: "ההזמנה אושרה",
-    yoursUntil: (label: string, time: string) => `חנייה ${label} שלך עד ${time}.`,
-    partial: (booked: number, requested: number) => `הוזמנו ${booked} חניות מתוך ${requested}.`,
-    taken: (label: string) => `חנייה ${label} הוזמנה ממש עכשיו. רעננו את הרשימה.`,
+    yoursUntil: (label: string, time: string) =>
+      `חנייה ${label} שלך עד ${time}.`,
+    partial: (booked: number, requested: number) =>
+      `הוזמנו ${booked} חניות מתוך ${requested}.`,
+    taken: (label: string) =>
+      `חנייה ${label} הוזמנה ממש עכשיו. רעננו את הרשימה.`,
     takenMany: "החניות הוזמנו ממש עכשיו. רעננו את הרשימה.",
     done: "סיום",
   },
@@ -402,7 +433,8 @@ export const he = {
     },
     guest: "לאורח",
     cancel: "לבטל",
-    confirmCancel: (label: string, when: string) => `לבטל את ההזמנה של חנייה ${label}, ${when}?`,
+    confirmCancel: (label: string, when: string) =>
+      `לבטל את ההזמנה של חנייה ${label}, ${when}?`,
     confirmCancelButton: "כן, לבטל",
     cancelled: "ההזמנה בוטלה.",
     extend: "להאריך",
@@ -441,7 +473,8 @@ export const he = {
     reasonTitle: (label: string) => `ביטול הזמנה על חנייה ${label}`,
     reasonHint: "ההזמנה תבוטל, והזמן הזה יוסר מהזמינות. המזמין יראה את הסיבה.",
     withdrawReasonTitle: "יש הזמנות בזמן הזה",
-    withdrawReasonHint: "כדי להסיר את הזמן, ההזמנות בו יבוטלו. המזמינים יראו את הסיבה.",
+    withdrawReasonHint:
+      "כדי להסיר את הזמן, ההזמנות בו יבוטלו. המזמינים יראו את הסיבה.",
     reasons: {
       owner_needs_spot: "החנייה נחוצה לי",
       maintenance: "תחזוקה בחניון",
@@ -449,7 +482,8 @@ export const he = {
     },
     reasonConfirm: "לבטל את ההזמנה",
     bookingCancelled: "ההזמנה בוטלה.",
-    cancelledCount: (count: number) => (count === 1 ? "הזמנה אחת בוטלה." : `${count} הזמנות בוטלו.`),
+    cancelledCount: (count: number) =>
+      count === 1 ? "הזמנה אחת בוטלה." : `${count} הזמנות בוטלו.`,
   },
 
   publish: {
@@ -482,24 +516,29 @@ export const he = {
   // "My spot is taken" (design 7.8, 12.5.3).
   occupied: {
     pick: "איזו חנייה תפוסה?",
-    pickHelp: "מי שהזמין את החנייה יקבל הודעה מיד. אם אין הזמנה, ההודעה תגיע לכל הדיירים בבניין.",
+    pickHelp:
+      "מי שהזמין את החנייה יקבל הודעה מיד. אם אין הזמנה, ההודעה תגיע לכל הדיירים בבניין.",
     confirm: (label: string) =>
       `לדווח שחנייה ${label} תפוסה? מי שהזמין אותה יקבל הודעה מיד. אם אין הזמנה, ההודעה תגיע לכל הדיירים בבניין.`,
     confirmButton: "כן, לדווח",
     noSpots: "אין חנייה פעילה שמשויכת לחשבון שלך.",
-    title: (label: string, time: string) => `חנייה ${label} תפוסה · דווח ב-${time}`,
+    title: (label: string, time: string) =>
+      `חנייה ${label} תפוסה · דווח ב-${time}`,
     homeMine: (label: string) => `חנייה ${label} תפוסה`,
     homeAsked: (label: string) => `הבעלים של חנייה ${label} מחכים`,
     homeOpen: "לפרטים",
     timelineLabel: "מה קרה עד עכשיו",
     reported: "הדיווח נשלח",
     sentBooker: (name: string, time: string, ended: boolean) =>
-      ended ? `נשלח ל${name} (ההזמנה הסתיימה ב-${time})` : `נשלח ל${name} (ההזמנה עד ${time})`,
+      ended
+        ? `נשלח ל${name} (ההזמנה הסתיימה ב-${time})`
+        : `נשלח ל${name} (ההזמנה עד ${time})`,
     answerComing: (name: string) => `${name}: מפנה תוך 5 דקות`,
     answerNotMe: (name: string) => `${name}: זה לא אני`,
     broadcastNoBooking: (count: number) =>
       `אין הזמנה פעילה לחנייה, ולכן ההודעה נשלחה לכל הדיירים בבניין (${count}).`,
-    broadcastNotMe: (count: number) => `ההודעה נשלחה לכל הדיירים בבניין (${count}).`,
+    broadcastNotMe: (count: number) =>
+      `ההודעה נשלחה לכל הדיירים בבניין (${count}).`,
     resolvedEvent: "סומן שהבעיה נפתרה",
     expiredEvent: "הדיווח נסגר אחרי שעתיים",
     waiting: "מחכים לתשובה. התשובות יופיעו כאן.",
@@ -509,9 +548,11 @@ export const he = {
     closedResolved: "הדיווח נסגר: הבעיה נפתרה.",
     closedExpired: "הדיווח נסגר.",
     askBookerTitle: (label: string) => `חנייה ${label} תפוסה`,
-    askBooker: (label: string) => `הבעלים של חנייה ${label} הגיעו ומחכים. אם הרכב שלך שם, אפשר לפנות?`,
+    askBooker: (label: string) =>
+      `הבעלים של חנייה ${label} הגיעו ומחכים. אם הרכב שלך שם, אפשר לפנות?`,
     askResidentTitle: (label: string) => `מישהו חונה בחנייה ${label}?`,
-    askResident: (label: string) => `הבעלים של חנייה ${label} הגיעו והחנייה תפוסה. אם הרכב שלך שם, אפשר לפנות?`,
+    askResident: (label: string) =>
+      `הבעלים של חנייה ${label} הגיעו והחנייה תפוסה. אם הרכב שלך שם, אפשר לפנות?`,
     coming: "מפנה תוך 5 דקות",
     notMe: "זה לא אני",
     answeredComing: "תודה! הבעלים של החנייה קיבלו הודעה שהרכב מתפנה.",
@@ -524,10 +565,14 @@ export const he = {
     title: "בקשות מהבניין",
     fromBuilding: "בקשה מהבניין",
     // Position as a word and total as a digit, as in the home mockup.
-    cardLabel: (position: string, total: number) => `בקשה מהבניין, ${position} מתוך ${total}`,
-    more: (count: number) => (count === 1 ? "ועוד בקשה" : `ועוד ${count} בקשות`),
+    cardLabel: (position: string, total: number) =>
+      `בקשה מהבניין, ${position} מתוך ${total}`,
+    more: (count: number) =>
+      count === 1 ? "ועוד בקשה" : `ועוד ${count} בקשות`,
     ask: (quantity: number, name: string) =>
-      quantity === 1 ? `אשמח למצוא חנייה - ${name}` : `אשמח למצוא ${quantity} חניות - ${name}`,
+      quantity === 1
+        ? `אשמח למצוא חנייה - ${name}`
+        : `אשמח למצוא ${quantity} חניות - ${name}`,
     offer: "החנייה שלי פנויה",
     next: "לבקשה הבאה",
     offerTitle: "החנייה שלך פנויה?",
@@ -535,8 +580,10 @@ export const he = {
       `לפרסם את חנייה ${label} ל${when} ולהזמין אותה מיד עבור ${name}?`,
     offerConfirm: "כן, החנייה פנויה",
     pickSpot: "איזו חנייה פנויה?",
-    pickSpotHelp: (when: string, name: string) => `החנייה תפורסם ל${when} ותוזמן מיד עבור ${name}.`,
-    offered: (label: string, name: string) => `תודה! חנייה ${label} הוזמנה עבור ${name}.`,
+    pickSpotHelp: (when: string, name: string) =>
+      `החנייה תפורסם ל${when} ותוזמן מיד עבור ${name}.`,
+    offered: (label: string, name: string) =>
+      `תודה! חנייה ${label} הוזמנה עבור ${name}.`,
     offeredBefore: "תודה! החנייה שלך כבר הוזמנה בשביל הבקשה הזו.",
     sorted: "כבר הסתדר, תודה!",
     noSpot: "החנייה שלך כבר לא פנויה בזמן הזה.",
@@ -546,25 +593,43 @@ export const he = {
     incoming: "בקשות שהגיעו אליך",
     incomingEmpty: "אין כרגע בקשות שאפשר לעזור בהן.",
     mine: "הבקשות שלי",
-    noneMine: "אין בקשות פתוחות. כשאין חנייה פנויה בחיפוש, אפשר לשאול את השכנים.",
+    noneMine:
+      "אין בקשות פתוחות. כשאין חנייה פנויה בחיפוש, אפשר לשאול את השכנים.",
     newRequest: "בקשה חדשה",
     newTitle: "בקשת חניות",
-    newHelp: "הבקשה תגיע לבעלי החניות שהחנייה שלהם לא מוזמנת בזמן הזה, בשעות שבהן הם מקבלים בקשות.",
+    newHelp:
+      "הבקשה תגיע לבעלי החניות שהחנייה שלהם לא מוזמנת בזמן הזה, בשעות שבהן הם מקבלים בקשות.",
     noteField: "הערה (לא חובה)",
     noteHint: "עד 140 תווים",
     forGuests: "בשביל אורחים",
     send: "לשלוח בקשה",
     freeNow: (free: number) =>
-      free === 1 ? "יש חנייה אחת פנויה בזמן הזה." : `יש ${free} חניות פנויות בזמן הזה.`,
+      free === 1
+        ? "יש חנייה אחת פנויה בזמן הזה."
+        : `יש ${free} חניות פנויות בזמן הזה.`,
     bookInstead: "אפשר להזמין אותן מיד, בלי לחכות לשכנים.",
     bookAndAsk: "להזמין אותן מיד, ולבקש מהשכנים רק את החסר.",
-    bookOnly: (count: number) => (count === 1 ? "להזמין את החנייה" : `להזמין ${count} חניות`),
-    bookThenAsk: (missing: number) => (missing === 1 ? "להזמין ולבקש עוד חנייה" : `להזמין ולבקש עוד ${missing}`),
+    bookOnly: (count: number) =>
+      count === 1 ? "להזמין את החנייה" : `להזמין ${count} חניות`,
+    bookThenAsk: (missing: number) =>
+      missing === 1 ? "להזמין ולבקש עוד חנייה" : `להזמין ולבקש עוד ${missing}`,
     back: "חזרה",
-    booked: (count: number) => (count === 1 ? "החנייה הוזמנה." : `הוזמנו ${count} חניות.`),
+    booked: (count: number) =>
+      count === 1 ? "החנייה הוזמנה." : `הוזמנו ${count} חניות.`,
     sent: "הבקשה נשלחה.",
     // Spots are counted in the feminine: "אחת מתוך שתיים".
-    countWords: ["אחת", "שתיים", "שלוש", "ארבע", "חמש", "שש", "שבע", "שמונה", "תשע", "עשר"],
+    countWords: [
+      "אחת",
+      "שתיים",
+      "שלוש",
+      "ארבע",
+      "חמש",
+      "שש",
+      "שבע",
+      "שמונה",
+      "תשע",
+      "עשר",
+    ],
     progress: (found: string, quantity: string) => `${found} מתוך ${quantity}`,
     noneYet: "עוד לא נמצאה חנייה",
     progressLabel: "כמה נמצאו",
@@ -577,7 +642,8 @@ export const he = {
     waiting: "התשובות יופיעו כאן.",
     found: "החניות שנמצאו",
     published: "נמצאה חנייה",
-    publishedHelp: "החניות האלה פורסמו כפנויות לכל הזמן. אפשר להזמין אותן עכשיו.",
+    publishedHelp:
+      "החניות האלה פורסמו כפנויות לכל הזמן. אפשר להזמין אותן עכשיו.",
     bookPublished: "להזמין",
     cancel: "לבטל את הבקשה",
     cancelQuestion: "לבטל את הבקשה? החניות שכבר נמצאו נשארות שלך.",
@@ -596,17 +662,20 @@ export const he = {
     // The booker's side: the share sheet (screen 19) and history.
     share: "לשתף עם האורח",
     shareTitle: "שיתוף עם אורח",
-    shareHelp: "הקישור פותח דף בלי התחברות: השרטוט, השעות והוראות ההגעה. ההודעה יוצאת מהטלפון שלך.",
+    shareHelp:
+      "הקישור פותח דף בלי התחברות: השרטוט, השעות והוראות ההגעה. ההודעה יוצאת מהטלפון שלך.",
     message: "ההודעה",
     shareButton: "לשתף",
     copyLink: "להעתיק קישור",
     copied: "הקישור הועתק.",
     shareFailed: "לא הצלחנו לשתף או להעתיק. אפשר לסמן את הקישור ולהעתיק ידנית.",
     makeLink: "ליצור קישור",
-    replaceHelp: "כבר נוצר קישור להזמנה הזו, אבל לא בטלפון הזה. קישור חדש יחליף אותו, והקישור הקודם יפסיק לעבוד.",
+    replaceHelp:
+      "כבר נוצר קישור להזמנה הזו, אבל לא בטלפון הזה. קישור חדש יחליף אותו, והקישור הקודם יפסיק לעבוד.",
     newLink: "ליצור קישור חדש",
     revoke: "לבטל את הקישור",
-    revokeQuestion: "לבטל את הקישור? מי שקיבל אותו לא יוכל לפתוח אותו יותר. ההזמנה עצמה נשארת.",
+    revokeQuestion:
+      "לבטל את הקישור? מי שקיבל אותו לא יוכל לפתוח אותו יותר. ההזמנה עצמה נשארת.",
     revokeConfirm: "כן, לבטל את הקישור",
     revoked: "הקישור בוטל.",
     claimedAt: (time: string) => `האורח סימן "חניתי כאן" ב-${time}`,
@@ -616,7 +685,8 @@ export const he = {
       `שמרתי לך את ${spots}, ${when}. השרטוט והוראות ההגעה כאן:\n${url}`,
     reminder: (spots: string, end: string, url: string) =>
       `תזכורת: צריך לפנות את ${spots} עד ${end}. אחרי היציאה, אפשר לסמן "פיניתי" בדף:\n${url}`,
-    reminderNoLink: (spots: string, end: string) => `תזכורת: צריך לפנות את ${spots} עד ${end}. תודה!`,
+    reminderNoLink: (spots: string, end: string) =>
+      `תזכורת: צריך לפנות את ${spots} עד ${end}. תודה!`,
     remindTitle: "תזכורת לאורח",
     remindButton: "לשלוח תזכורת",
     remindNoLinkHelp: "הקישור נוצר בטלפון אחר, ולכן התזכורת יוצאת בלי קישור.",
@@ -636,11 +706,14 @@ export const he = {
     taken: "נתפסה",
     mine: (time: string) => `נתפסה ב-${time}`,
     park: "חניתי כאן",
-    parkQuestion: (number: string) => `לסמן "חניתי כאן" בחנייה ${number}? מי ששלח את הקישור יקבל עדכון.`,
+    parkQuestion: (number: string) =>
+      `לסמן "חניתי כאן" בחנייה ${number}? מי ששלח את הקישור יקבל עדכון.`,
     parkConfirm: "כן, חניתי כאן",
-    parked: (number: string) => `חנייה ${number} סומנה. אחרי היציאה, צריך לסמן כאן "פיניתי".`,
+    parked: (number: string) =>
+      `חנייה ${number} סומנה. אחרי היציאה, צריך לסמן כאן "פיניתי".`,
     alreadyClaimed: (number: string) => `חנייה ${number} כבר סומנה`,
-    vacateQuestion: (number: string) => `לשחרר עכשיו את חנייה ${number}? אחרי זה היא תהיה פנויה לאחרים.`,
+    vacateQuestion: (number: string) =>
+      `לשחרר עכשיו את חנייה ${number}? אחרי זה היא תהיה פנויה לאחרים.`,
     notStarted: 'אפשר לסמן "פיניתי" מתחילת ההזמנה.',
     startsIn: (left: string) => `${left} להתחלה`,
     bookedBy: (name: string) => `הוזמנה על ידי ${name}`,
@@ -657,8 +730,10 @@ export const he = {
   errors: {
     FORBIDDEN: "אין הרשאה לפעולה הזו.",
     MFA_REQUIRED: "הפעולה הזו דורשת אימות דו-שלבי.",
-    RESET_LINK_REQUIRED: "הקישור לאיפוס הסיסמה כבר נוצל או שפג תוקפו. אפשר לבקש קישור חדש במסך הכניסה.",
-    SYSTEM_ADMIN_ACCOUNT: "את החשבון של מנהל המערכת אפשר למחוק רק אחרי שמעבירים את ההרשאה.",
+    RESET_LINK_REQUIRED:
+      "הקישור לאיפוס הסיסמה כבר נוצל או שפג תוקפו. אפשר לבקש קישור חדש במסך הכניסה.",
+    SYSTEM_ADMIN_ACCOUNT:
+      "את החשבון של מנהל המערכת אפשר למחוק רק אחרי שמעבירים את ההרשאה.",
     MFA_INVALID_CODE: "הקוד לא נכון. אפשר לנסות שוב.",
     INVALID_EMAIL: "כתובת המייל לא תקינה.",
     VALIDATION_ERROR: "חלק מהפרטים חסרים או לא תקינים.",
@@ -668,6 +743,10 @@ export const he = {
     CANNOT_CHANGE_SELF: "אי אפשר לשנות את הסטטוס של החשבון שלך.",
     INVALID_STATUS_CHANGE: "אי אפשר לבצע את הפעולה הזו במצב הנוכחי.",
     REPLACE_NEEDS_SPOT: "בהזמנה של דייר מחליף צריך לבחור לפחות חנייה אחת.",
+    SPOT_HELD_BY_ADMIN:
+      "החנייה משויכת למנהל של הבניין. רק מנהל המערכת יכול להחליף מנהל.",
+    LAST_ADMIN:
+      "אי אפשר להחליף את המנהל האחרון של הבניין. קודם צריך למנות מנהל נוסף.",
     SETTING_LOCKED: "ההגדרה הזו נקבעה לכל הבניינים, ואי אפשר לשנות אותה כאן.",
     IMAGE_INVALID: "צריך לבחור תמונה מסוג PNG‏, JPEG או WebP.",
     IMAGE_TOO_LARGE: "התמונה גדולה מדי. הגודל המרבי הוא 4MB.",
@@ -700,15 +779,19 @@ export const he = {
     TOO_MANY_REQUESTS: "אפשר לפתוח עד 5 בקשות בו-זמנית.",
     REQUEST_NOT_FOUND: "הבקשה לא נמצאה.",
     REQUEST_CLOSED: "כבר הסתדר, תודה!",
-    REQUEST_STARTED: "בקשה צריכה להתחיל בעתיד. לחנייה עכשיו אפשר לחפש חניות פנויות.",
+    REQUEST_STARTED:
+      "בקשה צריכה להתחיל בעתיד. לחנייה עכשיו אפשר לחפש חניות פנויות.",
     SPOTS_AVAILABLE: "יש חניות פנויות בזמן הזה. אפשר להזמין אותן מיד.",
     SPOT_REQUIRED: "צריך לבחור חנייה.",
-    PASS_INVALID: "הקישור הזה כבר לא בתוקף. אם צריך, אפשר לבקש קישור חדש ממי ששלח אותו.",
+    PASS_INVALID:
+      "הקישור הזה כבר לא בתוקף. אם צריך, אפשר לבקש קישור חדש ממי ששלח אותו.",
     PASS_NOT_FOUND: "הקישור לא נמצא.",
     ALREADY_CLAIMED: "החנייה הזו כבר סומנה. אפשר לבחור חנייה אחרת מהרשימה.",
-    NOT_YOUR_CLAIM: 'רק הדפדפן שסימן "חניתי כאן" יכול לסמן "פיניתי". מי ששלח את הקישור יכול לשחרר את החנייה.',
+    NOT_YOUR_CLAIM:
+      'רק הדפדפן שסימן "חניתי כאן" יכול לסמן "פיניתי". מי ששלח את הקישור יכול לשחרר את החנייה.',
     GUEST_NOT_STARTED: 'אפשר לסמן "פיניתי" רק מתחילת ההזמנה.',
-    TOO_MANY_MESSAGES: "אפשר לשלוח עד 3 הודעות לכל הבניין ביממה. הודעה לדייר אחד אפשר לשלוח תמיד.",
+    TOO_MANY_MESSAGES:
+      "אפשר לשלוח עד 3 הודעות לכל הבניין ביממה. הודעה לדייר אחד אפשר לשלוח תמיד.",
   },
 
   mfa: {
@@ -720,7 +803,8 @@ export const he = {
     secret: "אי אפשר לסרוק? אפשר להקליד באפליקציה את המפתח:",
     verifyHint: "הקוד בן 6 ספרות, מאפליקציית האימות בטלפון.",
     verify: "לאמת",
-    relogin: "כבר מוגדר אימות דו-שלבי בחשבון. צריך לצאת מהחשבון ולהיכנס שוב, עם הקוד.",
+    relogin:
+      "כבר מוגדר אימות דו-שלבי בחשבון. צריך לצאת מהחשבון ולהיכנס שוב, עם הקוד.",
   },
 
   admin: {
@@ -769,9 +853,12 @@ export const he = {
       },
       confirm: {
         reject: (name: string) => `לדחות את ההרשמה של ${name}?`,
-        suspend: (name: string) => `להשעות את הגישה של ${name}? אפשר לאשר שוב בהמשך.`,
-        left: (name: string) => `להסיר את ${name} מהבניין? ההזמנות העתידיות יבוטלו.`,
-        make_admin: (name: string) => `לצרף את ${name} לוועד הבית? זה נותן גישה לכל פרטי הדיירים.`,
+        suspend: (name: string) =>
+          `להשעות את הגישה של ${name}? אפשר לאשר שוב בהמשך.`,
+        left: (name: string) =>
+          `להסיר את ${name} מהבניין? ההזמנות העתידיות יבוטלו.`,
+        make_admin: (name: string) =>
+          `לצרף את ${name} לוועד הבית? זה נותן גישה לכל פרטי הדיירים.`,
       },
       done: {
         approve: "ההרשמה אושרה.",
@@ -787,7 +874,8 @@ export const he = {
       kindAdd: "דייר נוסף",
       kindAddHint: "למשל בן או בת משפחה. הדיירים הנוכחיים של החניות נשארים.",
       kindReplace: "דייר מחליף",
-      kindReplaceHint: "שוכר או קונה חדש. הדיירים הנוכחיים של החניות יוסרו מהן.",
+      kindReplaceHint:
+        "שוכר או קונה חדש. הדיירים הנוכחיים של החניות יוסרו מהן.",
       spots: "החניות בהזמנה",
       spotsHint: "אפשר לבחור כמה חניות, או אף אחת.",
       noSpots: "אין עדיין חניות ברשימה.",
@@ -820,9 +908,9 @@ export const he = {
       number: "מספר החנייה",
       floorField: "קומה (לא חובה)",
       entranceField: "כניסה (לא חובה)",
-      entranceHint: "למשל \"צפונית\" או \"רחוב הגפן\". מוצג ליד הקומה.",
+      entranceHint: 'למשל "צפונית" או "רחוב הגפן". מוצג ליד הקומה.',
       notes: "הערות (לא חובה)",
-      notesHint: "למשל \"עמוד בצד ימין\". כל הדיירים רואים.",
+      notesHint: 'למשל "עמוד בצד ימין". כל הדיירים רואים.',
       active: "החנייה פעילה",
       activeHint: "חנייה לא פעילה לא מופיעה בחיפוש ובהרשמה.",
       residents: "הדיירים של החנייה",
@@ -839,7 +927,8 @@ export const he = {
       apply: "לייבא",
       summary: (created: number, updated: number, unchanged: number) =>
         `${created} חדשות, ${updated} מתעדכנות, ${unchanged} בלי שינוי.`,
-      applied: (created: number, updated: number) => `הייבוא הסתיים: ${created} נוספו, ${updated} עודכנו.`,
+      applied: (created: number, updated: number) =>
+        `הייבוא הסתיים: ${created} נוספו, ${updated} עודכנו.`,
       problemsTitle: "צריך לתקן לפני הייבוא:",
       line: (line: number) => `שורה ${line}`,
       problems: {
@@ -852,7 +941,8 @@ export const he = {
     },
     maps: {
       title: "שרטוט החניון",
-      intro: "תמונה לכל קומה, ועליה מסמנים את החניות. הדיירים יראו את החנייה על השרטוט.",
+      intro:
+        "תמונה לכל קומה, ועליה מסמנים את החניות. הדיירים יראו את החנייה על השרטוט.",
       floor: "קומה",
       floorHint: "כמו בשדה הקומה של החניות, למשל -1.",
       upload: "להעלות תמונה",
@@ -871,9 +961,11 @@ export const he = {
       marksSaved: "הסימונים נשמרו.",
       unsaved: "יש שינויים שלא נשמרו.",
       delete: "למחוק את השרטוט",
-      confirmDelete: (floor: string) => `למחוק את השרטוט של קומה ${floor}? הסימונים שלו יימחקו.`,
+      confirmDelete: (floor: string) =>
+        `למחוק את השרטוט של קומה ${floor}? הסימונים שלו יימחקו.`,
       deleted: "השרטוט נמחק.",
-      marked: (count: number, total: number) => `${count} מתוך ${total} חניות מסומנות`,
+      marked: (count: number, total: number) =>
+        `${count} מתוך ${total} חניות מסומנות`,
     },
     settings: {
       title: "הגדרות הבניין",
@@ -910,7 +1002,8 @@ export const he = {
         retention_audit_log_months: "יומן פעולות (חודשים)",
       },
       guestHint: "כתובת, כניסה לחניון וכדומה. לא לכתוב כאן קוד שער.",
-      addressHint: "הכתובת שנפתחת בוויז ובמפות גוגל מדף האורח. כשהשדה ריק, הכפתורים לא מופיעים.",
+      addressHint:
+        "הכתובת שנפתחת בוויז ובמפות גוגל מדף האורח. כשהשדה ריק, הכפתורים לא מופיעים.",
       hoursOrder: "שעת הסיום צריכה להיות אחרי שעת ההתחלה.",
       openLog: "ליומן הפעולות",
     },
@@ -972,7 +1065,10 @@ export const he = {
         "system.settings": "זמני שמירה לכל הבניינים",
         "system_admin.grant": "מינוי מנהל מערכת",
       } as Record<string, string>,
-      cancelledBy: { admin: "בוטל על ידי ועד הבית", owner: "בוטל על ידי בעל החנייה" } as Record<string, string>,
+      cancelledBy: {
+        admin: "בוטל על ידי ועד הבית",
+        owner: "בוטל על ידי בעל החנייה",
+      } as Record<string, string>,
       leftReason: {
         admin: "על ידי ועד הבית",
         replaced: "דייר מחליף הצטרף",
@@ -983,14 +1079,20 @@ export const he = {
       spots: (labels: string) => `חניות: ${labels}`,
       marked: (count: number) => `${count} חניות מסומנות`,
       fields: (names: string) => `שונו: ${names}`,
-      imported: (created: number, updated: number) => `${created} נוספו, ${updated} עודכנו`,
-      replaced: (count: number) => (count === 1 ? "דייר אחד הוסר מהחניות" : `${count} דיירים הוסרו מהחניות`),
+      imported: (created: number, updated: number) =>
+        `${created} נוספו, ${updated} עודכנו`,
+      replaced: (count: number) =>
+        count === 1 ? "דייר אחד הוסר מהחניות" : `${count} דיירים הוסרו מהחניות`,
       toAll: (count: number) => `לכל הבניין: ${count} דיירים`,
       toOne: "לדייר אחד",
-      bookings: (count: number) => (count === 1 ? "הזמנה אחת בוטלה" : `${count} הזמנות בוטלו`),
-      links: (count: number) => (count === 1 ? "קישור אורח אחד הופסק" : `${count} קישורי אורח הופסקו`),
-      requests: (count: number) => (count === 1 ? "בקשה אחת נסגרה" : `${count} בקשות נסגרו`),
-      rules: (count: number) => (count === 1 ? "תבנית קבועה אחת נמחקה" : `${count} תבניות קבועות נמחקו`),
+      bookings: (count: number) =>
+        count === 1 ? "הזמנה אחת בוטלה" : `${count} הזמנות בוטלו`,
+      links: (count: number) =>
+        count === 1 ? "קישור אורח אחד הופסק" : `${count} קישורי אורח הופסקו`,
+      requests: (count: number) =>
+        count === 1 ? "בקשה אחת נסגרה" : `${count} בקשות נסגרו`,
+      rules: (count: number) =>
+        count === 1 ? "תבנית קבועה אחת נמחקה" : `${count} תבניות קבועות נמחקו`,
       released: (labels: string) => `נשארו בלי דיירים: ${labels}`,
       added: (names: string) => `נוספו: ${names}`,
       removed: (names: string) => `הוסרו: ${names}`,
@@ -1009,13 +1111,15 @@ export const he = {
     title: "ניהול המערכת",
     notSystemAdmin: "המסך הזה מיועד למנהל המערכת.",
     retention: "זמני שמירה לכל הבניינים",
-    retentionHint: "ערך שנקבע כאן גובר על ההגדרה של כל בניין. שדה ריק משאיר את ההחלטה לבניין.",
+    retentionHint:
+      "ערך שנקבע כאן גובר על ההגדרה של כל בניין. שדה ריק משאיר את ההחלטה לבניין.",
     notSet: "לא נקבע",
     buildingDefault: (value: number) => `ברירת המחדל של בניין: ${value}`,
     saved: "זמני השמירה נשמרו.",
     buildings: "בניינים",
     noBuildings: "אין עדיין בניינים.",
-    counts: (members: number, spots: number) => `${members} דיירים פעילים · ${spots} חניות`,
+    counts: (members: number, spots: number) =>
+      `${members} דיירים פעילים · ${spots} חניות`,
     admins: "ועד הבית",
     noAdmins: "אין עדיין ועד בית.",
     appointEmail: "מייל של החשבון",
@@ -1023,7 +1127,8 @@ export const he = {
     appoint: "לצרף לוועד",
     appointed: "הצירוף לוועד בוצע.",
     remove: (name: string) => `להסיר את ${name} מהוועד`,
-    confirmRemove: (name: string) => `להסיר את ${name} מוועד הבית? החשבון יישאר דייר בבניין.`,
+    confirmRemove: (name: string) =>
+      `להסיר את ${name} מוועד הבית? החשבון יישאר דייר בבניין.`,
     removed: "ההסרה מהוועד בוצעה.",
     usage: "שימוש מול המכסות החינמיות",
     usageHint: "השימוש ב-Vercel מופיע רק בלוח הבקרה שלו.",
@@ -1039,11 +1144,23 @@ export const he = {
     near: "קרוב למכסה",
     scheduler: "התזמון",
     lastTick: (when: string) => `הפעלה אחרונה: ${when}`,
-    neverTicked: "התזמון עוד לא רץ. צריך להפעיל את pg_cron (ops/tick-schedule.sql).",
-    staleTick: "התזמון לא רץ יותר מ-15 דקות. כדאי לבדוק את pg_cron ואת CRON_SECRET.",
+    neverTicked:
+      "התזמון עוד לא רץ. צריך להפעיל את pg_cron (ops/tick-schedule.sql).",
+    staleTick:
+      "התזמון לא רץ יותר מ-15 דקות. כדאי לבדוק את pg_cron ואת CRON_SECRET.",
+    failingTick: (when: string) =>
+      `חלק מהמשימות המתוזמנות נכשלות. הפעלה תקינה אחרונה: ${when}. הפרטים ביומן של Vercel.`,
+    neverOkTick:
+      "חלק מהמשימות המתוזמנות נכשלות מאז ההפעלה הראשונה. הפרטים ביומן של Vercel.",
     faults: "תקלות בהתראות, 7 ימים אחרונים",
-    failed: (count: number) => (count === 1 ? "התראה אחת לא הגיעה לאף ערוץ" : `${count} התראות לא הגיעו לאף ערוץ`),
-    retrying: (count: number) => (count === 1 ? "התראה אחת ממתינה לניסיון נוסף" : `${count} התראות ממתינות לניסיון נוסף`),
+    failed: (count: number) =>
+      count === 1
+        ? "התראה אחת לא הגיעה לאף ערוץ"
+        : `${count} התראות לא הגיעו לאף ערוץ`,
+    retrying: (count: number) =>
+      count === 1
+        ? "התראה אחת ממתינה לניסיון נוסף"
+        : `${count} התראות ממתינות לניסיון נוסף`,
     noFaults: "אין תקלות.",
   },
 

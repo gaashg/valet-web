@@ -23,7 +23,7 @@ import { toast } from "@/components/ui/toast";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { whenLabel } from "@/lib/notifications";
-import { meters, tickIsStale, type Meter } from "@/lib/usage";
+import { meters, tickHadFailures, tickIsStale, type Meter } from "@/lib/usage";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { he } from "@/strings/he";
@@ -31,7 +31,10 @@ import { he } from "@/strings/he";
 type Values = Schemas["SystemSettingsOut"];
 type Key = keyof Values;
 type Building = Schemas["SystemBuildingOut"];
-type PageData = { settings: Schemas["SystemSettingsView"]; buildings: Building[] };
+type PageData = {
+  settings: Schemas["SystemSettingsView"];
+  buildings: Building[];
+};
 
 const NOT_SET = -1;
 const KEYS: { key: Key; max: number }[] = [
@@ -49,14 +52,19 @@ const loadPage = async (): Promise<ApiResult<PageData>> => {
   ]);
   if (!settings.ok) return settings;
   if (!buildings.ok) return buildings;
-  return { ok: true, data: { settings: settings.data, buildings: buildings.data } };
+  return {
+    ok: true,
+    data: { settings: settings.data, buildings: buildings.data },
+  };
 };
 
 /** An empty field means "not set": each building decides. */
 function parsed(text: string, max: number): number | null {
   if (text.trim() === "") return NOT_SET;
   const number = Number(text);
-  return Number.isInteger(number) && number >= 1 && number <= max ? number : null;
+  return Number.isInteger(number) && number >= 1 && number <= max
+    ? number
+    : null;
 }
 
 // Design 7.1, 7.2 item 8 and 13: usage against the free tiers, retention for every
@@ -66,15 +74,23 @@ export default function SystemPage() {
   const [edits, setEdits] = useState<Partial<Record<Key, string>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<{ building: Building; userId: string; name: string } | null>(null);
+  const [removing, setRemoving] = useState<{
+    building: Building;
+    userId: string;
+    name: string;
+  } | null>(null);
 
-  if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
+  if (state.status === "error")
+    return <ErrorState code={state.code} onRetry={reload} />;
   if (state.status !== "ready") return <ScreenSkeleton />;
   const { settings, buildings } = state.data;
 
   const textOf = (key: Key) =>
-    edits[key] ?? (settings.values[key] === NOT_SET ? "" : String(settings.values[key]));
-  const invalid = KEYS.filter(({ key, max }) => parsed(textOf(key), max) === null).map((k) => k.key);
+    edits[key] ??
+    (settings.values[key] === NOT_SET ? "" : String(settings.values[key]));
+  const invalid = KEYS.filter(
+    ({ key, max }) => parsed(textOf(key), max) === null,
+  ).map((k) => k.key);
   const changes = Object.fromEntries(
     KEYS.map(({ key, max }) => [key, parsed(textOf(key), max)] as const).filter(
       ([key, value]) => value !== null && value !== settings.values[key],
@@ -85,7 +101,9 @@ export default function SystemPage() {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await run(api.PUT("/api/system/settings", { body: changes }));
+    const result = await run(
+      api.PUT("/api/system/settings", { body: changes }),
+    );
     setBusy(false);
     if (!result.ok) {
       setError(messageFor(result.code));
@@ -101,7 +119,9 @@ export default function SystemPage() {
     setBusy(true);
     const result = await run(
       api.POST("/api/system/buildings/{building_id}/admins/{user_id}/remove", {
-        params: { path: { building_id: removing.building.id, user_id: removing.userId } },
+        params: {
+          path: { building_id: removing.building.id, user_id: removing.userId },
+        },
       }),
     );
     setBusy(false);
@@ -122,7 +142,9 @@ export default function SystemPage() {
         className="flex flex-col gap-4 rounded-card border-ink bg-surface p-4 shadow-hard-md"
         noValidate
       >
-        <p className="text-[13px] text-muted-foreground">{he.system.retentionHint}</p>
+        <p className="text-[13px] text-muted-foreground">
+          {he.system.retentionHint}
+        </p>
         {KEYS.map(({ key, max }) => (
           <Field
             key={key}
@@ -130,7 +152,9 @@ export default function SystemPage() {
             hint={he.system.buildingDefault(settings.building_defaults[key])}
             placeholder={he.system.notSet}
             value={textOf(key)}
-            onChange={(event) => setEdits((current) => ({ ...current, [key]: event.target.value }))}
+            onChange={(event) =>
+              setEdits((current) => ({ ...current, [key]: event.target.value }))
+            }
             type="number"
             inputMode="numeric"
             min={1}
@@ -141,7 +165,12 @@ export default function SystemPage() {
           />
         ))}
         {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" disabled={busy || invalid.length > 0 || Object.keys(changes).length === 0}>
+        <Button
+          type="submit"
+          disabled={
+            busy || invalid.length > 0 || Object.keys(changes).length === 0
+          }
+        >
           {he.common.save}
         </Button>
       </form>
@@ -155,7 +184,12 @@ export default function SystemPage() {
             key={building.id}
             building={building}
             onAppointed={(updated) =>
-              set({ settings, buildings: buildings.map((b) => (b.id === updated.id ? updated : b)) })
+              set({
+                settings,
+                buildings: buildings.map((b) =>
+                  b.id === updated.id ? updated : b,
+                ),
+              })
             }
             onRemove={(userId, name) => setRemoving({ building, userId, name })}
           />
@@ -209,21 +243,31 @@ function BuildingCard({
     <section className="flex flex-col gap-3 rounded-card border-ink bg-surface p-4 shadow-hard-md">
       <div>
         <h3 className="text-[19px] font-bold">{building.name}</h3>
-        <p className="text-[13px] text-muted-foreground">{he.system.counts(building.active_members, building.spots)}</p>
+        <p className="text-[13px] text-muted-foreground">
+          {he.system.counts(building.active_members, building.spots)}
+        </p>
       </div>
       <h4 className="text-[15px] font-semibold">{he.system.admins}</h4>
       {building.admins.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">{he.system.noAdmins}</p>
+        <p className="text-[13px] text-muted-foreground">
+          {he.system.noAdmins}
+        </p>
       ) : (
         <ul className="flex flex-col gap-2">
           {building.admins.map((admin) => {
             const name = admin.full_name ?? he.admin.members.noName;
             return (
-              <li key={admin.user_id} className="flex items-center justify-between gap-2">
+              <li
+                key={admin.user_id}
+                className="flex items-center justify-between gap-2"
+              >
                 <span className="text-[15px]">
                   {name}
                   {admin.status !== "active" && (
-                    <span className="text-muted-foreground"> · {he.admin.members.status[admin.status]}</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {he.admin.members.status[admin.status]}
+                    </span>
                   )}
                 </span>
                 <Button
@@ -251,7 +295,11 @@ function BuildingCard({
           dir="ltr"
           error={error}
         />
-        <Button type="submit" variant="surface" disabled={busy || !email.trim()}>
+        <Button
+          type="submit"
+          variant="surface"
+          disabled={busy || !email.trim()}
+        >
           {he.system.appoint}
         </Button>
       </form>
@@ -267,10 +315,13 @@ function UsagePanel() {
   const now = useNow();
   const t = he.system;
 
-  if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
+  if (state.status === "error")
+    return <ErrorState code={state.code} onRetry={reload} />;
   if (state.status !== "ready") return <ScreenSkeleton />;
   const usage = state.data;
   const stale = tickIsStale(usage.last_tick, now);
+  const failing =
+    !stale && tickHadFailures(usage.last_tick, usage.last_ok_tick);
   const faults = usage.notifications_failed + usage.notifications_retrying;
 
   return (
@@ -285,15 +336,34 @@ function UsagePanel() {
 
       <section className="flex flex-col gap-3 rounded-card border-ink bg-surface p-4 shadow-hard-md">
         <h3 className="text-[16px] font-bold">{t.scheduler}</h3>
-        {usage.last_tick && <p className="text-[14px]">{t.lastTick(whenLabel(usage.last_tick, now))}</p>}
-        {stale && <Notice tone="error">{usage.last_tick ? t.staleTick : t.neverTicked}</Notice>}
+        {usage.last_tick && (
+          <p className="text-[14px]">
+            {t.lastTick(whenLabel(usage.last_tick, now))}
+          </p>
+        )}
+        {stale && (
+          <Notice tone="error">
+            {usage.last_tick ? t.staleTick : t.neverTicked}
+          </Notice>
+        )}
+        {failing && (
+          <Notice tone="error">
+            {usage.last_ok_tick
+              ? t.failingTick(whenLabel(usage.last_ok_tick, now))
+              : t.neverOkTick}
+          </Notice>
+        )}
         <h3 className="text-[16px] font-bold">{t.faults}</h3>
         {faults === 0 ? (
           <p className="text-[14px]">{t.noFaults}</p>
         ) : (
           <ul className="flex flex-col gap-1 text-[14px]">
-            {usage.notifications_failed > 0 && <li>{t.failed(usage.notifications_failed)}</li>}
-            {usage.notifications_retrying > 0 && <li>{t.retrying(usage.notifications_retrying)}</li>}
+            {usage.notifications_failed > 0 && (
+              <li>{t.failed(usage.notifications_failed)}</li>
+            )}
+            {usage.notifications_retrying > 0 && (
+              <li>{t.retrying(usage.notifications_retrying)}</li>
+            )}
           </ul>
         )}
       </section>
