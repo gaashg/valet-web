@@ -8,7 +8,7 @@
 // Additional terms under Section 7(b): see the NOTICE file.
 
 import type { Metadata, Viewport } from "next";
-import { Fredoka } from "next/font/google";
+import { Frank_Ruhl_Libre, Fredoka, Noto_Sans_Hebrew, Rubik } from "next/font/google";
 import { cookies } from "next/headers";
 
 import { OfflineBanner } from "@/components/offline-banner";
@@ -20,13 +20,27 @@ import { he } from "@/strings/he";
 
 import "./globals.css";
 
-// The toy theme's font (design 11.3). A font's files download only when a page
-// uses it, so a person on another theme doesn't get this one.
-const fredoka = Fredoka({
+// The themes' fonts (design 11.3), served from this app (next/font downloads them at
+// build time). A font's files download only when a page uses it. The default theme's
+// font is also preloaded; the others aren't, so they cost nothing to people who don't
+// choose them.
+const fredoka = Fredoka({ subsets: ["hebrew", "latin"], variable: "--font-fredoka", display: "swap" });
+// "כרטיס חניון": headings and text.
+const frankRuhl = Frank_Ruhl_Libre({
   subsets: ["hebrew", "latin"],
-  variable: "--font-fredoka",
+  variable: "--font-frank-ruhl",
   display: "swap",
+  preload: false,
 });
+const notoHebrew = Noto_Sans_Hebrew({
+  subsets: ["hebrew", "latin"],
+  variable: "--font-noto-hebrew",
+  display: "swap",
+  preload: false,
+});
+// "שנות ה-70".
+const rubik = Rubik({ subsets: ["hebrew", "latin"], variable: "--font-rubik", display: "swap", preload: false });
+const fontVariables = [fredoka, frankRuhl, notoHebrew, rubik].map((font) => font.variable).join(" ");
 
 export const metadata: Metadata = {
   title: he.appName,
@@ -52,7 +66,7 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = await cookieTheme();
   return (
-    <html lang="he" dir="rtl" data-theme={theme} className={fredoka.variable}>
+    <html lang="he" dir="rtl" data-theme={theme} className={fontVariables}>
       <body>
         <ThemeProvider theme={theme}>
           <OfflineBanner />
