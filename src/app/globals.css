@@ -16,8 +16,9 @@
  * Themes (design 11.3). Each theme sets the same CSS variables under
  * [data-theme="<name>"] on <html>. Components use only the Tailwind names
  * mapped in @theme below. What a theme changes beyond the variables (the toy
- * car, the ticket's notches and stub) lives in its components, behind
- * useTheme() from lib/use-theme.ts.
+ * car, the ticket's notches and stub, the 70s stripes) lives in its components,
+ * behind useTheme() from lib/use-theme.ts or a theme variant (toy:, ticket:,
+ * seventies:, flat:).
  *
  * Text has two contexts. On the page background it is --page-ink. On paper
  * (cards, sheets, chips and filled buttons: the bg-* classes in the "paper"
@@ -65,7 +66,7 @@
  * "כרטיס חניון" (docs/mockups/home-ticket.html): paper tickets in yellow, mint,
  * coral and lilac on cobalt, no outlines and no shadows. Text on the cobalt
  * page is white. Controls that would vanish on white paper (fields, chips,
- * switches, white buttons) add ticket:border-2 for a thin ink line.
+ * switches, white buttons) add flat:border-2 for a thin ink line.
  */
 [data-theme="ticket"] {
   --background: #2340c8;
@@ -99,9 +100,60 @@
   --radius-card: 12px;
   --radius-button: 12px;
   --radius-small: 12px;
-  /* Until the fonts are added to the build, the browser's own serif and sans. */
+  /* Served from this app by next/font (layout.tsx); the system fonts cover the moment
+     before they load. */
   --font-body: var(--font-noto-hebrew, "Noto Sans Hebrew"), Arial, system-ui, sans-serif;
   --font-heading: var(--font-frank-ruhl, "Frank Ruhl Libre"), "Times New Roman", serif;
+}
+
+/*
+ * "שנות ה-70" (docs/mockups/home-70s.html): cream cards and fully round buttons
+ * on dark brown, no outlines and no shadows, and three wide stripes (mustard,
+ * orange, red) under the header that curve down the side. Text on the page is
+ * cream. Like the ticket, controls on paper add flat:border-2.
+ */
+[data-theme="seventies"] {
+  --background: #3b2416;
+  --page-ink: #f6e3c2;
+  --page-muted: #e8cfa6;
+  --ink: #3b2416;
+  --paper-muted: #6b4a35;
+  --surface: #f6e3c2; /* cream */
+  --accent: #f2b33d; /* mustard */
+  --primary: #ee7b30; /* orange, ink text */
+  --primary-foreground: #3b2416;
+  --free: #f2b33d; /* mustard */
+  --free-foreground: #3b2416;
+  --urgent: #a63c16; /* rust, white text */
+  --urgent-foreground: #ffffff;
+  --danger: #8a3010; /* deep rust: 6.6:1 on cream */
+  --secondary: #3b2416; /* brown buttons on cream paper */
+  --secondary-foreground: #f6e3c2;
+  --chip: #ee7b30;
+  --road: #e8cfa6;
+  --nav: #2a1810;
+  --nav-foreground: #e8cfa6;
+  --nav-active: #f2b33d;
+  --ring: #3b2416; /* with a cream band inside, below: visible on brown and on cream */
+  --link-line: currentColor;
+
+  --border-width: 0px;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --radius-card: 28px;
+  --radius-button: 999px;
+  --radius-small: 24px; /* a 48px button is fully round */
+  --font-body: var(--font-rubik, "Rubik"), Arial, system-ui, sans-serif;
+  --font-heading: var(--font-body);
+}
+
+/* Colours only one theme draws with, outside the shared set above (the theme test
+   compares the shared set). */
+:where([data-theme="seventies"]) {
+  --stripe-1: #f2b33d;
+  --stripe-2: #ee7b30;
+  --stripe-3: #d9532a;
 }
 
 /* The page context, for <html> and for a theme preview. */
@@ -132,6 +184,9 @@
   --color-nav-foreground: var(--nav-foreground);
   --color-nav-active: var(--nav-active);
   --color-ring: var(--ring);
+  --color-stripe-1: var(--stripe-1);
+  --color-stripe-2: var(--stripe-2);
+  --color-stripe-3: var(--stripe-3);
   --color-border: var(--foreground);
   --color-input: var(--foreground);
 
@@ -147,9 +202,14 @@
   --font-heading: var(--font-heading);
 }
 
-/* Theme-only tweaks in components: ticket:rounded-full and the like. */
+/* Theme-only tweaks in components: ticket:rounded-full and the like. flat: is every
+   theme without outlines, where a control that would vanish on paper (a field, a
+   chip, a switch, a paper-coloured button) adds flat:border-2. Tailwind emits the
+   variants in this order, so a theme's own (ticket:border-0) beats flat:. */
 @custom-variant toy (&:where([data-theme="toy"] *));
+@custom-variant flat (&:where([data-theme="ticket"] *, [data-theme="seventies"] *));
 @custom-variant ticket (&:where([data-theme="ticket"] *));
+@custom-variant seventies (&:where([data-theme="seventies"] *));
 
 @layer base {
   html {
@@ -218,9 +278,17 @@
 [data-theme="ticket"] :focus-visible {
   box-shadow: 0 0 0 2px #ffffff;
 }
+[data-theme="seventies"] :focus-visible {
+  box-shadow: 0 0 0 2px #f6e3c2;
+}
 
 /* The ticket's headings are black-weight serif, whatever weight the component asks. */
 [data-theme="ticket"] :is(h1, h2, .font-heading) {
+  font-weight: 900;
+}
+
+/* The 70s titles are black-weight Rubik. */
+[data-theme="seventies"] :is(h1, h2) {
   font-weight: 900;
 }
 

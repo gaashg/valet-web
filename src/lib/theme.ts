@@ -10,7 +10,7 @@
 // Design themes (design 11.3). The choice lives in the profile and in a cookie,
 // so the server renders <html data-theme> with no flash. The API knows all four
 // names; THEMES lists those this app has built.
-export const THEMES = ["toy", "ticket"] as const;
+export const THEMES = ["toy", "ticket", "seventies"] as const;
 export type Theme = (typeof THEMES)[number];
 export const DEFAULT_THEME: Theme = "toy";
 export const THEME_COOKIE = "theme";
@@ -22,6 +22,7 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 export const THEME_COLORS: Record<Theme, string> = {
   toy: "#BFE0FF",
   ticket: "#2340C8",
+  seventies: "#3B2416",
 };
 
 export function parseTheme(value: string | undefined | null): Theme {

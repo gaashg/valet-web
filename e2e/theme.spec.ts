@@ -76,8 +76,8 @@ async function call(page: Page, token: string, method: "post" | "put" | "patch",
   return response;
 }
 
-/** Dana parks in Noa's spot now, and Avi asks the building for a spot tomorrow evening. */
-async function busyHome(page: Page, seed: Seed): Promise<void> {
+/** Dana parks in Noa's spot now, Avi asks the building for a spot tomorrow evening, and Dana picks the theme. */
+async function busyHome(page: Page, seed: Seed, theme: string): Promise<void> {
   const dana = await tokenFor(page, seed, "dana");
   const avi = await tokenFor(page, seed, "avi");
   const search = await page.request.get("/api/search", {
@@ -95,38 +95,40 @@ async function busyHome(page: Page, seed: Seed): Promise<void> {
     end: new Date(tomorrow.getTime() + 3 * 3_600_000).toISOString(),
     quantity: 1,
   });
-  await call(page, dana, "put", "/api/me/theme", { theme: "ticket" });
+  await call(page, dana, "put", "/api/me/theme", { theme });
 }
 
-test("the ticket theme's screens fit the phone and are accessible", async ({ page, seed }) => {
-  await busyHome(page, seed);
-  await loginAs(page, seed, "dana", "/");
-  await expect(html(page)).toHaveAttribute("data-theme", "ticket");
+for (const theme of ["ticket", "seventies"] as const) {
+  test(`the ${theme} theme's screens fit the phone and are accessible`, async ({ page, seed }) => {
+    await busyHome(page, seed, theme);
+    await loginAs(page, seed, "dana", "/");
+    await expect(html(page)).toHaveAttribute("data-theme", theme);
 
-  // Home: the ticket with its stub, and the request card.
-  const active = page.getByRole("region", { name: he.home.activeLabel });
-  await expect(active.getByText(he.spot("12"))).toBeVisible();
-  await expect(page.getByRole("button", { name: he.requests.offer })).toBeVisible();
-  await expectPhoneLayout(page);
-  await expectAccessible(page);
-
-  // A sheet over the cobalt page.
-  await active.getByRole("button", { name: he.vacate.button }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expectAccessible(page);
-  await page.keyboard.press("Escape");
-
-  // Fields, chips and switches on white paper.
-  await page.getByRole("button", { name: he.home.publish }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expectAccessible(page);
-  await page.keyboard.press("Escape");
-
-  for (const path of ["/search", "/my-spot", "/history", "/requests", "/notifications", "/settings"]) {
-    await page.goto(path);
-    await expect(page.getByRole("navigation", { name: he.nav.label })).toBeVisible();
-    await expect(page.locator("main").getByRole("heading").first()).toBeVisible();
+    // Home: the active card in the theme's shape, and the request card.
+    const active = page.getByRole("region", { name: he.home.activeLabel });
+    await expect(active.getByText(he.spot("12"))).toBeVisible();
+    await expect(page.getByRole("button", { name: he.requests.offer })).toBeVisible();
     await expectPhoneLayout(page);
     await expectAccessible(page);
-  }
-});
+
+    // A sheet over the cobalt page.
+    await active.getByRole("button", { name: he.vacate.button }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+
+    // Fields, chips and switches on paper.
+    await page.getByRole("button", { name: he.home.publish }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expectAccessible(page);
+    await page.keyboard.press("Escape");
+
+    for (const path of ["/search", "/my-spot", "/history", "/requests", "/notifications", "/settings"]) {
+      await page.goto(path);
+      await expect(page.getByRole("navigation", { name: he.nav.label })).toBeVisible();
+      await expect(page.locator("main").getByRole("heading").first()).toBeVisible();
+      await expectPhoneLayout(page);
+      await expectAccessible(page);
+    }
+  });
+}

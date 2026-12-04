@@ -17,6 +17,7 @@ describe("parseTheme", () => {
   it("keeps a known theme and falls back otherwise", () => {
     expect(parseTheme("toy")).toBe("toy");
     expect(parseTheme("ticket")).toBe("ticket");
+    expect(parseTheme("seventies")).toBe("seventies");
     expect(parseTheme("neon")).toBe(DEFAULT_THEME);
     // Known to the API, not built here yet.
     expect(parseTheme("meter")).toBe(DEFAULT_THEME);

@@ -41,7 +41,7 @@ export function SwitchRow({
       <span
         aria-hidden
         className={cn(
-          "flex h-8 w-14 shrink-0 items-center rounded-full border-ink p-0.5 ticket:border-2 transition-colors",
+          "flex h-8 w-14 shrink-0 items-center rounded-full border-ink p-0.5 flat:border-2 transition-colors",
           checked ? "justify-end bg-free" : "justify-start bg-chip",
         )}
       >

@@ -77,7 +77,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <MeContext.Provider value={state.me}>
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
         <Header me={state.me} />
-        <main className="flex flex-1 flex-col gap-3.5 px-5 pt-1.5 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+        {/* The 70s stripes run under the header and down the side: the screen leaves them room. */}
+        <main className="flex flex-1 flex-col gap-3.5 px-5 pt-1.5 pb-[calc(7rem+env(safe-area-inset-bottom))] seventies:relative seventies:isolate seventies:gap-3 seventies:pt-[58px] seventies:pe-[58px]">
+          <SeventiesStripes />
           {children}
         </main>
         <TabBar />
@@ -86,10 +88,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * "שנות ה-70"'s three stripes (design 11.3, docs/mockups/home-70s.html): mustard,
+ * orange and red, from under the header to the side and down the whole screen.
+ * Shown only in that theme, by CSS. Behind the screen's content (main is isolated).
+ */
+function SeventiesStripes() {
+  const stripe = "absolute -start-5 -bottom-5 border-t-10 border-e-10";
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden seventies:block">
+      <div className={cn(stripe, "end-2 top-2 rounded-se-[72px] border-stripe-1")} />
+      <div className={cn(stripe, "end-[22px] top-[22px] rounded-se-[58px] border-stripe-2")} />
+      <div className={cn(stripe, "end-9 top-9 rounded-se-[44px] border-stripe-3")} />
+    </div>
+  );
+}
+
 function Header({ me }: { me: Me }) {
   const name = firstName(me.full_name);
   const unread = useUnread();
-  const ticket = useTheme() === "ticket";
+  const toy = useTheme() === "toy";
 
   // Once per app start: re-send this phone's push subscription, if it has one.
   useEffect(() => {
@@ -102,29 +120,32 @@ function Header({ me }: { me: Me }) {
         <Sheet>
           <SheetTrigger
             aria-label={he.header.profile}
-            className="flex size-12 items-center justify-center rounded-full border-ink bg-primary font-heading text-[20px] font-bold ticket:text-[24px]"
+            className="flex size-12 items-center justify-center rounded-full border-ink bg-primary font-heading text-[20px] font-bold ticket:text-[24px] seventies:bg-accent seventies:text-[22px] seventies:font-black"
           >
             <span aria-hidden>{initialOf(me.full_name)}</span>
           </SheetTrigger>
           <ProfileSheet me={me} />
         </Sheet>
-        <h1 className="text-[25px] font-semibold ticket:text-[28px]">{name ? he.header.hello(name) : he.header.helloNoName}</h1>
+        <h1 className="text-[25px] font-semibold ticket:text-[28px] seventies:text-[27px] seventies:tracking-[-0.5px]">{name ? he.header.hello(name) : he.header.helloNoName}</h1>
       </div>
       <Link
         href="/notifications"
         aria-label={he.header.bell(unread)}
         className={cn(
           "relative flex size-12 items-center justify-center text-foreground no-underline",
-          // The ticket's bell is a white ring on the cobalt page, with a dot for news.
-          ticket
-            ? "rounded-full border-2 border-foreground"
-            : "rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none",
+          // The other themes' bell is a ring in the page's ink, with a dot for news.
+          toy
+            ? "rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
+            : "rounded-full border-2 border-foreground",
         )}
       >
         <BellIcon className="size-[22px]" strokeWidth={2.2} aria-hidden />
         {unread > 0 &&
-          (ticket ? (
-            <span aria-hidden className="absolute top-0 left-0 size-3 rounded-full border-2 border-background bg-urgent" />
+          (!toy ? (
+            <span
+              aria-hidden
+              className="absolute top-0 left-0 size-3 rounded-full border-2 border-background bg-urgent seventies:bg-primary"
+            />
           ) : (
             <span
               aria-hidden
@@ -202,13 +223,14 @@ const TABS = [
 
 function TabBar() {
   const pathname = usePathname();
-  const ticket = useTheme() === "ticket";
+  const theme = useTheme();
+  const toy = theme === "toy";
   return (
     <nav
       aria-label={he.nav.label}
       className={cn(
         "fixed inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-4 bg-nav px-2 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]",
-        ticket ? "pt-2.5" : "rounded-t-card border-t-[3px] border-ink",
+        toy ? "rounded-t-card border-t-[3px] border-ink" : "pt-2.5",
       )}
     >
       {TABS.map(({ href, label, Icon }) => {
@@ -220,10 +242,10 @@ function TabBar() {
             aria-current={current ? "page" : undefined}
             className={cn(
               "flex min-h-12 flex-col items-center justify-center gap-1 text-[12px] no-underline",
-              current ? "font-bold text-nav-active" : "text-nav-foreground",
+              current ? "font-bold text-nav-active seventies:font-extrabold" : "text-nav-foreground",
             )}
           >
-            {ticket ? (
+            {!toy ? (
               <Icon className="size-[22px]" strokeWidth={current ? 2.2 : 2} aria-hidden />
             ) : (
               <span
@@ -236,8 +258,15 @@ function TabBar() {
               </span>
             )}
             {label}
-            {/* The ticket marks the current tab with a short dotted line. */}
-            {ticket && current && <span aria-hidden className="w-4 border-t-[3px] border-dotted border-current" />}
+            {/* The ticket marks the current tab with a short dotted line, the 70s with its stripes. */}
+            {theme === "ticket" && current && <span aria-hidden className="w-4 border-t-[3px] border-dotted border-current" />}
+            {theme === "seventies" && current && (
+              <span aria-hidden className="flex w-6 flex-col">
+                <span className="h-0.5 bg-stripe-1" />
+                <span className="h-0.5 bg-stripe-2" />
+                <span className="h-0.5 bg-stripe-3" />
+              </span>
+            )}
           </Link>
         );
       })}

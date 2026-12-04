@@ -29,7 +29,7 @@ export function ChoiceChip({
       aria-pressed={selected}
       onClick={onToggle}
       className={cn(
-        "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-ink px-4 ticket:border-2 text-[15px] font-semibold shadow-hard-sm transition-transform duration-75 active:translate-y-[3px] active:shadow-none",
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-ink px-4 flat:border-2 text-[15px] font-semibold shadow-hard-sm transition-transform duration-75 active:translate-y-[3px] active:shadow-none",
         selected ? "bg-free" : "bg-surface",
         className,
       )}

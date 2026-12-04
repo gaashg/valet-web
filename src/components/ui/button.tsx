@@ -26,7 +26,7 @@ const buttonVariants = cva(
         urgent: "bg-urgent text-urgent-foreground",
         secondary: "bg-secondary text-secondary-foreground",
         // White on white cards: the ticket theme, which has no outlines, keeps a thin one here.
-        surface: "bg-surface text-foreground ticket:border-2",
+        surface: "bg-surface text-foreground flat:border-2",
         // Ink text: blue text is below 4.5:1 on the sky background. The underline keeps the theme's link colour.
         link: "h-auto min-h-12 border-0 bg-transparent px-1 text-foreground underline decoration-(--link-line) decoration-2 underline-offset-4 shadow-none active:translate-y-0",
       },

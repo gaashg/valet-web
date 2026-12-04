@@ -225,7 +225,7 @@ export const he = {
     theme: {
       title: "ערכת עיצוב",
       help: "הבחירה נשמרת בחשבון, ועוברת לכל טלפון שמתחברים ממנו.",
-      names: { toy: "מכונית צעצוע", ticket: "כרטיס חניון" },
+      names: { toy: "מכונית צעצוע", ticket: "כרטיס חניון", seventies: "שנות ה-70" },
       chosen: (name: string) => `הערכה "${name}" נבחרה.`,
     },
     channels: "ערוצי התראה",

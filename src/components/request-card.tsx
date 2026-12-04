@@ -57,7 +57,8 @@ export function RequestCard() {
           {total > 1 && (
             <Link
               href="/requests"
-              className="inline-flex min-h-8 items-center gap-0.5 font-semibold text-secondary no-underline"
+              // The 70s link is its deep rust, as in the mockup: brown would read as plain text.
+              className="inline-flex min-h-8 items-center gap-0.5 font-semibold text-secondary no-underline seventies:font-extrabold seventies:text-danger"
             >
               {he.requests.more(total - 1)}
               <ChevronLeftIcon className="size-3.5" strokeWidth={2.8} aria-hidden />
@@ -66,12 +67,12 @@ export function RequestCard() {
         </div>
         <Link
           href={`/requests/${item.id}`}
-          className="font-heading text-[20px] leading-[1.35] font-semibold text-foreground no-underline ticket:text-[23px] ticket:leading-[1.3]"
+          className="font-heading text-[20px] leading-[1.35] font-semibold text-foreground no-underline ticket:text-[23px] ticket:leading-[1.3] seventies:font-extrabold seventies:tracking-[-0.3px]"
         >
           {requestTitle(item)}
         </Link>
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-[30px] items-center gap-1.5 rounded-full border-2 border-ink bg-chip px-3 text-[13px] font-semibold ticket:h-7 ticket:border-0 ticket:px-2.5 ticket:font-bold">
+          <span className="inline-flex h-[30px] items-center gap-1.5 rounded-full border-2 border-ink bg-chip px-3 text-[13px] font-semibold ticket:h-7 ticket:border-0 ticket:px-2.5 ticket:font-bold seventies:h-7 seventies:border-0 seventies:font-bold">
             <CalendarIcon className="size-3.5" strokeWidth={2.4} aria-hidden />
             {periodLabel(item.start, item.end, now)}
           </span>
@@ -79,7 +80,7 @@ export function RequestCard() {
         </div>
       </div>
       <Perforation />
-      <div className="flex gap-2.5 px-4 pt-3.5 pb-4 ticket:gap-2">
+      <div className="flex gap-2.5 px-4 pt-3.5 pb-4 ticket:gap-2 seventies:gap-2 seventies:pt-3">
         <Button
           variant="secondary"
           className={cn("gap-1.5 px-3 ticket:rounded-full", total > 1 ? "flex-[3]" : "flex-1")}
@@ -89,7 +90,7 @@ export function RequestCard() {
           {he.requests.offer}
         </Button>
         {total > 1 && (
-          <Button variant="surface" className="flex-[2] gap-1 px-3 ticket:rounded-full ticket:border-2" onClick={() => setIndex(position + 1)}>
+          <Button variant="surface" className="flex-[2] gap-1 px-3 ticket:rounded-full" onClick={() => setIndex(position + 1)}>
             {he.requests.next}
             <ChevronLeftIcon className="size-3.5" strokeWidth={2.8} aria-hidden />
           </Button>

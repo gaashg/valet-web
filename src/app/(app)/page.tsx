@@ -63,7 +63,9 @@ async function loadHome(): Promise<ApiResult<Home>> {
 export default function HomePage() {
   const me = useCurrentMe();
   const now = useNow();
-  const ticket = useTheme() === "ticket";
+  const theme = useTheme();
+  const ticket = theme === "ticket";
+  const seventies = theme === "seventies";
   const { state, reload } = useLoad(loadHome);
   const [publishing, setPublishing] = useState(false);
   const owner = me.memberships.some((m) => m.status === "active" && m.spots.length > 0);
@@ -79,13 +81,23 @@ export default function HomePage() {
         active &&
         (ticket ? (
           <TicketActiveCard booking={active} now={now} onVacated={reload} />
+        ) : seventies ? (
+          <SeventiesActiveCard booking={active} now={now} onVacated={reload} />
         ) : (
           <ActiveCard booking={active} now={now} onVacated={reload} />
         ))
       )}
 
       {/* The ticket theme's find button is white paper with a serif title. */}
-      <Button asChild size="lg" variant={ticket ? "surface" : "primary"} className={cn("relative gap-2.5", ticket && "font-heading text-[26px] ticket:border-0")}>
+      <Button
+        asChild
+        size="lg"
+        variant={ticket ? "surface" : "primary"}
+        className={cn(
+          "relative gap-2.5 seventies:h-[62px] seventies:text-[22px] seventies:font-black seventies:tracking-[-0.3px]",
+          ticket && "font-heading text-[26px] ticket:border-0",
+        )}
+      >
         <Link href="/search" className="no-underline">
           <SearchIcon className="size-[22px]" strokeWidth={2.8} aria-hidden />
           {he.home.find}
@@ -95,12 +107,13 @@ export default function HomePage() {
 
       {owner && (
         <div className="grid grid-cols-2 gap-3">
+          {/* The 70s publish button is cream paper with a red arrow. */}
           <Button
-            variant="free"
-            className="relative h-[84px] flex-col gap-2 rounded-button px-2 text-[15px] whitespace-normal shadow-hard-lg ticket:font-bold"
+            variant={seventies ? "surface" : "free"}
+            className={cn(gridButton, "seventies:border-0")}
             onClick={() => setPublishing(true)}
           >
-            <UploadIcon className="size-6" strokeWidth={2.6} aria-hidden />
+            <UploadIcon className="size-6 seventies:text-stripe-3" strokeWidth={2.6} aria-hidden />
             {he.home.publish}
             <TicketNotches />
           </Button>
@@ -109,7 +122,7 @@ export default function HomePage() {
       )}
 
       {state.status === "ready" ? (
-        <FreeNow count={state.data.freeNow} ticket={ticket} />
+        <FreeNow count={state.data.freeNow} />
       ) : (
         <Skeleton className="h-[52px] rounded-full" />
       )}
@@ -120,6 +133,10 @@ export default function HomePage() {
     </>
   );
 }
+
+/** Home's two square buttons. The 70s rounds them less than its pill buttons. */
+const gridButton =
+  "relative h-[84px] flex-col gap-2 rounded-button px-2 text-[15px] whitespace-normal shadow-hard-lg ticket:font-bold seventies:h-[82px] seventies:gap-1.5 seventies:rounded-[26px] seventies:font-extrabold";
 
 function ActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; onVacated: () => void }) {
   const place = placeOf(booking);
@@ -153,7 +170,6 @@ function ActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; 
   );
 }
 
-/** "החנייה שלי תפוסה": pick the spot (if there are several), confirm, report. */
 /**
  * The "כרטיס חניון" active card (docs/mockups/home-ticket.html): a yellow ticket
  * with the spot on the right, a tear line, and a stub with the time and "פיניתי".
@@ -194,6 +210,43 @@ function TicketActiveCard({ booking, now, onVacated }: { booking: Booking; now: 
   );
 }
 
+/**
+ * The "שנות ה-70" active card (docs/mockups/home-70s.html): cream paper with the
+ * spot and the time on top, and "שלך עד" with "פיניתי" below.
+ */
+function SeventiesActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; onVacated: () => void }) {
+  const place = placeOf(booking);
+  const overstay = booking.status === "overstay" || new Date(booking.end) <= now;
+  return (
+    <section aria-label={he.home.activeLabel} className="flex flex-col gap-2 rounded-card bg-surface px-4 py-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="shrink-0 text-[30px] leading-[1.1] font-black tracking-[-0.5px]">{he.spot(booking.number)}</span>
+        <span
+          className={cn(
+            "inline-flex min-h-7 items-center gap-1.5 rounded-[14px] px-3 py-0.5 text-center text-[13px] leading-tight font-bold",
+            overstay ? "bg-urgent" : "bg-free",
+          )}
+        >
+          <ClockIcon className="size-3.5 shrink-0" strokeWidth={2.6} aria-hidden />
+          {overstay ? he.home.overstay : he.time.left(minutesUntil(booking.end, now))}
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[15px] font-bold">{he.home.yoursUntil(formatTime(booking.end))}</span>
+          {place && <span className="text-[13px] text-muted-foreground">{place}</span>}
+        </div>
+        <VacateButton
+          booking={booking}
+          onVacated={onVacated}
+          className="shrink-0 rounded-full bg-ink px-5 seventies:border-0 text-[15px] font-extrabold text-surface"
+        />
+      </div>
+    </section>
+  );
+}
+
+/** "החנייה שלי תפוסה": pick the spot (if there are several), confirm, report. */
 function ReportOccupied() {
   const router = useRouter();
   const online = useOnline();
@@ -221,10 +274,7 @@ function ReportOccupied() {
   const only = spots?.length === 1 ? spots[0] : null;
   return (
     <>
-      <Button
-        variant="urgent"
-        className="relative h-[84px] flex-col gap-2 rounded-button px-2 text-[15px] whitespace-normal shadow-hard-lg ticket:font-bold"
-        disabled={!online || busy}
+      <Button variant="urgent" className={gridButton} disabled={!online || busy}
         onClick={start}
       >
         <CircleAlertIcon className="size-6" strokeWidth={2.6} aria-hidden />
@@ -265,20 +315,27 @@ function ReportOccupied() {
   );
 }
 
-function FreeNow({ count, ticket }: { count: number; ticket: boolean }) {
+function FreeNow({ count }: { count: number }) {
+  const theme = useTheme();
   return (
     <Link
       href="/search"
       className={cn(
         "relative flex min-h-[52px] items-center justify-between border-ink bg-accent no-underline shadow-hard-md",
-        ticket ? "min-h-[54px] rounded-card px-5" : "rounded-full ps-4 pe-2.5",
+        theme === "ticket" && "min-h-[54px] rounded-card px-5",
+        theme === "seventies" && "min-h-[50px] rounded-full px-[18px]",
+        theme === "toy" && "rounded-full ps-4 pe-2.5",
       )}
     >
-      <span className={cn("flex gap-2 text-[15px] font-semibold", ticket ? "items-baseline" : "items-center")}>
+      <span
+        className={cn("flex gap-2 text-[15px] font-semibold seventies:font-bold", theme === "toy" ? "items-center" : "items-baseline")}
+      >
         {/* The spaces keep the words apart for screen readers; flex hides them. */}
         {he.home.freeNow}{" "}
-        {ticket ? (
+        {theme === "ticket" ? (
           <span className="font-heading text-[26px] leading-none">{count}</span>
+        ) : theme === "seventies" ? (
+          <span className="text-[24px] leading-none font-black">{count}</span>
         ) : (
           <span className="flex size-8 items-center justify-center rounded-full border-2 border-ink bg-free text-[17px] font-bold">
             {count}
