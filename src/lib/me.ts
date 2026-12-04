@@ -11,8 +11,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { api, run, type Schemas } from "@/lib/api/client";
-import { disablePush } from "@/lib/push";
+import { api, type ApiResult, run, type Schemas } from "@/lib/api/client";
+import { currentSubscription, disablePush } from "@/lib/push";
 import { clearSession, subjectOf, useSession } from "@/lib/session";
 
 export type MeState =
@@ -74,4 +74,19 @@ export async function logout(): Promise<void> {
   await disablePush().catch(() => null);
   await run(api.POST("/api/auth/logout", { body: { scope: "local" } }));
   clearSession();
+}
+
+/**
+ * Delete the account (design 6.6). The server ends the person's bookings, links and
+ * requests and deletes everything about them; this phone then forgets the session
+ * and its push subscription.
+ */
+export async function deleteAccount(): Promise<ApiResult<unknown>> {
+  const answer = await run(api.DELETE("/api/me"));
+  if (answer.ok) {
+    const subscription = await currentSubscription().catch(() => null);
+    await subscription?.unsubscribe().catch(() => false);
+    clearSession();
+  }
+  return answer;
 }

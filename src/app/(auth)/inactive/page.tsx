@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
+import { DeleteAccount } from "@/components/delete-account";
 import { LogoutButton } from "@/components/logout-button";
 import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
@@ -40,6 +41,7 @@ export default function InactivePage() {
     <AuthScreen title={he.inactive.title}>
       <Notice tone="info">{suspended ? he.inactive.suspended : he.inactive.left}</Notice>
       <LogoutButton />
+      <DeleteAccount />
     </AuthScreen>
   );
 }

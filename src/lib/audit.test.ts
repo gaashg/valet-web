@@ -49,6 +49,11 @@ describe("auditDetails", () => {
     ]);
   });
 
+  it("explains a resident who deleted their account", () => {
+    const details = { reason: "deleted", bookings: 0, links: 0, requests: 1, spots: [] };
+    expect(auditDetails(entry("member.left", details, { actor: null }))).toEqual(["החשבון נמחק", "בקשה אחת נסגרה"]);
+  });
+
   it("explains a cancelled booking", () => {
     expect(auditDetails(entry("booking.cancel", { by: "admin", reason: "maintenance" }))).toEqual([
       "בוטל על ידי ועד הבית",

@@ -211,6 +211,15 @@ export const he = {
     toSettings: "להגדרות ההתראות",
   },
 
+  deleteAccount: {
+    title: "החשבון",
+    button: "מחיקת החשבון",
+    help: "ההזמנות העתידיות, קישורי האורחים והבקשות הפתוחות יבוטלו, והחנייה תשוחרר. ההזמנות שכבר עברו נשמרות בלי שם, עד שזמן השמירה שלהן עובר.",
+    question: "למחוק את החשבון? אי אפשר לבטל את זה.",
+    confirm: "למחוק לצמיתות",
+    done: "החשבון נמחק.",
+  },
+
   settings: {
     title: "הגדרות",
     channels: "ערוצי התראה",
@@ -642,6 +651,7 @@ export const he = {
   errors: {
     FORBIDDEN: "אין הרשאה לפעולה הזו.",
     MFA_REQUIRED: "הפעולה הזו דורשת אימות דו-שלבי.",
+    SYSTEM_ADMIN_ACCOUNT: "את החשבון של מנהל המערכת אפשר למחוק רק אחרי שמעבירים את ההרשאה.",
     MFA_INVALID_CODE: "הקוד לא נכון. אפשר לנסות שוב.",
     INVALID_EMAIL: "כתובת המייל לא תקינה.",
     VALIDATION_ERROR: "חלק מהפרטים חסרים או לא תקינים.",
@@ -956,7 +966,11 @@ export const he = {
         "system_admin.grant": "מינוי מנהל מערכת",
       } as Record<string, string>,
       cancelledBy: { admin: "בוטל על ידי ועד הבית", owner: "בוטל על ידי בעל החנייה" } as Record<string, string>,
-      leftReason: { admin: "על ידי ועד הבית", replaced: "דייר מחליף הצטרף" } as Record<string, string>,
+      leftReason: {
+        admin: "על ידי ועד הבית",
+        replaced: "דייר מחליף הצטרף",
+        deleted: "החשבון נמחק",
+      } as Record<string, string>,
       booker: "ביטול על ידי המזמין",
       tenantChange: "חילופי דיירים",
       spots: (labels: string) => `חניות: ${labels}`,

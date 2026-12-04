@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
+import { DeleteAccount } from "@/components/delete-account";
 import { LogoutButton } from "@/components/logout-button";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -66,6 +67,7 @@ export default function PendingPage() {
       </Button>
       <p className="text-[13px] text-muted-foreground">{he.pending.editLater}</p>
       <LogoutButton />
+      <DeleteAccount />
     </AuthScreen>
   );
 }
