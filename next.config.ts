@@ -26,12 +26,16 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
+        // Pages also get a Content-Security-Policy with a nonce, from src/proxy.ts.
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           // Email links carry one-time tokens in the query string. Never send them on.
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // Browsers ignore it over plain HTTP, so local runs are unaffected.
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         ],
       },
       {

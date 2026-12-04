@@ -70,6 +70,7 @@ src/
     guest-page.tsx      the guest's screen: spots, the plan, arrival, "חניתי כאן", "פיניתי"
     switch-row.tsx      an on/off setting row
     vacate-button.tsx   "פיניתי" with its confirmation
+    delete-account.tsx  "מחיקת החשבון" with what it ends, and a confirm sheet
     toy-car.tsx         the toy car and the road strip of the home card
     app-shell.tsx       header, profile sheet, tab bar; useCurrentMe()
     auth-screen.tsx     the card layout for (auth) screens, with the link to /about
@@ -79,6 +80,7 @@ src/
     api/client.ts       `api` (openapi-fetch) with Bearer token, refresh, retry; `run()`
     api/messages.ts     error code -> Hebrew message
     session.ts          the session in localStorage; useSession()
+    csp.ts              the page Content-Security-Policy, built per request
     me.ts               useMe(): /api/me as loading | anonymous | error | ready
     flow.ts             pathFor(me): which screen a person belongs on; input rules
     invite.ts           the invite token, kept across the email round trip
@@ -105,6 +107,7 @@ src/
     usage.ts            the system admin's meters against the free tiers; a stopped tick
   strings/he.ts         EVERY Hebrew UI string
   test/                 test helpers
+  proxy.ts              a fresh CSP nonce on every page (Next.js puts it on its scripts)
 public/
   sw.js                 the service worker (hand-written): offline shell, push, notification
                         tap and action buttons (same-origin paths only)
@@ -112,11 +115,12 @@ public/
 scripts/                gen-api.mjs, gen-icons.mjs, license-headers.mjs
 ```
 
-CI is `.github/workflows/ci.yml`: lint, typecheck, tests and build. It also checks out valet-api's `main` and fails when `src/lib/api/schema.d.ts` no longer matches the server, so merge an API change first, then run `npm run gen:api` here.
+CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit` on production dependencies. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests. CI also checks out valet-api's `main` and fails when `src/lib/api/schema.d.ts` no longer matches the server, so merge an API change first, then run `npm run gen:api` here.
 
 ## Conventions
 
 - **The browser talks only to `/api`.** `next.config.ts` rewrites `/api/*` to `API_ORIGIN`. No Supabase client in the browser.
+- **CSP.** Pages allow only scripts with the request's nonce (`lib/csp.ts`). No inline `<script>`, no third-party scripts or origins. A new external origin (images, connections) needs a line in `lib/csp.ts` and its test.
 - **Auth.** The API accepts only `Authorization: Bearer`, so the session lives in `localStorage` (`lib/session.ts`). Use `api` from `lib/api/client.ts` for every call; it adds the token and refreshes it. Wrap calls in `run()`, which never throws and always gives an error `code`.
 - **Routing by status.** Pages are client-guarded: `useMe()`, then `pathFor(me)`. The `(app)` layout lets in only active residents.
 - **Strings.** Every Hebrew string goes in `src/strings/he.ts`. Keep them gender-neutral, and use the fixed terms: דייר, בעל החנייה, המזמין, אורח, "פיניתי".

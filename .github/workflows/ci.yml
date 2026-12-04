@@ -26,6 +26,17 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Known vulnerabilities in what ships to the browser and server (ASVS V15).
+  # Reads package-lock.json only; dev tools are left out.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm audit --omit=dev --audit-level=high
+
   # The API types are generated from the server (npm run gen:api) and committed.
   # Fail when they no longer match the server's main branch.
   api-types:
