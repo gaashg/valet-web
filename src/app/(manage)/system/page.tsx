@@ -327,7 +327,7 @@ function UsageMeter({ meter }: { meter: Meter }) {
         </div>
       )}
       {meter.near && (
-        <p className="flex items-center gap-1 text-[13px] font-semibold text-urgent">
+        <p className="flex items-center gap-1 text-[13px] font-semibold text-danger">
           <CircleAlertIcon className="size-4" strokeWidth={2.6} aria-hidden />
           {he.system.near}
         </p>

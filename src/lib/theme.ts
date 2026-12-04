@@ -7,14 +7,28 @@
 //
 // Additional terms under Section 7(b): see the NOTICE file.
 
-// Design themes (design 11.3). The choice lives in the profile and in a
-// cookie, so the server renders <html data-theme> with no flash.
-// Only "toy" exists in the MVP. Add the phase 5 themes to THEMES.
-export const THEMES = ["toy"] as const;
+// Design themes (design 11.3). The choice lives in the profile and in a cookie,
+// so the server renders <html data-theme> with no flash. The API knows all four
+// names; THEMES lists those this app has built.
+export const THEMES = ["toy", "ticket"] as const;
 export type Theme = (typeof THEMES)[number];
 export const DEFAULT_THEME: Theme = "toy";
 export const THEME_COOKIE = "theme";
 
+/** A year. The profile keeps the choice too, and wins after each login. */
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+/** Each theme's page colour, for the browser's bar (<meta name="theme-color">). */
+export const THEME_COLORS: Record<Theme, string> = {
+  toy: "#BFE0FF",
+  ticket: "#2340C8",
+};
+
 export function parseTheme(value: string | undefined | null): Theme {
   return (THEMES as readonly string[]).includes(value ?? "") ? (value as Theme) : DEFAULT_THEME;
+}
+
+/** The cookie that tells the server which theme to render. Not secret: just the name. */
+export function themeCookie(theme: Theme, secure: boolean): string {
+  return `${THEME_COOKIE}=${theme}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax${secure ? "; Secure" : ""}`;
 }

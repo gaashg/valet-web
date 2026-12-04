@@ -15,52 +15,122 @@
 /*
  * Themes (design 11.3). Each theme sets the same CSS variables under
  * [data-theme="<name>"] on <html>. Components use only the Tailwind names
- * mapped in @theme below, so a new theme needs no component change.
- * Only "toy" exists in the MVP; three more come in phase 5.
+ * mapped in @theme below. What a theme changes beyond the variables (the toy
+ * car, the ticket's notches and stub) lives in its components, behind
+ * useTheme() from lib/use-theme.ts.
+ *
+ * Text has two contexts. On the page background it is --page-ink. On paper
+ * (cards, sheets, chips and filled buttons: the bg-* classes in the "paper"
+ * rules below) it is --ink, or the fill's own -foreground colour.
+ * text-foreground and text-muted-foreground follow the context, so one
+ * component works on both. Lines (border-ink) are always --ink.
  */
 [data-theme="toy"] {
   --background: #bfe0ff;
-  --foreground: #1b2a4a; /* ink: text, borders and hard shadows */
+  --page-ink: #1b2a4a;
+  --page-muted: #4a5a7a;
+  --ink: #1b2a4a; /* text on paper, lines and hard shadows */
+  --paper-muted: #4a5a7a;
   --surface: #ffffff;
+  --accent: #ffffff; /* home's "פנויות עכשיו" */
   --primary: #ffc93c; /* yellow, ink text */
   --primary-foreground: #1b2a4a;
   --free: #7ed957; /* green, ink text */
   --free-foreground: #1b2a4a;
   --urgent: #d62839; /* red, white text */
   --urgent-foreground: #ffffff;
+  --danger: #d62839; /* error text and invalid fields */
   --secondary: #2563eb; /* blue, white text */
   --secondary-foreground: #ffffff;
   --chip: #ffe9a8; /* date chip */
-  --muted-foreground: #4a5a7a;
   --road: #cbd5e3;
+  --nav: #ffffff; /* the tab bar */
+  --nav-foreground: #4a5a7a;
+  --nav-active: #1b2a4a;
   --ring: #2563eb;
+  --link-line: #2563eb;
 
   --border-width: 3px;
-  --shadow-sm: 0 3px 0 var(--foreground);
-  --shadow-md: 0 4px 0 var(--foreground);
-  --shadow-lg: 0 5px 0 var(--foreground);
+  --shadow-sm: 0 3px 0 var(--ink);
+  --shadow-md: 0 4px 0 var(--ink);
+  --shadow-lg: 0 5px 0 var(--ink);
   --radius-card: 26px;
   --radius-button: 22px;
   --radius-small: 16px;
   --font-body: var(--font-fredoka), system-ui, sans-serif;
+  --font-heading: var(--font-body);
+}
+
+/*
+ * "כרטיס חניון" (docs/mockups/home-ticket.html): paper tickets in yellow, mint,
+ * coral and lilac on cobalt, no outlines and no shadows. Text on the cobalt
+ * page is white. Controls that would vanish on white paper (fields, chips,
+ * switches, white buttons) add ticket:border-2 for a thin ink line.
+ */
+[data-theme="ticket"] {
+  --background: #2340c8;
+  --page-ink: #ffffff;
+  --page-muted: #d6dcff;
+  --ink: #1b1a3a;
+  --paper-muted: #4a4766;
+  --surface: #ffffff;
+  --accent: #c9c2ff; /* lilac */
+  --primary: #ffe07a; /* yellow */
+  --primary-foreground: #1b1a3a;
+  --free: #9fe6c3; /* mint */
+  --free-foreground: #1b1a3a;
+  --urgent: #ff7a66; /* coral, ink text */
+  --urgent-foreground: #1b1a3a;
+  --danger: #b3261e; /* coral text would be 2.6:1 on white */
+  --secondary: #2340c8;
+  --secondary-foreground: #ffffff;
+  --chip: #ffe07a;
+  --road: #d6dcff;
+  --nav: #1a2e99;
+  --nav-foreground: #d6dcff;
+  --nav-active: #ffe07a;
+  --ring: #1b1a3a; /* with a white band inside, below: visible on cobalt and on paper */
+  --link-line: currentColor;
+
+  --border-width: 0px;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --radius-card: 12px;
+  --radius-button: 12px;
+  --radius-small: 12px;
+  /* Until the fonts are added to the build, the browser's own serif and sans. */
+  --font-body: var(--font-noto-hebrew, "Noto Sans Hebrew"), Arial, system-ui, sans-serif;
+  --font-heading: var(--font-frank-ruhl, "Frank Ruhl Libre"), "Times New Roman", serif;
+}
+
+/* The page context, for <html> and for a theme preview. */
+[data-theme] {
+  --foreground: var(--page-ink);
+  --muted-foreground: var(--page-muted);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-ink: var(--foreground);
+  --color-ink: var(--ink);
   --color-surface: var(--surface);
+  --color-accent: var(--accent);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-free: var(--free);
   --color-free-foreground: var(--free-foreground);
   --color-urgent: var(--urgent);
   --color-urgent-foreground: var(--urgent-foreground);
+  --color-danger: var(--danger);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-chip: var(--chip);
   --color-muted-foreground: var(--muted-foreground);
   --color-road: var(--road);
+  --color-nav: var(--nav);
+  --color-nav-foreground: var(--nav-foreground);
+  --color-nav-active: var(--nav-active);
   --color-ring: var(--ring);
   --color-border: var(--foreground);
   --color-input: var(--foreground);
@@ -74,7 +144,12 @@
   --shadow-hard-lg: var(--shadow-lg);
 
   --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
 }
+
+/* Theme-only tweaks in components: ticket:rounded-full and the like. */
+@custom-variant toy (&:where([data-theme="toy"] *));
+@custom-variant ticket (&:where([data-theme="ticket"] *));
 
 @layer base {
   html {
@@ -83,6 +158,39 @@
   }
   body {
     @apply min-h-dvh bg-background font-sans font-medium text-foreground antialiased;
+  }
+  /* Paper: text inside takes the paper's own text colour (see the top of this file).
+     No grey on the strong colours: it would fall below 4.5:1. Class selectors, so
+     they beat "a { color: inherit }" below; text-* utilities still win (later layer). */
+  .bg-surface,
+  .bg-accent,
+  .bg-chip,
+  .bg-primary {
+    --foreground: var(--ink);
+    --muted-foreground: var(--paper-muted);
+    color: var(--foreground);
+  }
+  .bg-primary {
+    --foreground: var(--primary-foreground);
+  }
+  .bg-free {
+    --foreground: var(--free-foreground);
+    --muted-foreground: var(--free-foreground);
+    color: var(--foreground);
+  }
+  .bg-urgent {
+    --foreground: var(--urgent-foreground);
+    --muted-foreground: var(--urgent-foreground);
+    color: var(--foreground);
+  }
+  .bg-secondary {
+    --foreground: var(--secondary-foreground);
+    --muted-foreground: var(--secondary-foreground);
+    color: var(--foreground);
+  }
+  h1,
+  h2 {
+    font-family: var(--font-heading);
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -105,7 +213,22 @@
   unicode-bidi: isolate;
 }
 
-/* The standard toy-theme border: 3px in the ink colour. */
-@utility border-ink {
-  border: var(--border-width) solid var(--foreground);
+/* The ring has to show on cobalt and on white paper: a white band, then ink. Not
+   in a layer, so the shadow utilities on buttons can't hide it. */
+[data-theme="ticket"] :focus-visible {
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+/* The ticket's headings are black-weight serif, whatever weight the component asks. */
+[data-theme="ticket"] :is(h1, h2, .font-heading) {
+  font-weight: 900;
+}
+
+/* The theme's standard border: 3px in the ink colour in the toy theme, none in the
+   ticket. A component class, not a utility, so border-2, border-0, border-dotted and
+   border-t-[3px] next to it win: "border-2 border-ink" is a 2px ink line in both. */
+@layer components {
+  .border-ink {
+    border: var(--border-width) solid var(--ink);
+  }
 }

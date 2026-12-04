@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { OfferSheet } from "@/components/offer-sheet";
+import { Perforation } from "@/components/ticket";
 import { Button } from "@/components/ui/button";
 import { api, run } from "@/lib/api/client";
 import { periodLabel } from "@/lib/bookings";
@@ -48,37 +49,47 @@ export function RequestCard() {
   return (
     <section
       aria-label={he.requests.cardLabel(countWord(position + 1), total)}
-      className="flex flex-col gap-2 rounded-card border-ink bg-surface px-4 pt-2.5 pb-4 shadow-hard-lg"
+      className="flex flex-col rounded-card border-ink bg-surface shadow-hard-lg"
     >
-      <div className="flex items-center justify-between text-[13px] text-muted-foreground">
-        <span>{he.requests.fromBuilding}</span>
-        {total > 1 && (
-          <Link
-            href="/requests"
-            className="inline-flex min-h-8 items-center gap-0.5 font-semibold text-secondary no-underline"
-          >
-            {he.requests.more(total - 1)}
-            <ChevronLeftIcon className="size-3.5" strokeWidth={2.8} aria-hidden />
-          </Link>
-        )}
+      <div className="flex flex-col gap-2 px-4 pt-2.5 ticket:pb-3.5">
+        <div className="flex items-center justify-between text-[13px] text-muted-foreground">
+          <span>{he.requests.fromBuilding}</span>
+          {total > 1 && (
+            <Link
+              href="/requests"
+              className="inline-flex min-h-8 items-center gap-0.5 font-semibold text-secondary no-underline"
+            >
+              {he.requests.more(total - 1)}
+              <ChevronLeftIcon className="size-3.5" strokeWidth={2.8} aria-hidden />
+            </Link>
+          )}
+        </div>
+        <Link
+          href={`/requests/${item.id}`}
+          className="font-heading text-[20px] leading-[1.35] font-semibold text-foreground no-underline ticket:text-[23px] ticket:leading-[1.3]"
+        >
+          {requestTitle(item)}
+        </Link>
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-[30px] items-center gap-1.5 rounded-full border-2 border-ink bg-chip px-3 text-[13px] font-semibold ticket:h-7 ticket:border-0 ticket:px-2.5 ticket:font-bold">
+            <CalendarIcon className="size-3.5" strokeWidth={2.4} aria-hidden />
+            {periodLabel(item.start, item.end, now)}
+          </span>
+          <span className="text-[12px] text-muted-foreground">{whenLabel(item.created_at, now)}</span>
+        </div>
       </div>
-      <Link href={`/requests/${item.id}`} className="text-[20px] leading-[1.35] font-semibold text-foreground no-underline">
-        {requestTitle(item)}
-      </Link>
-      <div className="flex items-center gap-2.5">
-        <span className="inline-flex h-[30px] items-center gap-1.5 rounded-full border-2 border-ink bg-chip px-3 text-[13px] font-semibold">
-          <CalendarIcon className="size-3.5" strokeWidth={2.4} aria-hidden />
-          {periodLabel(item.start, item.end, now)}
-        </span>
-        <span className="text-[12px] text-muted-foreground">{whenLabel(item.created_at, now)}</span>
-      </div>
-      <div className="mt-1.5 flex gap-2.5">
-        <Button variant="secondary" className={cn("gap-1.5 px-3", total > 1 ? "flex-[3]" : "flex-1")} onClick={() => setOffering(item)}>
+      <Perforation />
+      <div className="flex gap-2.5 px-4 pt-3.5 pb-4 ticket:gap-2">
+        <Button
+          variant="secondary"
+          className={cn("gap-1.5 px-3 ticket:rounded-full", total > 1 ? "flex-[3]" : "flex-1")}
+          onClick={() => setOffering(item)}
+        >
           <CheckIcon className="size-4" strokeWidth={2.8} aria-hidden />
           {he.requests.offer}
         </Button>
         {total > 1 && (
-          <Button variant="surface" className="flex-[2] gap-1 px-3" onClick={() => setIndex(position + 1)}>
+          <Button variant="surface" className="flex-[2] gap-1 px-3 ticket:rounded-full ticket:border-2" onClick={() => setIndex(position + 1)}>
             {he.requests.next}
             <ChevronLeftIcon className="size-3.5" strokeWidth={2.8} aria-hidden />
           </Button>

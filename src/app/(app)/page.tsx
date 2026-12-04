@@ -19,6 +19,7 @@ import { ConfirmSheet } from "@/components/confirm-sheet";
 import { PublishSheet } from "@/components/publish-sheet";
 import { RequestCard } from "@/components/request-card";
 import { ErrorState, Skeleton } from "@/components/states";
+import { TicketNotches } from "@/components/ticket";
 import { Road, ToyCar } from "@/components/toy-car";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -31,6 +32,8 @@ import { useOnline } from "@/lib/online";
 import { addMinutes, formatTime, minutesUntil } from "@/lib/time";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
+import { useTheme } from "@/lib/use-theme";
+import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
 type Booking = Schemas["MyBookingOut"];
@@ -60,6 +63,7 @@ async function loadHome(): Promise<ApiResult<Home>> {
 export default function HomePage() {
   const me = useCurrentMe();
   const now = useNow();
+  const ticket = useTheme() === "ticket";
   const { state, reload } = useLoad(loadHome);
   const [publishing, setPublishing] = useState(false);
   const owner = me.memberships.some((m) => m.status === "active" && m.spots.length > 0);
@@ -69,12 +73,23 @@ export default function HomePage() {
 
   return (
     <>
-      {state.status === "loading" ? <Skeleton className="h-44" /> : active && <ActiveCard booking={active} now={now} onVacated={reload} />}
+      {state.status === "loading" ? (
+        <Skeleton className="h-44" />
+      ) : (
+        active &&
+        (ticket ? (
+          <TicketActiveCard booking={active} now={now} onVacated={reload} />
+        ) : (
+          <ActiveCard booking={active} now={now} onVacated={reload} />
+        ))
+      )}
 
-      <Button asChild size="lg" className="gap-2.5">
+      {/* The ticket theme's find button is white paper with a serif title. */}
+      <Button asChild size="lg" variant={ticket ? "surface" : "primary"} className={cn("relative gap-2.5", ticket && "font-heading text-[26px] ticket:border-0")}>
         <Link href="/search" className="no-underline">
           <SearchIcon className="size-[22px]" strokeWidth={2.8} aria-hidden />
           {he.home.find}
+          <TicketNotches size="md" />
         </Link>
       </Button>
 
@@ -82,18 +97,19 @@ export default function HomePage() {
         <div className="grid grid-cols-2 gap-3">
           <Button
             variant="free"
-            className="h-[84px] flex-col gap-2 rounded-button text-[15px] whitespace-normal shadow-hard-lg"
+            className="relative h-[84px] flex-col gap-2 rounded-button px-2 text-[15px] whitespace-normal shadow-hard-lg ticket:font-bold"
             onClick={() => setPublishing(true)}
           >
             <UploadIcon className="size-6" strokeWidth={2.6} aria-hidden />
             {he.home.publish}
+            <TicketNotches />
           </Button>
           <ReportOccupied />
         </div>
       )}
 
       {state.status === "ready" ? (
-        <FreeNow count={state.data.freeNow} />
+        <FreeNow count={state.data.freeNow} ticket={ticket} />
       ) : (
         <Skeleton className="h-[52px] rounded-full" />
       )}
@@ -138,6 +154,46 @@ function ActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; 
 }
 
 /** "החנייה שלי תפוסה": pick the spot (if there are several), confirm, report. */
+/**
+ * The "כרטיס חניון" active card (docs/mockups/home-ticket.html): a yellow ticket
+ * with the spot on the right, a tear line, and a stub with the time and "פיניתי".
+ */
+function TicketActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; onVacated: () => void }) {
+  const place = placeOf(booking);
+  const overstay = booking.status === "overstay" || new Date(booking.end) <= now;
+  return (
+    <section aria-label={he.home.activeLabel} className="relative flex min-h-[136px] items-stretch rounded-card bg-primary">
+      <div className="flex flex-1 flex-col items-start justify-center gap-[5px] px-[18px] py-3.5">
+        <span className="font-heading text-[46px] leading-none">{he.spot(booking.number)}</span>
+        <span className="text-[15px] font-semibold">{he.home.yoursUntil(formatTime(booking.end))}</span>
+        {place && <span className="text-[13px] text-muted-foreground">{place}</span>}
+      </div>
+      {/* The tear line, with a cut at each end of it (the card's padding is 14px). */}
+      <div aria-hidden className="relative my-3.5 w-0 border-s-[3px] border-dotted border-ink">
+        <span className="absolute -top-6 left-1/2 size-5 -translate-x-1/2 rounded-full bg-background" />
+        <span className="absolute -bottom-6 left-1/2 size-5 -translate-x-1/2 rounded-full bg-background" />
+      </div>
+      {/* The stub grows for a long time ("עוד 11 שעות ו-5 דק׳"), up to about half the card. */}
+      <div className="flex max-w-[48%] min-w-[118px] flex-none flex-col items-center justify-center gap-2.5 px-2 py-2.5">
+        <span
+          className={cn(
+            "inline-flex min-h-[30px] items-center gap-1 rounded-[15px] border-2 border-ink px-2 py-0.5 text-center text-[13px] leading-tight font-bold",
+            overstay ? "bg-urgent" : "bg-free",
+          )}
+        >
+          <ClockIcon className="size-[13px] shrink-0" strokeWidth={2.6} aria-hidden />
+          {overstay ? he.home.overstay : he.time.left(minutesUntil(booking.end, now))}
+        </span>
+        <VacateButton
+          booking={booking}
+          onVacated={onVacated}
+          className="w-[92px] rounded-full bg-ink px-0 text-[15px] text-primary"
+        />
+      </div>
+    </section>
+  );
+}
+
 function ReportOccupied() {
   const router = useRouter();
   const online = useOnline();
@@ -167,12 +223,13 @@ function ReportOccupied() {
     <>
       <Button
         variant="urgent"
-        className="h-[84px] flex-col gap-2 rounded-button text-[15px] whitespace-normal shadow-hard-lg"
+        className="relative h-[84px] flex-col gap-2 rounded-button px-2 text-[15px] whitespace-normal shadow-hard-lg ticket:font-bold"
         disabled={!online || busy}
         onClick={start}
       >
         <CircleAlertIcon className="size-6" strokeWidth={2.6} aria-hidden />
         {he.home.occupied}
+        <TicketNotches />
       </Button>
       <ConfirmSheet
         question={only ? he.occupied.confirm(only.number) : null}
@@ -208,22 +265,30 @@ function ReportOccupied() {
   );
 }
 
-function FreeNow({ count }: { count: number }) {
+function FreeNow({ count, ticket }: { count: number; ticket: boolean }) {
   return (
     <Link
       href="/search"
-      className="flex min-h-[52px] items-center justify-between rounded-full border-ink bg-surface ps-4 pe-2.5 no-underline shadow-hard-md"
+      className={cn(
+        "relative flex min-h-[52px] items-center justify-between border-ink bg-accent no-underline shadow-hard-md",
+        ticket ? "min-h-[54px] rounded-card px-5" : "rounded-full ps-4 pe-2.5",
+      )}
     >
-      <span className="flex items-center gap-2 text-[15px] font-semibold">
+      <span className={cn("flex gap-2 text-[15px] font-semibold", ticket ? "items-baseline" : "items-center")}>
         {/* The spaces keep the words apart for screen readers; flex hides them. */}
         {he.home.freeNow}{" "}
-        <span className="flex size-8 items-center justify-center rounded-full border-2 border-ink bg-free text-[17px] font-bold">
-          {count}
-        </span>{" "}
+        {ticket ? (
+          <span className="font-heading text-[26px] leading-none">{count}</span>
+        ) : (
+          <span className="flex size-8 items-center justify-center rounded-full border-2 border-ink bg-free text-[17px] font-bold">
+            {count}
+          </span>
+        )}{" "}
         {he.home.spots(count)}
         <span className="sr-only">, {he.home.toList}</span>
       </span>
       <ChevronLeftIcon className="size-[18px]" strokeWidth={2.8} aria-hidden />
+      <TicketNotches />
     </Link>
   );
 }

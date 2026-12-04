@@ -43,6 +43,7 @@ import { getInviteToken } from "@/lib/invite";
 import { useMe } from "@/lib/me";
 import { useUnread } from "@/lib/notifications";
 import { syncPush } from "@/lib/push";
+import { useTheme } from "@/lib/use-theme";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
@@ -88,6 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function Header({ me }: { me: Me }) {
   const name = firstName(me.full_name);
   const unread = useUnread();
+  const ticket = useTheme() === "ticket";
 
   // Once per app start: re-send this phone's push subscription, if it has one.
   useEffect(() => {
@@ -100,28 +102,37 @@ function Header({ me }: { me: Me }) {
         <Sheet>
           <SheetTrigger
             aria-label={he.header.profile}
-            className="flex size-12 items-center justify-center rounded-full border-ink bg-primary text-[20px] font-bold"
+            className="flex size-12 items-center justify-center rounded-full border-ink bg-primary font-heading text-[20px] font-bold ticket:text-[24px]"
           >
             <span aria-hidden>{initialOf(me.full_name)}</span>
           </SheetTrigger>
           <ProfileSheet me={me} />
         </Sheet>
-        <h1 className="text-[25px] font-semibold">{name ? he.header.hello(name) : he.header.helloNoName}</h1>
+        <h1 className="text-[25px] font-semibold ticket:text-[28px]">{name ? he.header.hello(name) : he.header.helloNoName}</h1>
       </div>
       <Link
         href="/notifications"
         aria-label={he.header.bell(unread)}
-        className="relative flex size-12 text-foreground no-underline items-center justify-center rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
+        className={cn(
+          "relative flex size-12 items-center justify-center text-foreground no-underline",
+          // The ticket's bell is a white ring on the cobalt page, with a dot for news.
+          ticket
+            ? "rounded-full border-2 border-foreground"
+            : "rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none",
+        )}
       >
         <BellIcon className="size-[22px]" strokeWidth={2.2} aria-hidden />
-        {unread > 0 && (
-          <span
-            aria-hidden
-            className="absolute -top-1.5 -left-1.5 min-w-5 rounded-full border-2 border-ink bg-urgent px-1 text-[11px] leading-4 font-bold text-urgent-foreground"
-          >
-            {unread > 99 ? "99+" : unread}
-          </span>
-        )}
+        {unread > 0 &&
+          (ticket ? (
+            <span aria-hidden className="absolute top-0 left-0 size-3 rounded-full border-2 border-background bg-urgent" />
+          ) : (
+            <span
+              aria-hidden
+              className="absolute -top-1.5 -left-1.5 min-w-5 rounded-full border-2 border-ink bg-urgent px-1 text-[11px] leading-4 font-bold text-urgent-foreground"
+            >
+              {unread > 99 ? "99+" : unread}
+            </span>
+          ))}
       </Link>
     </header>
   );
@@ -191,10 +202,14 @@ const TABS = [
 
 function TabBar() {
   const pathname = usePathname();
+  const ticket = useTheme() === "ticket";
   return (
     <nav
       aria-label={he.nav.label}
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-4 rounded-t-card border-t-[3px] border-ink bg-surface px-2 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-40 mx-auto grid w-full max-w-md grid-cols-4 bg-nav px-2 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]",
+        ticket ? "pt-2.5" : "rounded-t-card border-t-[3px] border-ink",
+      )}
     >
       {TABS.map(({ href, label, Icon }) => {
         const current = href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -205,18 +220,24 @@ function TabBar() {
             aria-current={current ? "page" : undefined}
             className={cn(
               "flex min-h-12 flex-col items-center justify-center gap-1 text-[12px] no-underline",
-              current ? "font-bold text-foreground" : "text-muted-foreground",
+              current ? "font-bold text-nav-active" : "text-nav-foreground",
             )}
           >
-            <span
-              className={cn(
-                "flex h-[30px] items-center justify-center",
-                current && "rounded-full border-2 border-ink bg-primary px-3.5",
-              )}
-            >
-              <Icon className={current ? "size-5" : "size-[22px]"} strokeWidth={current ? 2.4 : 2.2} aria-hidden />
-            </span>
+            {ticket ? (
+              <Icon className="size-[22px]" strokeWidth={current ? 2.2 : 2} aria-hidden />
+            ) : (
+              <span
+                className={cn(
+                  "flex h-[30px] items-center justify-center",
+                  current && "rounded-full border-2 border-ink bg-primary px-3.5",
+                )}
+              >
+                <Icon className={current ? "size-5" : "size-[22px]"} strokeWidth={current ? 2.4 : 2.2} aria-hidden />
+              </span>
+            )}
             {label}
+            {/* The ticket marks the current tab with a short dotted line. */}
+            {ticket && current && <span aria-hidden className="w-4 border-t-[3px] border-dotted border-current" />}
           </Link>
         );
       })}

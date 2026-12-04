@@ -36,8 +36,11 @@ All commands run from this folder.
 ```
 src/
   app/
-    layout.tsx          <html lang="he" dir="rtl" data-theme>, Fredoka, toaster, service worker
-    globals.css         theme tokens under [data-theme="toy"], mapped to Tailwind in @theme inline
+    layout.tsx          <html lang="he" dir="rtl" data-theme> from the theme cookie, the
+                        theme-color, ThemeProvider, Fredoka, toaster, service worker
+    globals.css         theme tokens under [data-theme="toy"] and [data-theme="ticket"],
+                        mapped to Tailwind in @theme inline; the page and paper text
+                        contexts; the toy: and ticket: variants; border-ink
     manifest.ts         the PWA manifest
     (auth)/             screens without the tab bar: welcome, login, signup (3 steps),
                         invite, auth/confirm, pending, inactive, reset-password
@@ -73,6 +76,8 @@ src/
     vacate-button.tsx   "פיניתי" with its confirmation
     delete-account.tsx  "מחיקת החשבון" with what it ends, and a confirm sheet
     toy-car.tsx         the toy car and the road strip of the home card
+    ticket.tsx          the "כרטיס חניון" notches and tear line (hidden in other themes)
+    theme-picker.tsx    the theme choice in the settings, with a small preview of each
     app-shell.tsx       header, profile sheet, tab bar; useCurrentMe()
     auth-screen.tsx     the card layout for (auth) screens, with the link to /about
     about-link.tsx      the link to /about (auth screens and the guest page)
@@ -82,7 +87,10 @@ src/
     api/messages.ts     error code -> Hebrew message
     session.ts          the session in localStorage; useSession()
     csp.ts              the page Content-Security-Policy, built per request
-    me.ts               useMe(): /api/me as loading | anonymous | error | ready
+    me.ts               useMe(): /api/me as loading | anonymous | error | ready; applies
+                        the profile's theme
+    theme.ts            theme ids, their theme-color, the cookie (server and client)
+    use-theme.tsx       useTheme(), chooseTheme() (saves to the profile), applyTheme()
     flow.ts             pathFor(me): which screen a person belongs on; input rules
     invite.ts           the invite token, kept across the email round trip
     admin.ts            admin helpers: adminBuilding(me), plan polygons, wa.me links
@@ -128,7 +136,13 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
 - **Auth.** The API accepts only `Authorization: Bearer`, so the session lives in `localStorage` (`lib/session.ts`). Use `api` from `lib/api/client.ts` for every call; it adds the token and refreshes it. Wrap calls in `run()`, which never throws and always gives an error `code`.
 - **Routing by status.** Pages are client-guarded: `useMe()`, then `pathFor(me)`. The `(app)` layout lets in only active residents.
 - **Strings.** Every Hebrew string goes in `src/strings/he.ts`. Keep them gender-neutral, and use the fixed terms: דייר, בעל החנייה, המזמין, אורח, "פיניתי".
-- **Theme.** Use the Tailwind names (`bg-primary`, `bg-free`, `bg-urgent`, `bg-chip`, `text-muted-foreground`, `border-ink`, `shadow-hard-md`, `rounded-card`...). Never hard-code colours in components: phase 5 adds themes as new `[data-theme]` blocks only.
+- **Themes (design 11.3).** Two today: `toy` (the default) and `ticket` ("כרטיס חניון"). The profile is the source of truth; the `theme` cookie lets the server render it on the first load, without a flash.
+  - Use the Tailwind names (`bg-primary`, `bg-free`, `bg-urgent`, `bg-chip`, `bg-accent`, `text-muted-foreground`, `text-danger`, `border-ink`, `shadow-hard-md`, `rounded-card`...). Never hard-code colours in components. A new theme is a new `[data-theme]` block that sets every variable the toy block sets (`lib/theme.test.ts` checks it), plus its colour in `THEME_COLORS`.
+  - Text colour follows the background. On the page it is `--page-ink` (white on the ticket's blue). Inside a filled box (`bg-surface`, `bg-accent`, `bg-chip`, `bg-primary`, `bg-free`, `bg-urgent`, `bg-secondary`) it is that fill's ink: the rules are in `globals.css`. So `text-foreground` and `text-muted-foreground` need no theme check.
+  - Error text is `text-danger`, not `text-urgent`: the ticket's coral is too light for text.
+  - `border-ink` is the theme's line: 3px in the toy theme, none in the ticket. Next to `border-2` it is a 2px ink line in both themes. Controls a person types in or taps (fields, chips, switches, white buttons) add `ticket:border-2`.
+  - Small differences go in classes with the `ticket:` (or `toy:`) variant. A different structure (home's active card, the tab bar) checks `useTheme()`. A preview of another theme is a box with its own `data-theme`.
+  - The ticket fonts (Frank Ruhl Libre, Noto Sans Hebrew) are not loaded yet: their download waits for approval. The theme falls back to Times New Roman and Arial.
 - **RTL.** Use logical properties (`ps-`, `pe-`, `start-`, `end-`, `ms-`, `me-`). Wrap emails, phones and codes in `<bdi>` or `dir="ltr"`.
 - **Touch targets.** At least 48px (`min-h-12`, `size-12`).
 - **Accessibility (WCAG 2.1 AA, checked by axe in `e2e/`).**

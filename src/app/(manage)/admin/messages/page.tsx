@@ -108,7 +108,7 @@ export default function MessagesPage() {
                 value={userId}
                 onChange={(event) => setUserId(event.target.value)}
                 className={cn(
-                  "h-12 w-full rounded-small border-ink bg-surface px-4 text-base text-foreground",
+                  "h-12 w-full rounded-small border-ink bg-surface px-4 ticket:border-2 text-base text-foreground",
                   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 )}
               >

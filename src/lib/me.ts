@@ -14,6 +14,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type ApiResult, run, type Schemas } from "@/lib/api/client";
 import { currentSubscription, disablePush } from "@/lib/push";
 import { clearSession, subjectOf, useSession } from "@/lib/session";
+import { parseTheme } from "@/lib/theme";
+import { applyTheme } from "@/lib/use-theme";
 
 export type MeState =
   | { status: "loading" }
@@ -44,7 +46,11 @@ export function useMe(): MeState & { reload: () => void } {
     let cancelled = false;
     run(api.GET("/api/me")).then((answer) => {
       if (cancelled) return;
-      if (answer.ok) setResult({ key, state: { status: "ready", me: answer.data } });
+      if (answer.ok) {
+        // The profile's theme wins over this phone's cookie: it was chosen on some phone.
+        applyTheme(parseTheme(answer.data.theme));
+        setResult({ key, state: { status: "ready", me: answer.data } });
+      }
       else if (answer.status === 401) clearSession(); // phase becomes "out"
       else setResult({ key, state: { status: "error", code: answer.code } });
     });

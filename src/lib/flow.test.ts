@@ -32,6 +32,7 @@ function me(...statuses: Status[]): Schemas["MeOut"] {
     email: "a@example.com",
     is_system_admin: false,
     aal: "aal1",
+    theme: "toy",
     memberships: statuses.map((status, index) => ({
       building_id: `b${index}`,
       building_name: "הבניין",

@@ -802,6 +802,56 @@
         ]
       }
     },
+    "/api/me/theme": {
+      "put": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Set Theme",
+        "description": "Save my design theme (design 11.3). Allowed in every status. The web app also\nkeeps it in a cookie, so its first page load already has the right theme.",
+        "operationId": "set_theme_api_me_theme_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThemeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/join/check": {
       "post": {
         "tags": [
@@ -8723,6 +8773,9 @@
             },
             "type": "array",
             "title": "Memberships"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/Theme"
           }
         },
         "type": "object",
@@ -8733,7 +8786,8 @@
           "email",
           "is_system_admin",
           "aal",
-          "memberships"
+          "memberships",
+          "theme"
         ],
         "title": "MeOut"
       },
@@ -11246,6 +11300,29 @@
         },
         "type": "object",
         "title": "TestOut"
+      },
+      "Theme": {
+        "type": "string",
+        "enum": [
+          "toy",
+          "ticket",
+          "seventies",
+          "meter"
+        ],
+        "title": "Theme",
+        "description": "Design themes (design 11.3). The web app offers only those it has built."
+      },
+      "ThemeIn": {
+        "properties": {
+          "theme": {
+            "$ref": "#/components/schemas/Theme"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme"
+        ],
+        "title": "ThemeIn"
       },
       "TimelineItemOut": {
         "properties": {

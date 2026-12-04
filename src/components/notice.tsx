@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 const tones = {
   info: { className: "bg-chip", Icon: InfoIcon },
   success: { className: "bg-free", Icon: CircleCheckIcon },
-  error: { className: "bg-surface text-urgent", Icon: CircleAlertIcon },
+  error: { className: "bg-surface text-danger", Icon: CircleAlertIcon },
 } as const;
 
 /** A boxed message. The icon backs up the colour (design 11.3). */

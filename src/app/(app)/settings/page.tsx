@@ -19,6 +19,7 @@ import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { SwitchRow } from "@/components/switch-row";
+import { ThemePicker } from "@/components/theme-picker";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { api, run, type Schemas } from "@/lib/api/client";
@@ -45,8 +46,9 @@ function usePushSupport() {
   );
 }
 
-// Notification settings (design 10.3, 10.4): this phone's push, Telegram, which one
-// goes first, a test message, the optional notifications, and building requests (7.9).
+// Settings: notifications (design 10.3, 10.4: this phone's push, Telegram, which one
+// goes first, a test message, the optional notifications), building requests (7.9),
+// the design theme (11.3) and deleting the account (6.6).
 export default function SettingsPage() {
   const me = useCurrentMe();
   const { state, reload, set } = useLoad(loadSettings);
@@ -173,6 +175,11 @@ export default function SettingsPage() {
           )}
         </Card>
       )}
+
+      <Card title={he.settings.theme.title}>
+        <p className="text-[14px] text-muted-foreground">{he.settings.theme.help}</p>
+        <ThemePicker />
+      </Card>
 
       <Card title={he.deleteAccount.title}>
         <DeleteAccount />

@@ -20,6 +20,7 @@ function me(memberships: Partial<Schemas["MembershipOut"]>[]): Schemas["MeOut"] 
     email: "a@example.com",
     is_system_admin: false,
     aal: "aal2",
+    theme: "toy",
     memberships: memberships.map((m, i) => ({
       building_id: `b${i}`,
       building_name: "הבניין",

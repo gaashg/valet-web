@@ -14,13 +14,14 @@ import { cookies } from "next/headers";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ServiceWorker } from "@/components/service-worker";
 import { Toaster } from "@/components/ui/toast";
-import { parseTheme, THEME_COOKIE } from "@/lib/theme";
+import { parseTheme, THEME_COLORS, THEME_COOKIE } from "@/lib/theme";
+import { ThemeProvider } from "@/lib/use-theme";
 import { he } from "@/strings/he";
 
 import "./globals.css";
 
-// The toy theme's font (design 11.3). Other themes bring their own fonts in
-// phase 5; load only the chosen theme's font then.
+// The toy theme's font (design 11.3). A font's files download only when a page
+// uses it, so a person on another theme doesn't get this one.
 const fredoka = Fredoka({
   subsets: ["hebrew", "latin"],
   variable: "--font-fredoka",
@@ -35,22 +36,30 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#BFE0FF",
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-};
+async function cookieTheme() {
+  return parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  return {
+    themeColor: THEME_COLORS[await cookieTheme()],
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const theme = await cookieTheme();
   return (
     <html lang="he" dir="rtl" data-theme={theme} className={fredoka.variable}>
       <body>
-        <OfflineBanner />
-        {children}
-        <Toaster />
-        <ServiceWorker />
+        <ThemeProvider theme={theme}>
+          <OfflineBanner />
+          {children}
+          <Toaster />
+          <ServiceWorker />
+        </ThemeProvider>
       </body>
     </html>
   );

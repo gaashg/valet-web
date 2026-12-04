@@ -18,9 +18,9 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       type={type}
       data-slot="input"
       className={cn(
-        "h-12 w-full min-w-0 rounded-small border-ink bg-surface px-4 text-base text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55",
+        "h-12 w-full min-w-0 rounded-small border-ink bg-surface ticket:border-2 px-4 text-base text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-55",
         "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        "aria-invalid:border-urgent",
+        "aria-invalid:border-danger",
         className,
       )}
       {...props}

@@ -294,6 +294,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Theme
+         * @description Save my design theme (design 11.3). Allowed in every status. The web app also
+         *     keeps it in a cookie, so its first page load already has the right theme.
+         */
+        put: operations["set_theme_api_me_theme_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/join/check": {
         parameters: {
             query?: never;
@@ -2181,6 +2202,7 @@ export interface components {
             aal: string;
             /** Memberships */
             memberships: components["schemas"]["MembershipOut"][];
+            theme: components["schemas"]["Theme"];
         };
         /**
          * MemberAction
@@ -3060,6 +3082,16 @@ export interface components {
             /** Telegram */
             telegram?: string | null;
         };
+        /**
+         * Theme
+         * @description Design themes (design 11.3). The web app offers only those it has built.
+         * @enum {string}
+         */
+        Theme: "toy" | "ticket" | "seventies" | "meter";
+        /** ThemeIn */
+        ThemeIn: {
+            theme: components["schemas"]["Theme"];
+        };
         /** TimelineItemOut */
         TimelineItemOut: {
             /**
@@ -3865,6 +3897,46 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_theme_api_me_theme_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThemeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

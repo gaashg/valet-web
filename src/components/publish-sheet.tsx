@@ -276,7 +276,7 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
                   aria-pressed={weekdays.includes(day)}
                   onClick={() => toggleDay(day)}
                   className={cn(
-                    "flex min-h-12 items-center justify-center rounded-small border-ink text-[15px] font-bold",
+                    "flex min-h-12 items-center justify-center rounded-small border-ink text-[15px] font-bold ticket:border-2",
                     weekdays.includes(day) ? "bg-free" : "bg-surface",
                   )}
                 >
