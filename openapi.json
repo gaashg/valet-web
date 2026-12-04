@@ -460,7 +460,7 @@
           "auth"
         ],
         "summary": "Change Password",
-        "description": "Set a new password. After a reset link, this is the \"choose a new password\" step.",
+        "description": "Set a new password: the \"choose a new password\" step after a reset link.\n\nA session alone isn't enough (ASVS 6.2.3): someone holding a stolen token could lock\nthe owner out. Verifying a reset link proves the email, and opens RESET_WINDOW, used\nonce.",
         "operationId": "change_password_api_auth_password_post",
         "requestBody": {
           "content": {
@@ -478,6 +478,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {

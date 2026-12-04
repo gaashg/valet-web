@@ -198,7 +198,11 @@ export interface paths {
         put?: never;
         /**
          * Change Password
-         * @description Set a new password. After a reset link, this is the "choose a new password" step.
+         * @description Set a new password: the "choose a new password" step after a reset link.
+         *
+         *     A session alone isn't enough (ASVS 6.2.3): someone holding a stolen token could lock
+         *     the owner out. Verifying a reset link proves the email, and opens RESET_WINDOW, used
+         *     once.
          */
         post: operations["change_password_api_auth_password_post"];
         delete?: never;
@@ -3604,6 +3608,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
