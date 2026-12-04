@@ -1,0 +1,113 @@
+// valet — Copyright (C) 2026 Gaash
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published
+// by the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version. See <https://www.gnu.org/licenses/>.
+//
+// Additional terms under Section 7(b): see the NOTICE file.
+
+import { he } from "../src/strings/he";
+
+import { expect, expectAccessible, expectPhoneLayout, loginAs, test } from "./fixtures";
+
+/** Home's "פנויות עכשיו" pill, by the name a screen reader says. */
+const freeNow = (count: number) => new RegExp(String.raw`^${he.home.freeNow}\s*${count}\s*${he.home.spots(count)}`);
+
+test("home shows the free spots, fits the phone and is accessible", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana");
+  await expect(page.getByRole("link", { name: freeNow(1) })).toBeVisible();
+  await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: he.nav.label })).toBeVisible();
+  await expectPhoneLayout(page);
+  await expectAccessible(page);
+});
+
+test("search, book, see the owner only after booking, then vacate", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana");
+  await page.getByRole("link", { name: he.home.find }).click();
+
+  await expect(page.getByRole("heading", { name: he.search.title })).toBeVisible();
+  const spot = page.getByRole("button", { name: new RegExp(he.spot("12")) });
+  await expect(spot).toBeVisible();
+  // Residents see "חנייה 12 פנויה", never who owns it (design 6.1).
+  await expect(page.getByText("נועה")).toHaveCount(0);
+  await expectPhoneLayout(page);
+  await expectAccessible(page);
+
+  await spot.click();
+  await expect(spot).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: he.search.book(1) }).click();
+
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText(he.book.oneSpot("12"))).toBeVisible();
+  await expectAccessible(page);
+  await sheet.getByRole("button", { name: he.book.confirm }).click();
+
+  await expect(sheet.getByText(he.book.doneTitle)).toBeVisible();
+  await expect(sheet.getByText("נועה")).toBeVisible();
+  for (const how of [he.contact.whatsapp, he.contact.sms, he.contact.call]) {
+    await expect(sheet.getByRole("link", { name: he.contact.label(how, "נועה") })).toBeVisible();
+  }
+  await expect(sheet.getByText(he.contact.note)).toBeVisible();
+  await expectAccessible(page);
+  await sheet.getByRole("button", { name: he.book.done }).click();
+
+  await page.getByRole("link", { name: he.nav.history }).click();
+  await expect(page.getByRole("heading", { name: he.history.title })).toBeVisible();
+  await expect(page.getByText(he.spot("12")).first()).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: he.nav.home }).click();
+  const active = page.getByRole("region", { name: he.home.activeLabel });
+  await expect(active.getByText(he.spot("12"))).toBeVisible();
+  await expectAccessible(page);
+  await active.getByRole("button", { name: he.vacate.button }).click();
+  await page.getByRole("button", { name: he.vacate.confirmButton }).click();
+  await expect(page.getByText(he.vacate.done("12"))).toBeVisible();
+  await expect(active).toHaveCount(0);
+});
+
+test("a spot booked by someone else a moment ago is reported", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana", "/search");
+  const spot = page.getByRole("button", { name: new RegExp(he.spot("12")) });
+  await spot.click();
+  await page.getByRole("button", { name: he.search.book(1) }).click();
+
+  // Avi books the same spot between Dana's search and her confirmation.
+  const login = await page.request.post("/api/auth/login", {
+    data: { email: seed.people.avi, password: seed.password },
+  });
+  const { access_token: token } = (await login.json()) as { access_token: string };
+  const search = await page.request.get("/api/search", {
+    headers: { authorization: `Bearer ${token}` },
+    params: { start: new Date(Date.now()).toISOString(), end: new Date(Date.now() + 3_600_000).toISOString() },
+  });
+  expect(search.ok()).toBe(true);
+  const { start, end } = (await search.json()) as { start: string; end: string };
+  const booked = await page.request.post("/api/bookings", {
+    headers: { authorization: `Bearer ${token}` },
+    data: { spot_ids: [seed.spots["12"]], start, end },
+  });
+  expect(booked.ok(), await booked.text()).toBe(true);
+
+  await page.getByRole("dialog").getByRole("button", { name: he.book.confirm }).click();
+  await expect(page.getByText(he.book.taken("12"))).toBeVisible();
+});
+
+test.describe("nothing free", () => {
+  test.use({ freeMinutes: 0 });
+
+  test("home and search say so, and offer to ask the neighbours", async ({ page, seed }) => {
+    await loginAs(page, seed, "dana");
+    await expect(page.getByRole("link", { name: freeNow(0) })).toBeVisible();
+    await page.getByRole("link", { name: he.home.find }).click();
+    await expect(page.getByText(he.search.empty)).toBeVisible();
+    await expect(page.getByRole("link", { name: he.search.sendRequest })).toBeVisible();
+    await expectAccessible(page);
+
+    await page.getByRole("link", { name: he.nav.history }).click();
+    await expect(page.getByText(he.history.empty)).toBeVisible();
+    await expectAccessible(page);
+  });
+});
