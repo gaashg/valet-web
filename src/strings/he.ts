@@ -405,6 +405,9 @@ export const he = {
       `חנייה ${label} שלך עד ${time}.`,
     partial: (booked: number, requested: number) =>
       `הוזמנו ${booked} חניות מתוך ${requested}.`,
+    // The building's limit on open bookings allowed fewer than asked (CR-16).
+    limited: (booked: number, requested: number) =>
+      `הוזמנו ${booked} חניות מתוך ${requested}: זה המספר המרבי של הזמנות פתוחות.`,
     taken: (label: string) =>
       `חנייה ${label} הוזמנה ממש עכשיו. רעננו את הרשימה.`,
     takenMany: "החניות הוזמנו ממש עכשיו. רעננו את הרשימה.",
@@ -617,6 +620,11 @@ export const he = {
     booked: (count: number) =>
       count === 1 ? "החנייה הוזמנה." : `הוזמנו ${count} חניות.`,
     sent: "הבקשה נשלחה.",
+    // The request was capped at the building's limit on open bookings (CR-16).
+    sentCapped: (count: number) =>
+      count === 1
+        ? "הבקשה נשלחה, לחנייה אחת בלבד: זה המספר המרבי של הזמנות פתוחות."
+        : `הבקשה נשלחה, ל-${count} חניות בלבד: זה המספר המרבי של הזמנות פתוחות.`,
     // Spots are counted in the feminine: "אחת מתוך שתיים".
     countWords: [
       "אחת",

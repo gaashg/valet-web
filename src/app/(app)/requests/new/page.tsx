@@ -73,7 +73,7 @@ export default function NewRequestPage() {
       }),
     );
     if (answer.ok) {
-      toast(he.requests.sent);
+      toast(answer.data.quantity < count ? he.requests.sentCapped(answer.data.quantity) : he.requests.sent);
       router.replace(`/requests/${answer.data.id}`);
       return true;
     }
@@ -126,9 +126,11 @@ export default function NewRequestPage() {
       return setError(messageFor(answer.code));
     }
     const booked = answer.data.bookings.length;
-    toast(he.requests.booked(booked));
+    const limited = answer.data.limited;
+    toast(limited ? he.book.limited(booked, quantity) : he.requests.booked(booked));
     const missing = quantity - booked;
-    if (missing <= 0) {
+    if (missing <= 0 || limited) {
+      // All booked, or the limit on open bookings is reached: nothing more to ask for.
       router.push("/history");
       return;
     }

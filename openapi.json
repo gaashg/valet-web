@@ -3863,7 +3863,7 @@
           "bookings"
         ],
         "summary": "Book",
-        "description": "Book up to ``quantity`` spots for one period, at once (design 8.2).\n\nFewer than asked is a success: compare ``bookings`` with ``requested``. None at all\nanswers 409 SPOT_TAKEN, or 422 OUTSIDE_AVAILABILITY when the chosen spots were never\npublished for that time.",
+        "description": "Book up to ``quantity`` spots for one period, at once (design 8.2).\n\nFewer than asked is a success: compare ``bookings`` with ``requested``. ``limited``\nsays the future-bookings limit allowed fewer; with nothing left at all the answer is\n429 LIMIT_REACHED. None booked answers 409 SPOT_TAKEN, or 422 OUTSIDE_AVAILABILITY\nwhen the chosen spots were never published for that time.",
         "operationId": "book_api_bookings_post",
         "security": [
           {
@@ -7598,6 +7598,10 @@
             },
             "type": "array",
             "title": "Bookings"
+          },
+          "limited": {
+            "type": "boolean",
+            "title": "Limited"
           }
         },
         "type": "object",
@@ -7605,7 +7609,8 @@
           "requested",
           "start",
           "end",
-          "bookings"
+          "bookings",
+          "limited"
         ],
         "title": "BookOut"
       },

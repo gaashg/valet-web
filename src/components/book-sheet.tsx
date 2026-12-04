@@ -109,7 +109,11 @@ function BookFlow({ plan, onClose, onBooked }: { plan: BookPlan; onClose: () => 
           </SheetTitle>
           <SheetDescription>{periodLabel(result.start, result.end, now)}</SheetDescription>
         </SheetHeader>
-        {partial && <Notice>{he.book.partial(result.bookings.length, result.requested)}</Notice>}
+        {partial && (
+          <Notice>
+            {(result.limited ? he.book.limited : he.book.partial)(result.bookings.length, result.requested)}
+          </Notice>
+        )}
         <ul className="flex flex-col gap-3">
           {result.bookings.map((booking) => {
             const sameDay = localDate(booking.end) === localDate(now);

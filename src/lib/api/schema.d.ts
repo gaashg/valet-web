@@ -851,9 +851,10 @@ export interface paths {
          * Book
          * @description Book up to ``quantity`` spots for one period, at once (design 8.2).
          *
-         *     Fewer than asked is a success: compare ``bookings`` with ``requested``. None at all
-         *     answers 409 SPOT_TAKEN, or 422 OUTSIDE_AVAILABILITY when the chosen spots were never
-         *     published for that time.
+         *     Fewer than asked is a success: compare ``bookings`` with ``requested``. ``limited``
+         *     says the future-bookings limit allowed fewer; with nothing left at all the answer is
+         *     429 LIMIT_REACHED. None booked answers 409 SPOT_TAKEN, or 422 OUTSIDE_AVAILABILITY
+         *     when the chosen spots were never published for that time.
          */
         post: operations["book_api_bookings_post"];
         delete?: never;
@@ -1706,6 +1707,8 @@ export interface components {
             end: string;
             /** Bookings */
             bookings: components["schemas"]["MyBookingOut"][];
+            /** Limited */
+            limited: boolean;
         };
         /** BookPublishedIn */
         BookPublishedIn: {
