@@ -1,0 +1,170 @@
+"use client";
+
+import { PhoneIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { useCallback, useState } from "react";
+
+import { InviteSheet } from "@/components/admin/invite-sheet";
+import { ConfirmSheet } from "@/components/confirm-sheet";
+import { EmptyState } from "@/components/empty-state";
+import { ScreenTitle, useManage } from "@/components/manage-shell";
+import { ErrorState, ScreenSkeleton } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { compareLabels } from "@/lib/admin";
+import { api, run, type Schemas } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
+import { he } from "@/strings/he";
+
+type Member = Schemas["MemberOut"];
+type Action = Schemas["MemberAction"];
+
+const loadPage = async () => {
+  const [members, spots] = await Promise.all([run(api.GET("/api/admin/members")), run(api.GET("/api/admin/spots"))]);
+  if (!members.ok) return members;
+  if (!spots.ok) return spots;
+  return { ok: true as const, data: { members: members.data, spots: spots.data } };
+};
+
+/** What the committee can do from each status (the server checks again). */
+function actionsFor(member: Member): Action[] {
+  switch (member.status) {
+    case "pending":
+      return ["approve", "reject"];
+    case "active":
+      return member.role === "building_admin" ? ["suspend", "left"] : ["make_admin", "suspend", "left"];
+    case "suspended":
+      return ["approve", "left"];
+    default:
+      return [];
+  }
+}
+
+const CONFIRM: Partial<Record<Action, (name: string) => string>> = he.admin.members.confirm;
+
+// Design 7.2 and 12.6: residents, approvals and invites.
+export default function MembersPage() {
+  const { me, buildingName } = useManage();
+  const { state, reload } = useLoad(loadPage);
+  const [inviteOpen, setInviteOpen] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("invite"),
+  );
+  const [pending, setPending] = useState<{ member: Member; action: Action } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const act = useCallback(
+    async (member: Member, action: Action) => {
+      setBusy(true);
+      const result = await run(
+        api.POST("/api/admin/members/{user_id}/{action}", { params: { path: { user_id: member.user_id, action } } }),
+      );
+      setBusy(false);
+      setPending(null);
+      if (result.ok) {
+        toast(he.admin.members.done[action]);
+        reload();
+      } else toast(messageFor(result.code), { tone: "error" });
+    },
+    [reload],
+  );
+
+  if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
+  if (state.status !== "ready") return <ScreenSkeleton />;
+
+  const { members, spots } = state.data;
+  const spotNumbers = spots
+    .filter((spot) => spot.is_active)
+    .map((spot) => spot.number)
+    .sort(compareLabels);
+  const nameOf = (member: Member) => member.full_name ?? he.admin.members.noName;
+
+  return (
+    <>
+      <ScreenTitle
+        action={
+          <Button onClick={() => setInviteOpen(true)}>
+            <UserPlusIcon strokeWidth={2.6} aria-hidden />
+            {he.admin.members.invite}
+          </Button>
+        }
+      >
+        {he.admin.members.title}
+      </ScreenTitle>
+
+      {members.length === 0 ? (
+        <EmptyState Icon={UsersIcon} body={he.admin.members.empty} />
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {members.map((member) => (
+            <li
+              key={member.user_id}
+              className={cn(
+                "flex flex-col gap-3 rounded-card border-ink p-4 shadow-hard-md",
+                member.status === "pending" ? "bg-chip" : "bg-surface",
+              )}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[17px] font-bold">{nameOf(member)}</p>
+                  <p className="text-[13px] text-muted-foreground">
+                    {he.admin.members.status[member.status]}
+                    {member.role === "building_admin" && <> · {he.admin.members.admin}</>}
+                    {" · "}
+                    {member.spots.length > 0
+                      ? [...member.spots].sort(compareLabels).map(he.spot).join(", ")
+                      : he.admin.members.noSpots}
+                  </p>
+                </div>
+                {member.phone && (
+                  <a
+                    href={`tel:${member.phone}`}
+                    aria-label={he.admin.members.call(nameOf(member))}
+                    className="flex size-12 shrink-0 items-center justify-center rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
+                  >
+                    <PhoneIcon className="size-5" strokeWidth={2.6} aria-hidden />
+                  </a>
+                )}
+              </div>
+              {member.phone && (
+                <p className="text-[13px]">
+                  <bdi dir="ltr">{member.phone}</bdi>
+                </p>
+              )}
+              {member.user_id !== me.user_id && actionsFor(member).length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {actionsFor(member).map((action) => (
+                    <Button
+                      key={action}
+                      variant={action === "approve" ? "free" : "surface"}
+                      disabled={busy}
+                      onClick={() => (CONFIRM[action] ? setPending({ member, action }) : act(member, action))}
+                    >
+                      {he.admin.members.actions[action]}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <InviteSheet
+        open={inviteOpen}
+        onOpenChange={(open) => {
+          setInviteOpen(open);
+          if (!open) reload();
+        }}
+        buildingName={buildingName ?? ""}
+        spotNumbers={spotNumbers}
+      />
+      <ConfirmSheet
+        question={pending ? (CONFIRM[pending.action]?.(nameOf(pending.member)) ?? null) : null}
+        busy={busy}
+        onConfirm={() => pending && act(pending.member, pending.action)}
+        onCancel={() => setPending(null)}
+      />
+    </>
+  );
+}

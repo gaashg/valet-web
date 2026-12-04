@@ -1,0 +1,32 @@
+import { CheckIcon } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+
+/** A toggle button for picking from a list. The check mark backs up the colour. */
+export function ChoiceChip({
+  selected,
+  onToggle,
+  children,
+  className,
+}: {
+  selected: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onToggle}
+      className={cn(
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-ink px-4 text-[15px] font-semibold shadow-hard-sm transition-transform duration-75 active:translate-y-[3px] active:shadow-none",
+        selected ? "bg-free" : "bg-surface",
+        className,
+      )}
+    >
+      {selected && <CheckIcon className="size-4" strokeWidth={2.8} aria-hidden />}
+      {children}
+    </button>
+  );
+}

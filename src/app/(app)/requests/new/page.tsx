@@ -1,0 +1,191 @@
+"use client";
+
+import { MegaphoneIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { ChoiceChip } from "@/components/choice-chip";
+import { Notice } from "@/components/notice";
+import { chosenDate, dayOf, PeriodFields, QuantityPicker, type PeriodValue } from "@/components/period-fields";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
+import { api, run, type Schemas } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import { periodLabel } from "@/lib/bookings";
+import { useOnline } from "@/lib/online";
+import { draftFromSearch, MAX_QUANTITY, NOTE_LENGTH } from "@/lib/requests";
+import { addDays, addMinutes, floorSlot, formatTime, isLocalTime, localDate, localPeriod } from "@/lib/time";
+import { he } from "@/strings/he";
+
+type Hit = Schemas["SearchSpotOut"];
+/** Spots free for the whole time, found when the form was sent: book these first. */
+type FreeFirst = { start: string; end: string; spots: Hit[] };
+
+function initialPeriod(opened: Date, draft: { start?: Date; end?: Date }): PeriodValue {
+  const today = localDate(opened);
+  const start = draft.start ?? addMinutes(floorSlot(opened), 60);
+  const end = draft.end ?? addMinutes(start, 180);
+  const date = localDate(start);
+  return { day: dayOf(date, today), date: date < today ? addDays(today, 2) : date, from: formatTime(start), to: formatTime(end) };
+}
+
+// A request to the building (design 7.9, screen 12). Search runs first: whatever is
+// free is booked now, and only the rest goes out as a request.
+export default function NewRequestPage() {
+  const router = useRouter();
+  const online = useOnline();
+  const [opened] = useState(() => new Date());
+  const [draft] = useState(() => (typeof window === "undefined" ? {} : draftFromSearch(window.location.search)));
+  const today = localDate(opened);
+  const [when, setWhen] = useState<PeriodValue>(() => initialPeriod(opened, draft));
+  const [quantity, setQuantity] = useState(draft.quantity ?? 1);
+  const [note, setNote] = useState("");
+  const [forGuests, setForGuests] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [freeFirst, setFreeFirst] = useState<FreeFirst | null>(null);
+
+  const date = chosenDate(when, today);
+  const period =
+    date && isLocalTime(when.from) && isLocalTime(when.to) ? localPeriod(date, when.from, when.to) : null;
+
+  function change(next: () => void) {
+    next();
+    setFreeFirst(null);
+    setError(null);
+  }
+
+  async function sendRequest(start: string, end: string, count: number): Promise<boolean> {
+    const answer = await run(
+      api.POST("/api/requests", {
+        body: { start, end, quantity: count, note: note.trim() || null, for_guests: forGuests },
+      }),
+    );
+    if (answer.ok) {
+      toast(he.requests.sent);
+      router.replace(`/requests/${answer.data.id}`);
+      return true;
+    }
+    if (answer.code === "SPOTS_AVAILABLE") await check(); // a spot was published meanwhile
+    else setError(messageFor(answer.code));
+    return false;
+  }
+
+  /** Search the period; ask right away if nothing is free, or offer the free spots first. */
+  async function check() {
+    if (!period) return setError(he.common.required);
+    const answer = await run(
+      api.GET("/api/search", { params: { query: { start: period.start.toISOString(), end: period.end.toISOString() } } }),
+    );
+    if (!answer.ok) return setError(messageFor(answer.code));
+    const full = answer.data.spots.filter((spot) => spot.full);
+    if (full.length === 0) {
+      await sendRequest(answer.data.start, answer.data.end, quantity);
+      return;
+    }
+    setFreeFirst({ start: answer.data.start, end: answer.data.end, spots: full.slice(0, quantity) });
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    await check();
+    setBusy(false);
+  }
+
+  /** Book the free spots; then, if that wasn't enough, ask for the rest. */
+  async function bookFirst(plan: FreeFirst) {
+    setBusy(true);
+    setError(null);
+    const answer = await run(
+      api.POST("/api/bookings", {
+        body: {
+          start: plan.start,
+          end: plan.end,
+          quantity: plan.spots.length,
+          spot_ids: plan.spots.map((spot) => spot.spot_id),
+          for_guest: forGuests,
+        },
+      }),
+    );
+    if (!answer.ok) {
+      setBusy(false);
+      setFreeFirst(null);
+      return setError(messageFor(answer.code));
+    }
+    const booked = answer.data.bookings.length;
+    toast(he.requests.booked(booked));
+    const missing = quantity - booked;
+    if (missing <= 0) {
+      router.push("/history");
+      return;
+    }
+    const sent = await sendRequest(plan.start, plan.end, missing);
+    setBusy(false);
+    // The bookings stand either way; the form stays for another try at the rest.
+    if (!sent) {
+      setQuantity(missing);
+      setFreeFirst(null);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+      <h1 className="text-[24px] leading-tight font-bold">{he.requests.newTitle}</h1>
+      <p className="text-[15px] text-muted-foreground">{he.requests.newHelp}</p>
+
+      <section className="flex flex-col gap-3.5 rounded-card border-ink bg-surface p-4 shadow-hard-md">
+        <PeriodFields today={today} value={when} onChange={(value) => change(() => setWhen(value))} />
+        <QuantityPicker value={quantity} max={MAX_QUANTITY} onChange={(value) => change(() => setQuantity(value))} />
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="request-note">{he.requests.noteField}</Label>
+          <Textarea
+            id="request-note"
+            aria-describedby="request-note-hint"
+            maxLength={NOTE_LENGTH}
+            rows={2}
+            className="min-h-16"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <p id="request-note-hint" className="text-[13px] text-muted-foreground">
+            {he.requests.noteHint} ({note.length}/{NOTE_LENGTH})
+          </p>
+        </div>
+        <div>
+          <ChoiceChip selected={forGuests} onToggle={() => setForGuests(!forGuests)}>
+            {he.requests.forGuests}
+          </ChoiceChip>
+        </div>
+      </section>
+
+      {error && <Notice tone="error">{error}</Notice>}
+
+      {freeFirst ? (
+        <section className="flex flex-col gap-3 rounded-card border-ink bg-chip p-4 shadow-hard-md">
+          <p className="text-[16px] font-semibold">{he.requests.freeNow(freeFirst.spots.length)}</p>
+          <p className="text-[15px]">
+            {freeFirst.spots.length >= quantity ? he.requests.bookInstead : he.requests.bookAndAsk}
+          </p>
+          <p className="text-[14px] text-muted-foreground">{periodLabel(freeFirst.start, freeFirst.end, opened)}</p>
+          <Button variant="free" size="lg" disabled={busy || !online} onClick={() => bookFirst(freeFirst)}>
+            {freeFirst.spots.length >= quantity
+              ? he.requests.bookOnly(quantity)
+              : he.requests.bookThenAsk(quantity - freeFirst.spots.length)}
+          </Button>
+          <Button variant="surface" disabled={busy} onClick={() => setFreeFirst(null)}>
+            {he.requests.back}
+          </Button>
+        </section>
+      ) : (
+        <Button type="submit" variant="secondary" size="lg" className="gap-2.5" disabled={busy || !online || !period}>
+          <MegaphoneIcon className="size-6" strokeWidth={2.6} aria-hidden />
+          {he.requests.send}
+        </Button>
+      )}
+    </form>
+  );
+}

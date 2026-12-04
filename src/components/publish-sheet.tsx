@@ -1,0 +1,362 @@
+"use client";
+
+import { useState } from "react";
+
+import { ChoiceChip } from "@/components/choice-chip";
+import { DayTimeline } from "@/components/day-timeline";
+import { Field } from "@/components/field";
+import { Notice } from "@/components/notice";
+import { ErrorState, Skeleton } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { toast } from "@/components/ui/toast";
+import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import { dayLabel, isOpen } from "@/lib/bookings";
+import { useOnline } from "@/lib/online";
+import { loadOwnerData, type OwnerData } from "@/lib/owner";
+import {
+  addDays,
+  addMinutes,
+  isLocalTime,
+  localDate,
+  localPeriod,
+  minutesBetween,
+  zonedInstant,
+  zonedParts,
+  type LocalDate,
+} from "@/lib/time";
+import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
+import { he } from "@/strings/he";
+
+type Availability = Schemas["AvailabilityOut"];
+type Tab = "now" | "date" | "recurring";
+type Period = { start: Date; end: Date };
+
+// The shortest free time the server takes (WINDOW_TOO_SHORT).
+const MIN_WINDOW_MINUTES = 30;
+// Sunday first, as on an Israeli calendar; values are ISO weekdays.
+const WEEK = [7, 1, 2, 3, 4, 5, 6] as const;
+
+type Data = OwnerData;
+
+/**
+ * Screen 10 (design 12.5.4): publish free time now, on a date, or every
+ * week. A bottom sheet, so "פנויה עד 18:00" takes three taps from home.
+ */
+export function PublishSheet({
+  open,
+  onOpenChange,
+  spotId = null,
+  onPublished,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  spotId?: string | null;
+  onPublished?: (availability: Availability) => void;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>{he.publish.title}</SheetTitle>
+        </SheetHeader>
+        <PublishForm
+          initialSpotId={spotId}
+          onDone={(availability) => {
+            onPublished?.(availability);
+            onOpenChange(false);
+          }}
+        />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function PublishForm({
+  initialSpotId,
+  onDone,
+}: {
+  initialSpotId: string | null;
+  onDone: (availability: Availability) => void;
+}) {
+  const { state, reload } = useLoad(loadOwnerData);
+  if (state.status === "loading") {
+    return (
+      <div className="flex flex-col gap-3" aria-busy="true">
+        <span className="sr-only">{he.common.loading}</span>
+        <Skeleton className="h-12" />
+        <Skeleton className="h-24" />
+      </div>
+    );
+  }
+  if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
+  const spots = state.data.availability.spots.filter((s) => s.is_active);
+  if (spots.length === 0) return <Notice>{he.mySpot.noSpot}</Notice>;
+  return <Form data={state.data} initialSpotId={initialSpotId} onDone={onDone} />;
+}
+
+function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: string | null; onDone: (a: Availability) => void }) {
+  const online = useOnline();
+  const spots = data.availability.spots.filter((s) => s.is_active);
+  const [now] = useState(() => new Date());
+  const today = localDate(now);
+  const [spotId, setSpotId] = useState(
+    spots.find((s) => s.spot_id === initialSpotId)?.spot_id ?? spots[0]!.spot_id,
+  );
+  const [tab, setTab] = useState<Tab>("now");
+  const quick = quickEnds(now);
+  const [quickId, setQuickId] = useState<string>(quick[0]!.id);
+  const [customEnd, setCustomEnd] = useState("");
+  const [date, setDate] = useState<LocalDate>(addDays(today, 1));
+  const [from, setFrom] = useState("08:00");
+  const [to, setTo] = useState("18:00");
+  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [validUntil, setValidUntil] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const spot = spots.find((s) => s.spot_id === spotId)!;
+  const period = newPeriod();
+  const previewDate = period ? localDate(period.start) : tab === "date" ? date : today;
+  const booked = data.bookings.filter((b) => b.spot_id === spotId && isOpen(b.status));
+
+  function newPeriod(): Period | null {
+    if (tab === "now") {
+      if (quickId !== "custom") {
+        const end = quick.find((q) => q.id === quickId)?.end;
+        return end ? { start: now, end } : null;
+      }
+      if (!isLocalTime(customEnd)) return null;
+      const end = zonedInstant(today, customEnd);
+      return { start: now, end: end > now ? end : zonedInstant(addDays(today, 1), customEnd) };
+    }
+    if (tab === "date") {
+      if (!date || !isLocalTime(from) || !isLocalTime(to)) return null;
+      return localPeriod(date, from, to);
+    }
+    return null;
+  }
+
+  function toggleDay(day: number) {
+    setWeekdays((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day]));
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    let answer: ApiResult<Availability>;
+    if (tab === "recurring") {
+      if (weekdays.length === 0) return setError(he.publish.pickDay);
+      if (!isLocalTime(from) || !isLocalTime(to)) return setError(he.common.required);
+      setBusy(true);
+      answer = await run(
+        api.POST("/api/availability/rules", {
+          body: {
+            spot_id: spotId,
+            weekdays: [...weekdays].sort(),
+            start_time: from,
+            end_time: to,
+            valid_until: validUntil || null,
+          },
+        }),
+      );
+    } else {
+      if (!period) return setError(he.common.required);
+      if (minutesBetween(period.start, period.end) < MIN_WINDOW_MINUTES) return setError(he.errors.WINDOW_TOO_SHORT);
+      setBusy(true);
+      answer = await run(
+        api.POST("/api/availability", {
+          body: { spot_id: spotId, start: period.start.toISOString(), end: period.end.toISOString() },
+        }),
+      );
+    }
+    setBusy(false);
+    if (!answer.ok) return setError(messageFor(answer.code));
+    toast(tab === "recurring" ? he.publish.ruleAdded : he.publish.published(spot.number));
+    onDone(answer.data);
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      {spots.length > 1 && (
+        <div className="flex flex-col gap-2">
+          <Label>{he.publish.spot}</Label>
+          <div className="flex flex-wrap gap-2">
+            {spots.map((s) => (
+              <ChoiceChip key={s.spot_id} selected={s.spot_id === spotId} onToggle={() => setSpotId(s.spot_id)}>
+                {he.spot(s.number)}
+              </ChoiceChip>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div role="tablist" aria-label={he.publish.title} className="grid grid-cols-3 gap-1 rounded-full border-ink bg-chip p-1">
+        {(["now", "date", "recurring"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={tab === value}
+            onClick={() => {
+              setTab(value);
+              setError(null);
+            }}
+            className={cn(
+              "min-h-11 rounded-full text-[15px] font-semibold",
+              tab === value && "border-2 border-ink bg-surface font-bold",
+            )}
+          >
+            {he.publish.tabs[value]}
+          </button>
+        ))}
+      </div>
+
+      {tab === "now" && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2">
+            {quick.map((q) => (
+              <ChoiceChip key={q.id} selected={quickId === q.id} onToggle={() => setQuickId(q.id)}>
+                {q.label}
+              </ChoiceChip>
+            ))}
+            <ChoiceChip selected={quickId === "custom"} onToggle={() => setQuickId("custom")}>
+              {he.publish.custom}
+            </ChoiceChip>
+          </div>
+          {quickId === "custom" && (
+            <Field
+              label={he.publish.customEnd}
+              type="time"
+              step={600}
+              required
+              value={customEnd}
+              onChange={(e) => setCustomEnd(e.target.value)}
+            />
+          )}
+        </div>
+      )}
+
+      {tab === "date" && (
+        <div className="flex flex-col gap-3">
+          <Field
+            label={he.publish.date}
+            type="date"
+            required
+            min={today}
+            max={addDays(today, 30)}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          <TimeRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
+        </div>
+      )}
+
+      {tab === "recurring" && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
+            <Label>{he.publish.weekdays}</Label>
+            <div className="grid grid-cols-7 gap-1">
+              {WEEK.map((day) => (
+                <button
+                  key={day}
+                  type="button"
+                  aria-pressed={weekdays.includes(day)}
+                  onClick={() => toggleDay(day)}
+                  className={cn(
+                    "flex min-h-12 items-center justify-center rounded-small border-ink text-[15px] font-bold",
+                    weekdays.includes(day) ? "bg-free" : "bg-surface",
+                  )}
+                >
+                  {he.time.weekdays[day]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <TimeRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
+          <Field
+            label={he.publish.validUntil}
+            hint={he.publish.validUntilHint}
+            type="date"
+            min={today}
+            value={validUntil}
+            onChange={(e) => setValidUntil(e.target.value)}
+          />
+        </div>
+      )}
+
+      {tab !== "recurring" && (
+        <DayTimeline
+          date={previewDate}
+          free={spot.windows}
+          booked={booked}
+          highlight={period}
+          label={he.publish.preview(dayLabel(previewDate, today))}
+        />
+      )}
+
+      {error && <Notice tone="error">{error}</Notice>}
+
+      <SheetFooter>
+        <Button type="submit" variant="free" size="lg" disabled={busy || !online}>
+          {he.publish.submit}
+        </Button>
+      </SheetFooter>
+    </form>
+  );
+}
+
+function TimeRange({
+  from,
+  to,
+  onFrom,
+  onTo,
+}: {
+  from: string;
+  to: string;
+  onFrom: (value: string) => void;
+  onTo: (value: string) => void;
+}) {
+  const nextDay = isLocalTime(from) && isLocalTime(to) && to <= from;
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <Field label={he.publish.from} type="time" step={600} required value={from} onChange={(e) => onFrom(e.target.value)} />
+      <Field
+        label={he.publish.to}
+        hint={nextDay ? he.search.nextDay : undefined}
+        type="time"
+        step={600}
+        required
+        value={to}
+        onChange={(e) => onTo(e.target.value)}
+      />
+    </div>
+  );
+}
+
+/**
+ * The chips of the "now" tab: two hours, until the evening, until tomorrow
+ * morning. A chip that would give less than half an hour is left out.
+ */
+export function quickEnds(now: Date): { id: string; label: string; end: Date }[] {
+  const today = localDate(now);
+  const enough = (end: Date) => minutesBetween(now, end) >= MIN_WINDOW_MINUTES;
+  const chips: { id: string; label: string; end: Date }[] = [
+    { id: "2h", label: he.publish.twoHours, end: addMinutes(now, 120) },
+  ];
+  const evening = ["18:00", "23:00"].map((time) => ({ time, end: zonedInstant(today, time) })).find((e) => enough(e.end));
+  if (evening) chips.push({ id: "evening", label: he.publish.until(evening.time), end: evening.end });
+  const early = zonedParts(now).hour < 6;
+  const morning = zonedInstant(early ? today : addDays(today, 1), "08:00");
+  if (enough(morning)) {
+    chips.push({
+      id: "morning",
+      label: early ? he.publish.until("08:00") : he.publish.tomorrowAt("08:00"),
+      end: morning,
+    });
+  }
+  return chips;
+}

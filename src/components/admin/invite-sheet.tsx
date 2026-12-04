@@ -1,0 +1,184 @@
+"use client";
+
+import { CopyIcon, MessageCircleIcon, Share2Icon } from "lucide-react";
+import { useState } from "react";
+
+import { ChoiceChip } from "@/components/choice-chip";
+import { Field } from "@/components/field";
+import { Notice } from "@/components/notice";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { toast } from "@/components/ui/toast";
+import { whatsappLink } from "@/lib/admin";
+import { api, run, type Schemas } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import { he } from "@/strings/he";
+
+type Kind = Schemas["InviteKind"];
+type Created = Schemas["InviteCreatedOut"];
+
+/**
+ * Invite a resident (design 7.2): a one-time link, sent by email or shared
+ * from the phone (WhatsApp, the share menu, or copy). The link is shown
+ * only once, because the server keeps only its hash.
+ */
+export function InviteSheet({
+  open,
+  onOpenChange,
+  buildingName,
+  spotNumbers,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  buildingName: string;
+  spotNumbers: string[];
+}) {
+  const [kind, setKind] = useState<Kind>("add");
+  const [spots, setSpots] = useState<string[]>([]);
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [created, setCreated] = useState<Created | null>(null);
+
+  function reset() {
+    setKind("add");
+    setSpots([]);
+    setEmail("");
+    setError(null);
+    setCreated(null);
+  }
+
+  function toggle(number: string) {
+    setSpots((current) => (current.includes(number) ? current.filter((n) => n !== number) : [...current, number]));
+  }
+
+  async function create(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    const result = await run(
+      api.POST("/api/admin/invites", { body: { kind, spots, email: email.trim() || null } }),
+    );
+    setBusy(false);
+    if (result.ok) setCreated(result.data);
+    else setError(messageFor(result.code));
+  }
+
+  const message = created ? he.admin.invite.message(buildingName, created.link) : "";
+
+  async function share() {
+    try {
+      await navigator.share({ text: message });
+    } catch {
+      // Closed without sharing.
+    }
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(created?.link ?? "");
+      toast(he.admin.invite.copied);
+    } catch {
+      toast(he.common.genericError, { tone: "error" });
+    }
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) reset();
+        onOpenChange(next);
+      }}
+    >
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>{created ? he.admin.invite.linkTitle : he.admin.invite.title}</SheetTitle>
+          {created && <SheetDescription>{he.admin.invite.linkOnce}</SheetDescription>}
+        </SheetHeader>
+
+        {created ? (
+          <div className="flex flex-col gap-3">
+            {email.trim() && (
+              <Notice tone={created.emailed ? "success" : "error"}>
+                {created.emailed ? he.admin.invite.emailed : he.admin.invite.notEmailed}
+              </Notice>
+            )}
+            <p dir="ltr" className="rounded-small border-ink bg-chip p-3 font-mono text-[13px] break-all select-all">
+              {created.link}
+            </p>
+            <Button asChild variant="free" size="lg">
+              <a href={whatsappLink(message)} target="_blank" rel="noopener noreferrer">
+                <MessageCircleIcon strokeWidth={2.6} aria-hidden />
+                {he.admin.invite.whatsapp}
+              </a>
+            </Button>
+            <div className="grid grid-cols-2 gap-3">
+              {typeof navigator !== "undefined" && "share" in navigator && (
+                <Button variant="surface" onClick={share}>
+                  <Share2Icon strokeWidth={2.6} aria-hidden />
+                  {he.admin.invite.share}
+                </Button>
+              )}
+              <Button variant="surface" onClick={copy}>
+                <CopyIcon strokeWidth={2.6} aria-hidden />
+                {he.admin.invite.copy}
+              </Button>
+            </div>
+            <Button variant="link" onClick={reset}>
+              {he.admin.invite.another}
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={create} className="flex flex-col gap-4" noValidate>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-[15px] font-semibold">{he.admin.invite.kind}</legend>
+              <div className="flex flex-wrap gap-2">
+                <ChoiceChip selected={kind === "add"} onToggle={() => setKind("add")}>
+                  {he.admin.invite.kindAdd}
+                </ChoiceChip>
+                <ChoiceChip selected={kind === "replace"} onToggle={() => setKind("replace")}>
+                  {he.admin.invite.kindReplace}
+                </ChoiceChip>
+              </div>
+              <p className="text-[13px] text-muted-foreground">
+                {kind === "add" ? he.admin.invite.kindAddHint : he.admin.invite.kindReplaceHint}
+              </p>
+            </fieldset>
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-[15px] font-semibold">{he.admin.invite.spots}</legend>
+              {spotNumbers.length === 0 ? (
+                <p className="text-[13px] text-muted-foreground">{he.admin.invite.noSpots}</p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    {spotNumbers.map((number) => (
+                      <ChoiceChip key={number} selected={spots.includes(number)} onToggle={() => toggle(number)}>
+                        {number}
+                      </ChoiceChip>
+                    ))}
+                  </div>
+                  <p className="text-[13px] text-muted-foreground">{he.admin.invite.spotsHint}</p>
+                </>
+              )}
+            </fieldset>
+            <Field
+              label={he.admin.invite.email}
+              hint={he.admin.invite.emailHint}
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="off"
+              inputMode="email"
+              dir="ltr"
+            />
+            {error && <Notice tone="error">{error}</Notice>}
+            <Button type="submit" size="lg" disabled={busy || (kind === "replace" && spots.length === 0)}>
+              {he.admin.invite.create}
+            </Button>
+          </form>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

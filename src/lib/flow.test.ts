@@ -1,0 +1,115 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Schemas } from "@/lib/api/client";
+import {
+  clearJoinDraft,
+  firstName,
+  getJoinDraft,
+  initialOf,
+  isPhone,
+  passwordProblem,
+  pathFor,
+  saveJoinDraft,
+} from "@/lib/flow";
+import { installBrowserStorage } from "@/test/storage";
+
+type Status = Schemas["MembershipOut"]["status"];
+
+function me(...statuses: Status[]): Schemas["MeOut"] {
+  return {
+    user_id: "u1",
+    full_name: "דנה לוי",
+    phone: null,
+    email: "a@example.com",
+    is_system_admin: false,
+    aal: "aal1",
+    memberships: statuses.map((status, index) => ({
+      building_id: `b${index}`,
+      building_name: "הבניין",
+      role: "resident",
+      status,
+      spots: [],
+    })),
+  };
+}
+
+describe("pathFor", () => {
+  it("sends someone with no building to the signup steps", () => {
+    expect(pathFor(me(), false)).toBe("/signup/building");
+    expect(pathFor(me(), true)).toBe("/signup/details");
+  });
+
+  it("sends a pending resident to the waiting screen", () => {
+    expect(pathFor(me("pending"), false)).toBe("/pending");
+    expect(pathFor(me("pending"), true)).toBe("/pending");
+  });
+
+  it("lets an active resident in, even with another membership", () => {
+    expect(pathFor(me("active"), false)).toBe("/");
+    expect(pathFor(me("left", "active"), false)).toBe("/");
+  });
+
+  it("blocks suspended residents and residents who left", () => {
+    expect(pathFor(me("suspended"), false)).toBe("/inactive");
+    expect(pathFor(me("left"), true)).toBe("/inactive");
+  });
+});
+
+describe("names", () => {
+  it("takes the first letter and the first name", () => {
+    expect(initialOf("  דנה לוי ")).toBe("ד");
+    expect(firstName("דנה  לוי")).toBe("דנה");
+  });
+
+  it("handles a missing name", () => {
+    expect(initialOf(null)).toBe("");
+    expect(initialOf("   ")).toBe("");
+    expect(firstName(undefined)).toBe("");
+  });
+});
+
+describe("passwordProblem", () => {
+  it("needs at least 10 characters, with no other rules", () => {
+    expect(passwordProblem("123456789")).toBe("short");
+    expect(passwordProblem("1234567890")).toBeNull();
+    expect(passwordProblem("אאאאאאאאאא")).toBeNull();
+  });
+
+  it("rejects more than 72 bytes", () => {
+    expect(passwordProblem("a".repeat(72))).toBeNull();
+    expect(passwordProblem("a".repeat(73))).toBe("long");
+    expect(passwordProblem("א".repeat(37))).toBe("long"); // 2 bytes each
+  });
+});
+
+describe("isPhone", () => {
+  it.each(["0501234567", "050-123-4567", "+972 50 123 4567", "(03) 123-4567"])("accepts %s", (value) => {
+    expect(isPhone(value)).toBe(true);
+  });
+
+  it.each(["", "12345678", "050-ABC-4567", "+972+501234567", "1".repeat(16)])("rejects %s", (value) => {
+    expect(isPhone(value)).toBe(false);
+  });
+});
+
+describe("join draft", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    installBrowserStorage();
+  });
+
+  it("keeps the draft for the next step", () => {
+    const draft = { joinCode: "ABCD2345", buildingName: "הבניין", spots: ["12"] };
+    saveJoinDraft(draft);
+    expect(getJoinDraft()).toEqual(draft);
+    clearJoinDraft();
+    expect(getJoinDraft()).toBeNull();
+  });
+
+  it("ignores a broken draft", () => {
+    sessionStorage.setItem("valet.join", "{not json");
+    expect(getJoinDraft()).toBeNull();
+    sessionStorage.setItem("valet.join", JSON.stringify({ joinCode: 5 }));
+    expect(getJoinDraft()).toBeNull();
+  });
+});

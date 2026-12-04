@@ -1,0 +1,62 @@
+"use client";
+
+import { HourglassIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
+
+import { AuthScreen } from "@/components/auth-screen";
+import { LogoutButton } from "@/components/logout-button";
+import { ErrorState, ScreenSkeleton } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { pathFor } from "@/lib/flow";
+import { useMeOrLogin } from "@/lib/guards";
+import { getInviteToken } from "@/lib/invite";
+import { he } from "@/strings/he";
+
+// Screen 3: waiting for the building committee to approve.
+export default function PendingPage() {
+  const router = useRouter();
+  const me = useMeOrLogin();
+  const checking = useRef(false);
+
+  useEffect(() => {
+    if (me.status !== "ready") return;
+    const target = pathFor(me.me, getInviteToken() !== null);
+    if (target !== "/pending") router.replace(target);
+    else if (checking.current) toast(he.pending.stillPending);
+    checking.current = false;
+  }, [me, router]);
+
+  if (me.status === "error") return <ErrorState code={me.code} onRetry={me.reload} />;
+  if (me.status !== "ready") return <ScreenSkeleton />;
+
+  const buildings = me.me.memberships.filter((m) => m.status === "pending").map((m) => m.building_name);
+
+  return (
+    <AuthScreen title={he.pending.title}>
+      <div className="flex items-start gap-3">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-ink bg-primary">
+          <HourglassIcon className="size-6" strokeWidth={2.6} aria-hidden />
+        </span>
+        <p className="text-[20px] leading-snug font-semibold">{he.pending.body}</p>
+      </div>
+      {buildings.map((name) => (
+        <p key={name} className="text-[15px] text-muted-foreground">
+          {he.pending.building(name)}
+        </p>
+      ))}
+      <Button
+        size="lg"
+        onClick={() => {
+          checking.current = true;
+          me.reload();
+        }}
+      >
+        {he.pending.refresh}
+      </Button>
+      <p className="text-[13px] text-muted-foreground">{he.pending.editLater}</p>
+      <LogoutButton />
+    </AuthScreen>
+  );
+}

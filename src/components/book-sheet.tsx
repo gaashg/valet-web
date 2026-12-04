@@ -1,0 +1,161 @@
+"use client";
+
+import { CircleCheckIcon } from "lucide-react";
+import { useState } from "react";
+
+import { ContactButtons } from "@/components/contact-buttons";
+import { Notice } from "@/components/notice";
+import { SharePanel } from "@/components/share-sheet";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { api, run, type Schemas } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import { periodLabel, placeOf } from "@/lib/bookings";
+import { useOnline } from "@/lib/online";
+import { formatTime, localDate } from "@/lib/time";
+import { he } from "@/strings/he";
+
+type Booked = Schemas["BookOut"];
+const noop = () => {};
+export type BookPlan = {
+  start: string;
+  end: string;
+  /** The spots to book, best first. The server fills in others if one was just taken. */
+  spots: { spot_id: string; number: string }[];
+};
+
+/**
+ * Screen 7: confirm a booking in a bottom sheet, then show what was booked:
+ * the owner's first name and contact buttons, and "2 of 3" when partial.
+ */
+export function BookSheet({
+  plan,
+  onClose,
+  onBooked,
+}: {
+  plan: BookPlan | null;
+  onClose: () => void;
+  onBooked: () => void;
+}) {
+  return (
+    <Sheet open={plan !== null} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent>{plan && <BookFlow plan={plan} onClose={onClose} onBooked={onBooked} />}</SheetContent>
+    </Sheet>
+  );
+}
+
+function BookFlow({ plan, onClose, onBooked }: { plan: BookPlan; onClose: () => void; onBooked: () => void }) {
+  const online = useOnline();
+  const [forGuest, setForGuest] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<Booked | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [now] = useState(() => new Date());
+  const numbers = plan.spots.map((s) => s.number);
+
+  async function book() {
+    setBusy(true);
+    setError(null);
+    const answer = await run(
+      api.POST("/api/bookings", {
+        body: {
+          start: plan.start,
+          end: plan.end,
+          quantity: plan.spots.length,
+          spot_ids: plan.spots.map((s) => s.spot_id),
+          for_guest: forGuest,
+        },
+      }),
+    );
+    setBusy(false);
+    if (answer.ok) {
+      setResult(answer.data);
+      onBooked();
+    } else {
+      setError(
+        answer.code === "SPOT_TAKEN"
+          ? numbers.length === 1
+            ? he.book.taken(numbers[0]!)
+            : he.book.takenMany
+          : messageFor(answer.code),
+      );
+      if (answer.code === "SPOT_TAKEN" || answer.code === "OUTSIDE_AVAILABILITY") onBooked();
+    }
+  }
+
+  if (result && sharing) {
+    return <SharePanel bookings={result.bookings} onDone={onClose} onChanged={noop} />;
+  }
+
+  if (result) {
+    const guests = result.bookings.some((b) => b.for_guest);
+    const partial = result.bookings.length < result.requested;
+    return (
+      <>
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-2">
+            <CircleCheckIcon className="size-6 text-foreground" strokeWidth={2.6} aria-hidden />
+            {he.book.doneTitle}
+          </SheetTitle>
+          <SheetDescription>{periodLabel(result.start, result.end, now)}</SheetDescription>
+        </SheetHeader>
+        {partial && <Notice>{he.book.partial(result.bookings.length, result.requested)}</Notice>}
+        <ul className="flex flex-col gap-3">
+          {result.bookings.map((booking) => {
+            const sameDay = localDate(booking.end) === localDate(now);
+            const until = sameDay ? formatTime(booking.end) : periodLabel(booking.start, booking.end, now);
+            const place = placeOf(booking);
+            return (
+              <li key={booking.id} className="flex flex-col gap-2 rounded-small border-ink p-3">
+                <p className="text-[17px] font-bold">{he.book.yoursUntil(booking.number, until)}</p>
+                {place && <p className="text-[14px] text-muted-foreground">{place}</p>}
+                <ContactButtons role={he.contact.owner} contacts={booking.owners} />
+              </li>
+            );
+          })}
+        </ul>
+        <SheetFooter>
+          {guests && (
+            <Button size="lg" onClick={() => setSharing(true)}>
+              {he.guests.share}
+            </Button>
+          )}
+          <Button size="lg" variant={guests ? "surface" : "primary"} onClick={onClose}>
+            {he.book.done}
+          </Button>
+        </SheetFooter>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SheetHeader>
+        <SheetTitle>{he.book.title}</SheetTitle>
+        <SheetDescription>{periodLabel(plan.start, plan.end, now)}</SheetDescription>
+      </SheetHeader>
+      <p className="text-[17px] font-semibold">
+        {numbers.length === 1 ? he.book.oneSpot(numbers[0]!) : he.book.spots(numbers.join(", "))}
+      </p>
+      <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[16px] font-semibold">
+        <input
+          type="checkbox"
+          checked={forGuest}
+          onChange={(e) => setForGuest(e.target.checked)}
+          className="size-6 accent-secondary"
+        />
+        {he.book.forGuest}
+      </label>
+      {error && <Notice tone="error">{error}</Notice>}
+      <SheetFooter>
+        <Button size="lg" disabled={busy || !online} onClick={book}>
+          {he.book.confirm}
+        </Button>
+        <Button variant="surface" disabled={busy} onClick={onClose}>
+          {he.common.cancel}
+        </Button>
+      </SheetFooter>
+    </>
+  );
+}

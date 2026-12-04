@@ -1,0 +1,31 @@
+# Secrets: real values live only in .env.local and in Vercel env vars
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Next.js build output, and the types it generates (npm run typecheck makes them)
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Tests
+coverage/
+
+# Vercel
+.vercel/
+
+# Logs
+npm-debug.log*
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

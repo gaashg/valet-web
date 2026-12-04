@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Themes (design 11.3). Each theme sets the same CSS variables under
+ * [data-theme="<name>"] on <html>. Components use only the Tailwind names
+ * mapped in @theme below, so a new theme needs no component change.
+ * Only "toy" exists in the MVP; three more come in phase 5.
+ */
+[data-theme="toy"] {
+  --background: #bfe0ff;
+  --foreground: #1b2a4a; /* ink: text, borders and hard shadows */
+  --surface: #ffffff;
+  --primary: #ffc93c; /* yellow, ink text */
+  --primary-foreground: #1b2a4a;
+  --free: #7ed957; /* green, ink text */
+  --free-foreground: #1b2a4a;
+  --urgent: #d62839; /* red, white text */
+  --urgent-foreground: #ffffff;
+  --secondary: #2563eb; /* blue, white text */
+  --secondary-foreground: #ffffff;
+  --chip: #ffe9a8; /* date chip */
+  --muted-foreground: #4a5a7a;
+  --road: #cbd5e3;
+  --ring: #2563eb;
+
+  --border-width: 3px;
+  --shadow-sm: 0 3px 0 var(--foreground);
+  --shadow-md: 0 4px 0 var(--foreground);
+  --shadow-lg: 0 5px 0 var(--foreground);
+  --radius-card: 26px;
+  --radius-button: 22px;
+  --radius-small: 16px;
+  --font-body: var(--font-fredoka), system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ink: var(--foreground);
+  --color-surface: var(--surface);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-free: var(--free);
+  --color-free-foreground: var(--free-foreground);
+  --color-urgent: var(--urgent);
+  --color-urgent-foreground: var(--urgent-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-chip: var(--chip);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-road: var(--road);
+  --color-ring: var(--ring);
+  --color-border: var(--foreground);
+  --color-input: var(--foreground);
+
+  --radius-card: var(--radius-card);
+  --radius-button: var(--radius-button);
+  --radius-small: var(--radius-small);
+
+  --shadow-hard-sm: var(--shadow-sm);
+  --shadow-hard-md: var(--shadow-md);
+  --shadow-hard-lg: var(--shadow-lg);
+
+  --font-sans: var(--font-body);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply min-h-dvh bg-background font-sans font-medium text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  a {
+    color: inherit;
+  }
+}
+
+/* Times, dates and phone numbers inside Hebrew text (design 11.5). */
+@utility ltr-isolate {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* The standard toy-theme border: 3px in the ink colour. */
+@utility border-ink {
+  border: var(--border-width) solid var(--foreground);
+}

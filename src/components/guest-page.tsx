@@ -1,0 +1,407 @@
+"use client";
+
+import { CheckIcon, CircleCheckBigIcon, LinkIcon, NavigationIcon } from "lucide-react";
+import Image from "next/image";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+
+import { ConfirmSheet } from "@/components/confirm-sheet";
+import { Notice } from "@/components/notice";
+import { ErrorState, ScreenSkeleton } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { svgPoints, polygonCenter, type Point } from "@/lib/admin";
+import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import { periodLabel, placeOf } from "@/lib/bookings";
+import { deviceToken, keepDeviceToken, navigationLinks, tokenFromHash } from "@/lib/guests";
+import { formatTime, minutesUntil } from "@/lib/time";
+import { useNow } from "@/lib/use-now";
+import { cn } from "@/lib/utils";
+import { he } from "@/strings/he";
+
+type Spot = Schemas["GuestSpotOut"];
+// openapi-fetch's response types turn the polygon's [x, y] pairs into number[] (as in the map editor).
+type PlanSpot = Omit<Schemas["PlanSpotOut"], "polygon"> & { polygon: number[][] };
+type Plan = Omit<Schemas["PlanOut"], "spots"> & { spots: PlanSpot[] };
+type View = Omit<Schemas["GuestViewOut"], "plans"> & { plans: Plan[] };
+
+type PageState =
+  | { status: "loading" }
+  | { status: "invalid" }
+  | { status: "released" }
+  | { status: "error"; code: string }
+  | { status: "ready"; view: View };
+
+// Design 7.10 item 6: other guests see a taken spot within 15 seconds, and at once
+// when they come back to the page.
+const POLL_MS = 15_000;
+// The plan image links last 10 minutes; ask for fresh ones a little before.
+const PLAN_REFRESH_MS = 8 * 60_000;
+
+function subscribeHash(listener: () => void) {
+  window.addEventListener("hashchange", listener);
+  return () => window.removeEventListener("hashchange", listener);
+}
+
+/** The link's token, from the part after "#". Undefined until the page runs in the browser. */
+function useLinkToken(): string | null | undefined {
+  return useSyncExternalStore(
+    subscribeHash,
+    () => tokenFromHash(window.location.hash),
+    () => undefined,
+  );
+}
+
+/** The guest page (screen 20, design 12.5.5). No account: the link is the key. */
+export function GuestPage() {
+  const token = useLinkToken();
+  const now = useNow();
+  const [state, setState] = useState<PageState>({ status: "loading" });
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [attempt, setAttempt] = useState(0);
+  const [asking, setAsking] = useState<{ kind: "park" | "vacate"; spot: Spot } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const apply = useCallback((answer: ApiResult<View>, withPlans: boolean) => {
+    if (answer.ok) {
+      if (answer.data.released) {
+        setState({ status: "released" });
+        return;
+      }
+      setState({ status: "ready", view: answer.data });
+      if (withPlans) setPlans(answer.data.plans);
+    } else if (answer.code === "PASS_INVALID") {
+      setState({ status: "invalid" });
+    } else {
+      // A failed refresh keeps the page as it was.
+      const code = answer.code;
+      setState((last) => (last.status === "ready" ? last : { status: "error", code }));
+    }
+  }, []);
+
+  const [refreshes, setRefreshes] = useState(0);
+  const refresh = useCallback(() => setRefreshes((n) => n + 1), []);
+
+  // Load the page, then keep it fresh. The first answer counts as a visit.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    let opened = attempt === 0;
+    let plansAt = 0;
+    let stopped = false;
+
+    const load = () => {
+      const withPlans = Date.now() - plansAt > PLAN_REFRESH_MS;
+      const body = { token, device: deviceToken(), opened, plans: withPlans };
+      opened = false;
+      run(api.POST("/api/pass/view", { body })).then((answer) => {
+        if (cancelled) return;
+        if (answer.ok && withPlans) plansAt = Date.now();
+        if (!answer.ok && answer.code === "PASS_INVALID") stopped = true;
+        if (answer.ok && answer.data.released) stopped = true;
+        apply(answer, withPlans);
+      });
+    };
+
+    load();
+    const timer = setInterval(() => {
+      if (!stopped && document.visibilityState === "visible") load();
+    }, POLL_MS);
+    const onVisible = () => {
+      if (!stopped && document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [token, attempt, apply, refreshes]);
+
+  async function confirm() {
+    if (!asking || !token) return;
+    const { kind, spot } = asking;
+    setBusy(true);
+    if (kind === "park") {
+      const answer = await run(
+        api.POST("/api/pass/claim", { body: { token, booking_id: spot.booking_id, device: deviceToken() } }),
+      );
+      if (answer.ok) {
+        keepDeviceToken(answer.data.device);
+        apply({ ok: true, data: answer.data.view }, false);
+        toast(he.guests.parked(spot.number));
+      } else if (answer.code === "ALREADY_CLAIMED" || answer.code === "BOOKING_CLOSED") {
+        toast(he.guests.alreadyClaimed(spot.number), { tone: "error" });
+        refresh();
+      } else if (answer.code === "PASS_INVALID") {
+        setState({ status: "invalid" });
+      } else {
+        toast(messageFor(answer.code), { tone: "error" });
+      }
+    } else {
+      const device = deviceToken();
+      const answer = device
+        ? await run(api.POST("/api/pass/vacate", { body: { token, booking_id: spot.booking_id, device } }))
+        : ({ ok: false, status: 403, code: "NOT_YOUR_CLAIM" } as const);
+      if (answer.ok) apply(answer, false);
+      else if (answer.code === "PASS_INVALID") setState({ status: "invalid" });
+      else {
+        toast(messageFor(answer.code), { tone: "error" });
+        refresh();
+      }
+    }
+    setBusy(false);
+    setAsking(null);
+  }
+
+  if (token === undefined) return <GuestFrame><ScreenSkeleton /></GuestFrame>;
+  if (token === null || state.status === "invalid") {
+    return (
+      <GuestFrame>
+        <Message title={he.guests.invalid} detail={he.guests.invalidHelp} icon={<LinkIcon className="size-12" strokeWidth={2.4} aria-hidden />} />
+      </GuestFrame>
+    );
+  }
+  if (state.status === "released") {
+    return (
+      <GuestFrame>
+        <Message title={he.guests.released} icon={<CircleCheckBigIcon className="size-12" strokeWidth={2.4} aria-hidden />} />
+      </GuestFrame>
+    );
+  }
+  if (state.status === "loading") return <GuestFrame><ScreenSkeleton /></GuestFrame>;
+  if (state.status === "error") {
+    return (
+      <GuestFrame>
+        <ErrorState code={state.code} onRetry={() => setAttempt((n) => n + 1)} />
+      </GuestFrame>
+    );
+  }
+
+  const { view } = state;
+  const spots = view.spots;
+  const lastEnd = spots.map((s) => s.end).sort()[spots.length - 1];
+  const nav = view.address ? navigationLinks(view.address) : null;
+
+  return (
+    <GuestFrame building={view.building}>
+      <h1 className="text-[28px] leading-tight font-bold">
+        {spots.length === 1 ? he.guests.titleOne : he.guests.titleMany}
+      </h1>
+
+      {plans.map((plan) => (
+        <PlanView key={plan.floor} plan={plan} spots={spots} />
+      ))}
+
+      <ul className="flex flex-col gap-3">
+        {spots.map((spot) => (
+          <li key={spot.booking_id}>
+            <SpotCard spot={spot} now={now} onAsk={(kind) => setAsking({ kind, spot })} />
+          </li>
+        ))}
+      </ul>
+
+      {view.booker && <p className="text-[15px] font-semibold">{he.guests.bookedBy(view.booker)}</p>}
+
+      {(view.instructions || nav) && (
+        <section className="flex flex-col gap-3 rounded-card border-ink bg-surface p-4 shadow-hard-md">
+          {view.instructions && (
+            <>
+              <h2 className="text-[17px] font-bold">{he.guests.instructions}</h2>
+              <p className="text-[15px] whitespace-pre-line">{view.instructions}</p>
+            </>
+          )}
+          {nav && (
+            <div className="grid grid-cols-2 gap-3">
+              <Button asChild variant="secondary">
+                <a href={nav.waze} target="_blank" rel="noopener noreferrer">
+                  <NavigationIcon strokeWidth={2.6} aria-hidden />
+                  {he.guests.waze}
+                </a>
+              </Button>
+              <Button asChild variant="secondary">
+                <a href={nav.maps} target="_blank" rel="noopener noreferrer">
+                  <NavigationIcon strokeWidth={2.6} aria-hidden />
+                  {he.guests.maps}
+                </a>
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {lastEnd && (
+        <p className="text-[13px] text-muted-foreground">
+          {he.guests.leaveBy(formatTime(lastEnd))} {view.booker && he.guests.askBooker(view.booker)}
+        </p>
+      )}
+
+      <ConfirmSheet
+        question={
+          asking
+            ? asking.kind === "park"
+              ? he.guests.parkQuestion(asking.spot.number)
+              : he.guests.vacateQuestion(asking.spot.number)
+            : null
+        }
+        confirmLabel={asking?.kind === "park" ? he.guests.parkConfirm : he.vacate.confirmButton}
+        confirmVariant={asking?.kind === "park" ? "free" : "urgent"}
+        busy={busy}
+        onConfirm={confirm}
+        onCancel={() => setAsking(null)}
+      />
+    </GuestFrame>
+  );
+}
+
+function GuestFrame({ building, children }: { building?: string | null; children: React.ReactNode }) {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-8">
+      <div className="flex items-center gap-3">
+        <Image src="/icons/icon-192.png" alt="" width={36} height={36} className="rounded-small border-ink" priority />
+        <span className="text-[17px] font-semibold">{building || he.appName}</span>
+      </div>
+      {children}
+    </main>
+  );
+}
+
+function Message({ title, detail, icon }: { title: string; detail?: string; icon: React.ReactNode }) {
+  return (
+    <section className="flex flex-col items-center gap-4 rounded-card border-ink bg-surface p-8 text-center shadow-hard-lg">
+      {icon}
+      <h1 className="text-[25px] leading-tight font-bold">{title}</h1>
+      {detail && <p className="text-[15px] text-muted-foreground">{detail}</p>}
+    </section>
+  );
+}
+
+function stateText(spot: Spot): string {
+  if (spot.state === "mine") return spot.claimed_at ? he.guests.mine(formatTime(spot.claimed_at)) : he.guests.taken;
+  if (spot.state === "taken") return he.guests.taken;
+  return he.guests.freeForYou;
+}
+
+function timeText(spot: Spot, now: Date): string {
+  const period = periodLabel(spot.start, spot.end, now);
+  const toStart = minutesUntil(spot.start, now);
+  if (toStart > 0) return `${period} · ${he.guests.startsIn(he.time.left(toStart))}`;
+  const toEnd = minutesUntil(spot.end, now);
+  return toEnd > 0 ? `${period} · ${he.time.left(toEnd)}` : period;
+}
+
+function SpotCard({ spot, now, onAsk }: { spot: Spot; now: Date; onAsk: (kind: "park" | "vacate") => void }) {
+  const taken = spot.state === "taken";
+  return (
+    <article
+      id={`spot-${spot.booking_id}`}
+      tabIndex={-1}
+      className={cn(
+        "flex flex-col gap-3 rounded-card border-ink p-4 shadow-hard-md outline-none focus-visible:ring-4 focus-visible:ring-ring",
+        taken ? "bg-surface/60" : spot.state === "mine" ? "bg-free" : "bg-surface",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-14 shrink-0 items-center justify-center rounded-small border-ink text-[25px] font-bold",
+            taken ? "bg-surface text-muted-foreground" : "bg-primary",
+          )}
+        >
+          {taken ? <CheckIcon className="size-7" strokeWidth={3} /> : spot.number}
+        </span>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[17px] leading-snug font-bold">
+            {he.guests.spotLine(spot.number, placeOf(spot), stateText(spot))}
+          </h2>
+          <p className="text-[15px]">{timeText(spot, now)}</p>
+        </div>
+      </div>
+      {spot.state === "free" && (
+        <Button variant="free" size="lg" onClick={() => onAsk("park")}>
+          {he.guests.park}
+        </Button>
+      )}
+      {spot.state === "mine" && (
+        <>
+          <Button variant="urgent" size="lg" disabled={!spot.can_vacate} onClick={() => onAsk("vacate")}>
+            {he.vacate.button}
+          </Button>
+          {!spot.can_vacate && <p className="text-[13px] text-muted-foreground">{he.guests.notStarted}</p>}
+        </>
+      )}
+    </article>
+  );
+}
+
+/** The floor plan: this link's spots stand out; other spots are outlines only (design 7.10 item 4). */
+function PlanView({ plan, spots }: { plan: Plan; spots: Spot[] }) {
+  const byBooking = new Map(spots.map((s) => [s.booking_id, s]));
+  const label = plan.floor ? he.guests.planOf(he.place.floor(plan.floor)) : he.guests.plan;
+  const ratio = plan.width / plan.height;
+
+  function focusCard(bookingId: string) {
+    const card = document.getElementById(`spot-${bookingId}`);
+    card?.scrollIntoView({ behavior: "smooth", block: "center" });
+    card?.focus({ preventScroll: true });
+  }
+
+  if (!plan.image_url) return <Notice>{he.guests.noPlanImage}</Notice>;
+
+  return (
+    <figure className="flex flex-col gap-1">
+      {/* Image coordinates run left to right whatever the text direction. */}
+      <div
+        dir="ltr"
+        className="relative mx-auto overflow-hidden rounded-small border-ink bg-surface"
+        style={{ aspectRatio: `${plan.width} / ${plan.height}`, width: `min(100%, calc(50dvh * ${ratio}))` }}
+      >
+        {/* A signed URL from storage; next/image would need the storage host configured. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={plan.image_url} alt={label} className="absolute inset-0 size-full select-none" draggable={false} />
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
+          {plan.spots.map((mark, index) => {
+            const spot = mark.booking_id ? byBooking.get(mark.booking_id) : undefined;
+            return (
+              <polygon
+                key={mark.booking_id ?? `other-${index}`}
+                points={svgPoints(mark.polygon as Point[])}
+                vectorEffect="non-scaling-stroke"
+                className={cn(
+                  !spot && "fill-none stroke-ink/50 stroke-1",
+                  spot?.state === "free" && "fill-primary/70 stroke-ink stroke-[3]",
+                  spot?.state === "mine" && "fill-free/70 stroke-ink stroke-[3]",
+                  spot?.state === "taken" && "fill-muted-foreground/45 stroke-muted-foreground stroke-2",
+                )}
+              />
+            );
+          })}
+        </svg>
+        {plan.spots.map((mark) => {
+          const spot = mark.booking_id ? byBooking.get(mark.booking_id) : undefined;
+          if (!spot) return null;
+          const [x, y] = polygonCenter(mark.polygon as Point[]);
+          const taken = spot.state === "taken";
+          return (
+            <button
+              key={spot.booking_id}
+              type="button"
+              onClick={() => focusCard(spot.booking_id)}
+              aria-label={he.guests.spotLine(spot.number, "", stateText(spot))}
+              className={cn(
+                "absolute flex min-h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 rounded-full border-2 border-ink px-1.5 text-[17px] leading-5 font-bold",
+                taken ? "bg-surface text-muted-foreground" : "bg-surface",
+              )}
+              style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+            >
+              {taken && <CheckIcon className="size-4" strokeWidth={3} aria-hidden />}
+              {spot.number}
+            </button>
+          );
+        })}
+      </div>
+      <figcaption className="text-center text-[13px] text-muted-foreground">{label}</figcaption>
+    </figure>
+  );
+}

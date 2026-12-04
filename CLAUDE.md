@@ -1,0 +1,120 @@
+# parking-web
+
+The web app (PWA) for שכנייה. The project-wide rules are in `../CLAUDE.md`, and the design is in `../docs/design.md`. Progress is tracked in `../PROGRESS.md`. This file covers only this app.
+
+## Commands
+
+All commands run from this folder.
+
+| What | Command |
+| --- | --- |
+| Install dependencies (from the lock file) | `npm ci` |
+| Run locally | `npm run dev` (http://localhost:3000; `/api` goes to the API at `http://127.0.0.1:8000`) |
+| Lint | `npm run lint` |
+| Type check | `npm run typecheck` |
+| Unit tests | `npm test` |
+| Production build | `npm run build`, then `npm start` |
+| Regenerate the API types | `npm run gen:api` (needs `uv sync` in `../parking-api`) |
+| Regenerate the app icons | `npm run gen:icons [path/to.svg]` (default: `../docs/icons/entering-sky.svg`) |
+
+- Ask before adding any package: every download needs approval. Packages already in `package.json` can be installed with `npm ci`.
+- Run the API alongside: `uv run uvicorn app.main:app --reload` in `../parking-api`.
+
+## Versions
+
+- Next.js 16 (App Router, Turbopack). Its docs are bundled in `node_modules/next/dist/docs/`. Read them before using an API you are unsure of: `cookies()` is async, `next build` no longer lints, and middleware is now called "proxy".
+- React 19, Tailwind 4 (CSS config, no `tailwind.config`), Vitest.
+- TypeScript stays on 5.x, because `openapi-typescript` needs `^5`. ESLint stays on 9.x, because the Next plugins need it.
+- Node 24 (`engines` in `package.json`, and CI).
+
+## Layout
+
+```
+src/
+  app/
+    layout.tsx          <html lang="he" dir="rtl" data-theme>, Fredoka, toaster, service worker
+    globals.css         theme tokens under [data-theme="toy"], mapped to Tailwind in @theme inline
+    manifest.ts         the PWA manifest
+    (auth)/             screens without the tab bar: welcome, login, signup (3 steps),
+                        invite, auth/confirm, pending, inactive, reset-password
+    (app)/              the app shell (header + tabs) for active residents: /, /search,
+                        /my-spot, /history, /notifications (the bell), /settings,
+                        /occupied/[id] (a "my spot is taken" report), /requests (building
+                        requests: the list, /requests/new, /requests/[id])
+    (manage)/           admin areas behind ManageShell (role check + two-factor):
+                        /admin (dashboard, members, spots, maps, settings), /system
+    g/                  the guest page: /g#<token>, no account, no tab bar
+    offline/            the page the service worker shows when offline
+  components/
+    ui/                 shadcn/ui-style primitives, written here: button, input, label,
+                        sheet, textarea, toast
+    admin/              admin sheets and editors: invite, spot, list import, plan marking
+    manage-shell.tsx    header and tabs of the admin areas; useManage(), ScreenTitle
+    mfa-gate.tsx        sets up or verifies TOTP to reach aal2
+    confirm-sheet.tsx   "are you sure" bottom sheet
+    publish-sheet.tsx   publish free time: now, a date or every week, with a day preview
+    book-sheet.tsx      confirm a booking, then the owner's contact buttons
+    extend-sheet.tsx    "להאריך", up to the booking's extend_until
+    reason-sheet.tsx    the fixed cancel reasons, for owners
+    day-timeline.tsx    one day as a bar: free, booked and a new window; HourScale
+    contact-buttons.tsx WhatsApp, SMS and call for the other side of a booking
+    period-fields.tsx   day chips, from and to, and the quantity picker (search, requests)
+    offer-sheet.tsx     "החנייה שלי פנויה": pick the spot, confirm, publish and book at once
+    request-card.tsx    home's card for requests from the building
+    share-sheet.tsx     share a guest link or remind the guest; SharePanel inside book-sheet
+    guest-page.tsx      the guest's screen: spots, the plan, arrival, "חניתי כאן", "פיניתי"
+    switch-row.tsx      an on/off setting row
+    vacate-button.tsx   "פיניתי" with its confirmation
+    toy-car.tsx         the toy car and the road strip of the home card
+    app-shell.tsx       header, profile sheet, tab bar; useCurrentMe()
+    auth-screen.tsx     the card layout for (auth) screens
+  lib/
+    api/schema.d.ts     GENERATED from the API's OpenAPI. Never edit by hand.
+    api/client.ts       `api` (openapi-fetch) with Bearer token, refresh, retry; `run()`
+    api/messages.ts     error code -> Hebrew message
+    session.ts          the session in localStorage; useSession()
+    me.ts               useMe(): /api/me as loading | anonymous | error | ready
+    flow.ts             pathFor(me): which screen a person belongs on; input rules
+    invite.ts           the invite token, kept across the email round trip
+    admin.ts            admin helpers: adminBuilding(me), plan polygons, wa.me links
+    image.ts            prepareImage(): redraws a plan photo (EXIF off, max 2400px, <4MB)
+    use-load.ts         useLoad(): load once, reload, keep last data while reloading
+    use-now.ts          useNow(): the time, refreshed every 30 seconds
+    time.ts             times in Asia/Jerusalem through Intl: local date and time,
+                        10-minute slots, day bounds, DST-safe conversions
+    bookings.ts         booking phases, labels ("מחר, 19:00–23:00"), contact links
+    owner.ts            loadOwnerData(): my spots' free time, rules and bookings
+    push.ts             Web Push on this phone: support check (iPhone needs the home-screen
+                        app), enable from a tap, disable, sync on app start, drop on logout
+    notifications.ts    the bell's unread count (useUnread), center time labels
+    occupied.ts         report timeline texts; reading notification-button links
+                        (?answer=, ?booking=&do=)
+    requests.ts         building requests: titles, "אחת מתוך שתיים", ?do=offer, the
+                        link from search to the form
+    guests.ts           guest links: tokens kept per link, the share menu, message texts,
+                        grouping bookings into one link, Waze and Maps links
+    api/upload.ts       uploadPlan(): the plan image as the raw request body
+  strings/he.ts         EVERY Hebrew UI string
+  test/                 test helpers
+public/
+  sw.js                 the service worker (hand-written): offline shell, push, notification
+                        tap and action buttons (same-origin paths only)
+  icons/                generated PNG icons
+scripts/                gen-api.mjs, gen-icons.mjs
+```
+
+CI for this app is `../.github/workflows/web.yml`. It also fails when `src/lib/api/schema.d.ts` no longer matches the server.
+
+## Conventions
+
+- **The browser talks only to `/api`.** `next.config.ts` rewrites `/api/*` to `API_ORIGIN`. No Supabase client in the browser.
+- **Auth.** The API accepts only `Authorization: Bearer`, so the session lives in `localStorage` (`lib/session.ts`). Use `api` from `lib/api/client.ts` for every call; it adds the token and refreshes it. Wrap calls in `run()`, which never throws and always gives an error `code`.
+- **Routing by status.** Pages are client-guarded: `useMe()`, then `pathFor(me)`. The `(app)` layout lets in only active residents.
+- **Strings.** Every Hebrew string goes in `src/strings/he.ts`. Keep them gender-neutral, and use the fixed terms: דייר, בעל החנייה, המזמין, אורח, "פיניתי".
+- **Theme.** Use the Tailwind names (`bg-primary`, `bg-free`, `bg-urgent`, `bg-chip`, `text-muted-foreground`, `border-ink`, `shadow-hard-md`, `rounded-card`...). Never hard-code colours in components: phase 5 adds themes as new `[data-theme]` blocks only.
+- **RTL.** Use logical properties (`ps-`, `pe-`, `start-`, `end-`, `ms-`, `me-`). Wrap emails, phones and codes in `<bdi>` or `dir="ltr"`.
+- **Touch targets.** At least 48px (`min-h-12`, `size-12`).
+- **Times.** Never format or parse times with `Date` methods or the browser's zone. Use `lib/time.ts`: everything is shown and picked in `Asia/Jerusalem`, and sent to the API as UTC ISO strings.
+- **Effects.** The React Compiler lint rules are on. Don't call `setState` synchronously in an effect: derive the value, or set it in a `.then` callback.
+- **No new UI packages.** Toasts are `components/ui/toast.tsx`, not Sonner. Theme switching is our own cookie (`lib/theme.ts`), not next-themes.
+- **Icon.** The icon is temporary: `../docs/icons/entering-sky.svg`, until task 0.7 is done. Run `npm run gen:icons <final.svg>` then.

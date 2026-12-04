@@ -1,0 +1,60 @@
+import type { Schemas } from "@/lib/api/client";
+
+type Me = Schemas["MeOut"];
+
+/**
+ * Where a logged-in person belongs, from /api/me:
+ * no building yet → signup steps; pending → the waiting screen;
+ * active anywhere → home; otherwise (suspended or left) → no access.
+ */
+export function pathFor(me: Me, hasInvite: boolean): string {
+  const statuses = me.memberships.map((membership) => membership.status);
+  if (statuses.includes("active")) return "/";
+  if (statuses.includes("pending")) return "/pending";
+  if (statuses.length > 0) return "/inactive";
+  return hasInvite ? "/signup/details" : "/signup/building";
+}
+
+/** The letter for the profile circle: the first letter of the name. */
+export function initialOf(fullName: string | null | undefined): string {
+  const first = fullName?.trim().split(/\s+/)[0];
+  return first ? Array.from(first)[0]! : "";
+}
+
+/** The first name, for "שלום, <name>". */
+export function firstName(fullName: string | null | undefined): string {
+  return fullName?.trim().split(/\s+/)[0] ?? "";
+}
+
+/** Password rule from design 6.2: at least 10 characters, at most 72 bytes. */
+export function passwordProblem(password: string): "short" | "long" | null {
+  if (Array.from(password).length < 10) return "short";
+  if (new TextEncoder().encode(password).length > 72) return "long";
+  return null;
+}
+
+/** Same rule as the server: 9–15 digits, an optional "+", and separators ignored. */
+export function isPhone(value: string): boolean {
+  return /^\+?[0-9]{9,15}$/.test(value.replace(/[\s\-().]/g, ""));
+}
+
+// The building code and spots from step 2, kept for step 3 in this tab only.
+const JOIN_KEY = "valet.join";
+export type JoinDraft = { joinCode: string; buildingName: string; spots: string[] };
+
+export function saveJoinDraft(draft: JoinDraft): void {
+  sessionStorage.setItem(JOIN_KEY, JSON.stringify(draft));
+}
+
+export function getJoinDraft(): JoinDraft | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(JOIN_KEY) ?? "null") as JoinDraft | null;
+    return value && typeof value.joinCode === "string" && Array.isArray(value.spots) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearJoinDraft(): void {
+  sessionStorage.removeItem(JOIN_KEY);
+}

@@ -1,0 +1,50 @@
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { Slot } from "radix-ui";
+
+import { cn } from "@/lib/utils";
+
+// Based on shadcn/ui's Button, restyled as a toy key (design 11.3): a 3px ink
+// border and a hard shadow that disappears when pressed. Every size is at
+// least 48px high (design 11.1).
+const buttonVariants = cva(
+  "inline-flex shrink-0 items-center justify-center gap-2 border-ink font-semibold whitespace-nowrap transition-[transform,box-shadow] duration-75 outline-none select-none active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-55 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  {
+    variants: {
+      variant: {
+        primary: "bg-primary text-primary-foreground",
+        free: "bg-free text-free-foreground",
+        urgent: "bg-urgent text-urgent-foreground",
+        secondary: "bg-secondary text-secondary-foreground",
+        surface: "bg-surface text-foreground",
+        link: "h-auto min-h-12 border-0 bg-transparent px-1 text-secondary underline-offset-4 shadow-none hover:underline active:translate-y-0",
+      },
+      size: {
+        default: "h-12 rounded-small px-5 text-[15px] shadow-hard-sm",
+        lg: "h-16 rounded-button px-6 text-[21px] font-bold shadow-hard-lg",
+        icon: "size-12 rounded-small shadow-hard-sm",
+      },
+    },
+    defaultVariants: { variant: "primary", size: "default" },
+  },
+);
+
+function Button({
+  className,
+  variant = "primary",
+  size = "default",
+  asChild = false,
+  ...props
+}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "button";
+  return (
+    <Comp
+      data-slot="button"
+      data-variant={variant}
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  );
+}
+
+export { Button, buttonVariants };

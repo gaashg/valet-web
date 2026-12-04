@@ -1,0 +1,144 @@
+"use client";
+
+import { ShieldCheckIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+
+import { AuthScreen } from "@/components/auth-screen";
+import { Field } from "@/components/field";
+import { Notice } from "@/components/notice";
+import { ErrorState, ScreenSkeleton } from "@/components/states";
+import { Button } from "@/components/ui/button";
+import { api, run } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import { nextPathAfterAuth } from "@/lib/continue";
+import { clearJoinDraft, getJoinDraft, isPhone, pathFor, type JoinDraft } from "@/lib/flow";
+import { useMeOrLogin } from "@/lib/guards";
+import { clearInviteToken, getInviteToken } from "@/lib/invite";
+import { he } from "@/strings/he";
+
+type Source = { kind: "invite"; token: string } | { kind: "code"; draft: JoinDraft };
+
+// Signup step 3: name, phone and the privacy note. Then join with the
+// building code from step 2, or accept the invite.
+export default function SignupDetailsPage() {
+  const router = useRouter();
+  const me = useMeOrLogin();
+  // null until the user types: then the profile's values show as defaults.
+  const [fullName, setFullName] = useState<string | null>(null);
+  const [phone, setPhone] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Read once /api/me answered, which is always after hydration.
+  const source = useMemo<Source | null>(() => {
+    if (me.status !== "ready") return null;
+    const token = getInviteToken();
+    if (token) return { kind: "invite", token };
+    const draft = getJoinDraft();
+    return draft ? { kind: "code", draft } : null;
+  }, [me]);
+
+  useEffect(() => {
+    if (me.status !== "ready") return;
+    const target = pathFor(me.me, getInviteToken() !== null);
+    if (target !== "/signup/details") router.replace(target);
+    else if (!source) router.replace("/signup/building");
+  }, [me, source, router]);
+
+  if (me.status === "error") return <ErrorState code={me.code} onRetry={me.reload} />;
+  if (me.status !== "ready" || !source) return <ScreenSkeleton />;
+
+  const nameValue = fullName ?? me.me.full_name ?? "";
+  const phoneValue = phone ?? me.me.phone ?? "";
+  const step = source.kind === "invite" ? he.signup.stepOf(2, 2) : he.signup.stepOf(3, 3);
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!source) return;
+    const name = nameValue.trim();
+    const badName = name.length < 2 ? he.common.required : null;
+    const badPhone = !phoneValue.trim() ? he.common.required : !isPhone(phoneValue) ? he.signup.invalidPhone : null;
+    setNameError(badName);
+    setPhoneError(badPhone);
+    setError(null);
+    if (badName || badPhone) return;
+
+    setBusy(true);
+    const contact = { full_name: name, phone: phoneValue.trim() };
+    const result =
+      source.kind === "invite"
+        ? await run(api.POST("/api/invites/accept", { body: { token: source.token, ...contact } }))
+        : await run(
+            api.POST("/api/join", {
+              body: { join_code: source.draft.joinCode, spots: source.draft.spots, ...contact },
+            }),
+          );
+
+    if (result.ok || result.code === "ALREADY_MEMBER") {
+      clearJoinDraft();
+      clearInviteToken();
+      router.replace(await nextPathAfterAuth());
+      return;
+    }
+    setBusy(false);
+    if (result.code === "INVITE_INVALID") {
+      clearInviteToken();
+      setError(he.invite.invalid);
+    } else if (result.code === "INVALID_JOIN_CODE" || result.code === "SPOT_NOT_FOUND") {
+      clearJoinDraft();
+      router.replace("/signup/building");
+    } else {
+      setError(messageFor(result.code));
+    }
+  }
+
+  return (
+    <AuthScreen title={he.signup.detailsTitle} step={step}>
+      {source.kind === "code" && (
+        <p className="text-[15px] font-semibold">{he.signup.building(source.draft.buildingName)}</p>
+      )}
+      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <Field
+          label={he.fields.fullName}
+          value={nameValue}
+          onChange={(event) => setFullName(event.target.value)}
+          error={nameError}
+          autoComplete="name"
+          maxLength={100}
+          required
+        />
+        <Field
+          label={he.fields.phone}
+          hint={he.signup.phoneHint}
+          value={phoneValue}
+          onChange={(event) => setPhone(event.target.value)}
+          error={phoneError}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          dir="ltr"
+          maxLength={30}
+          required
+        />
+        <section aria-labelledby="privacy-title" className="flex flex-col gap-2 rounded-small border-ink bg-chip p-4">
+          <h2 id="privacy-title" className="flex items-center gap-2 text-[15px] font-bold">
+            <ShieldCheckIcon className="size-5" strokeWidth={2.6} aria-hidden />
+            {he.signup.privacyTitle}
+          </h2>
+          <ul className="flex list-disc flex-col gap-1 ps-5 text-[13px]">
+            {he.signup.privacy.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
+        {error && <Notice tone="error">{error}</Notice>}
+        <Button type="submit" size="lg" disabled={busy}>
+          {he.signup.finish}
+        </Button>
+      </form>
+    </AuthScreen>
+  );
+}

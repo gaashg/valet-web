@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # The API types are generated from the server (npm run gen:api) and committed.
+  # Fail when they no longer match the server's main branch.
+  api-types:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: parking-web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: parking-web
+      - uses: actions/checkout@v4
+        with:
+          repository: gaashg/valet-api
+          path: parking-api
+      - uses: astral-sh/setup-uv@v6
+        with:
+          working-directory: parking-api
+          cache-dependency-glob: parking-api/uv.lock
+      - run: uv sync --locked
+        working-directory: parking-api
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: parking-web/package-lock.json
+      - run: npm ci
+      - run: npm run gen:api
+      - name: Types match the server
+        run: git diff --exit-code -- src/lib/api/schema.d.ts || (echo "::error::Run 'npm run gen:api' with valet-api checked out at ../parking-api, and commit the result." && exit 1)

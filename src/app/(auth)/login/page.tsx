@@ -1,0 +1,179 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { AuthScreen } from "@/components/auth-screen";
+import { Field } from "@/components/field";
+import { Notice } from "@/components/notice";
+import { Button } from "@/components/ui/button";
+import { api, run } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import { nextPathAfterAuth } from "@/lib/continue";
+import { setSession } from "@/lib/session";
+import { he } from "@/strings/he";
+
+type Message = { tone: "info" | "success" | "error"; text: string; resend?: boolean };
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [mfaFactor, setMfaFactor] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+
+  async function finish() {
+    router.replace(await nextPathAfterAuth());
+  }
+
+  async function onLogin(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const result = await run(api.POST("/api/auth/login", { body: { email: email.trim(), password } }));
+    if (result.ok) {
+      setSession(result.data);
+      if (result.data.aal === "aal1" && result.data.mfa_factor_id) {
+        setMfaFactor(result.data.mfa_factor_id);
+        setBusy(false);
+        return;
+      }
+      await finish();
+      return;
+    }
+    setBusy(false);
+    if (result.code === "INVALID_CREDENTIALS") setMessage({ tone: "error", text: he.login.invalidCredentials });
+    else if (result.code === "EMAIL_NOT_CONFIRMED")
+      setMessage({ tone: "info", text: he.login.emailNotConfirmed, resend: true });
+    else setMessage({ tone: "error", text: messageFor(result.code) });
+  }
+
+  // "שלחו לי קישור", "שכחתי סיסמה" and resend all start from the email field
+  // and always get the same answer, whether or not the account exists.
+  async function sendLink(kind: "magic-link" | "recover" | "resend") {
+    if (!email.trim()) {
+      setMessage({ tone: "error", text: he.login.emailFirst });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    const body = { email: email.trim() };
+    const call =
+      kind === "magic-link"
+        ? api.POST("/api/auth/magic-link", { body })
+        : kind === "recover"
+          ? api.POST("/api/auth/recover", { body })
+          : api.POST("/api/auth/resend", { body });
+    const result = await run(call);
+    setBusy(false);
+    if (!result.ok) {
+      setMessage({ tone: "error", text: messageFor(result.code) });
+      return;
+    }
+    const text =
+      kind === "magic-link" ? he.login.linkSent : kind === "recover" ? he.login.resetSent : he.signup.resent;
+    setMessage({ tone: "success", text });
+  }
+
+  async function onMfa(event: React.FormEvent) {
+    event.preventDefault();
+    if (!mfaFactor) return;
+    setBusy(true);
+    setMessage(null);
+    const result = await run(
+      api.POST("/api/auth/mfa/verify", { body: { factor_id: mfaFactor, code: code.trim() } }),
+    );
+    if (result.ok) {
+      setSession(result.data);
+      await finish();
+      return;
+    }
+    setBusy(false);
+    setMessage({
+      tone: "error",
+      text: result.code === "MFA_INVALID_CODE" ? he.login.mfaInvalid : messageFor(result.code),
+    });
+  }
+
+  if (mfaFactor) {
+    return (
+      <AuthScreen title={he.login.mfaTitle}>
+        <form onSubmit={onMfa} className="flex flex-col gap-4" noValidate>
+          <Field
+            label={he.fields.mfaCode}
+            hint={he.login.mfaHint}
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]*"
+            maxLength={6}
+            dir="ltr"
+            required
+            autoFocus
+          />
+          {message && <Notice tone={message.tone}>{message.text}</Notice>}
+          <Button type="submit" size="lg" disabled={busy || code.trim().length < 6}>
+            {he.login.mfaSubmit}
+          </Button>
+        </form>
+      </AuthScreen>
+    );
+  }
+
+  return (
+    <AuthScreen title={he.login.title}>
+      <form onSubmit={onLogin} className="flex flex-col gap-4" noValidate>
+        <Field
+          label={he.fields.email}
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          autoComplete="email"
+          inputMode="email"
+          dir="ltr"
+          required
+        />
+        <Field
+          label={he.fields.password}
+          type="password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          autoComplete="current-password"
+          dir="ltr"
+          required
+        />
+        {message && (
+          <Notice tone={message.tone}>
+            <p>{message.text}</p>
+            {message.resend && (
+              <Button variant="link" className="-ms-1" onClick={() => sendLink("resend")} disabled={busy}>
+                {he.login.resendConfirm}
+              </Button>
+            )}
+          </Notice>
+        )}
+        <Button type="submit" size="lg" disabled={busy || !email.trim() || !password}>
+          {he.login.submit}
+        </Button>
+      </form>
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="surface" onClick={() => sendLink("magic-link")} disabled={busy}>
+          {he.login.magicLink}
+        </Button>
+        <Button variant="surface" onClick={() => sendLink("recover")} disabled={busy}>
+          {he.login.forgot}
+        </Button>
+      </div>
+      <p className="flex items-center gap-1 text-[15px]">
+        {he.login.noAccount}
+        <Button asChild variant="link">
+          <Link href="/signup">{he.login.toSignup}</Link>
+        </Button>
+      </p>
+    </AuthScreen>
+  );
+}

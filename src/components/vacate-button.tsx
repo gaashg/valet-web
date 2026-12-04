@@ -1,0 +1,69 @@
+"use client";
+
+import { useState } from "react";
+
+import { ConfirmSheet } from "@/components/confirm-sheet";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { api, run, type Schemas } from "@/lib/api/client";
+import { messageFor } from "@/lib/api/messages";
+import { useOnline } from "@/lib/online";
+import { cn } from "@/lib/utils";
+import { he } from "@/strings/he";
+
+type Booking = Schemas["MyBookingOut"];
+
+/**
+ * "פיניתי" with its confirmation (design 12.3): ends a running booking now.
+ * `askFirst` opens the confirmation at once, for a notification's button.
+ */
+export function VacateButton({
+  booking,
+  onVacated,
+  askFirst = false,
+  className,
+}: {
+  booking: Pick<Booking, "id" | "number">;
+  onVacated: (booking: Booking) => void;
+  askFirst?: boolean;
+  className?: string;
+}) {
+  const online = useOnline();
+  const [asking, setAsking] = useState(askFirst);
+  const [busy, setBusy] = useState(false);
+
+  async function vacate() {
+    setBusy(true);
+    const answer = await run(
+      api.POST("/api/bookings/{booking_id}/vacate", { params: { path: { booking_id: booking.id } } }),
+    );
+    setBusy(false);
+    setAsking(false);
+    if (answer.ok) {
+      toast(he.vacate.done(booking.number));
+      onVacated(answer.data);
+    } else {
+      toast(messageFor(answer.code), { tone: "error" });
+    }
+  }
+
+  return (
+    <>
+      <Button
+        variant="surface"
+        className={cn("px-[22px] text-[16px] font-bold", className)}
+        disabled={!online}
+        onClick={() => setAsking(true)}
+      >
+        {he.vacate.button}
+      </Button>
+      <ConfirmSheet
+        question={asking ? he.vacate.confirm(booking.number) : null}
+        confirmLabel={he.vacate.confirmButton}
+        busy={busy}
+        onConfirm={vacate}
+        onCancel={() => setAsking(false)}
+      />
+    </>
+  );
+}

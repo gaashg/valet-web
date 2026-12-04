@@ -1,0 +1,43 @@
+"use client";
+
+import { cn } from "@/lib/utils";
+
+/** An on/off setting: a label, a line of help and a switch, as one 48px button. */
+export function SwitchRow({
+  label,
+  help,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  help: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="flex min-h-12 items-center gap-3 text-start disabled:opacity-60"
+    >
+      <span className="flex flex-1 flex-col">
+        <span className="text-[15px] font-bold">{label}</span>
+        <span className="text-[13px] text-muted-foreground">{help}</span>
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          "flex h-8 w-14 shrink-0 items-center rounded-full border-ink p-0.5 transition-colors",
+          checked ? "justify-end bg-free" : "justify-start bg-chip",
+        )}
+      >
+        <span className="size-6 rounded-full border-2 border-ink bg-surface" />
+      </span>
+    </button>
+  );
+}
