@@ -212,15 +212,16 @@ function FreeNow({ count }: { count: number }) {
   return (
     <Link
       href="/search"
-      aria-label={he.home.freeNowLabel(count)}
       className="flex min-h-[52px] items-center justify-between rounded-full border-ink bg-surface ps-4 pe-2.5 no-underline shadow-hard-md"
     >
       <span className="flex items-center gap-2 text-[15px] font-semibold">
-        {he.home.freeNow}
+        {/* The spaces keep the words apart for screen readers; flex hides them. */}
+        {he.home.freeNow}{" "}
         <span className="flex size-8 items-center justify-center rounded-full border-2 border-ink bg-free text-[17px] font-bold">
           {count}
-        </span>
+        </span>{" "}
         {he.home.spots(count)}
+        <span className="sr-only">, {he.home.toList}</span>
       </span>
       <ChevronLeftIcon className="size-[18px]" strokeWidth={2.8} aria-hidden />
     </Link>

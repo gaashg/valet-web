@@ -311,7 +311,7 @@ export const he = {
     occupied: "החנייה שלי תפוסה",
     freeNow: "פנויות עכשיו:",
     spots: (count: number) => (count === 1 ? "חנייה" : "חניות"),
-    freeNowLabel: (count: number) => `פנויות עכשיו: ${count} ${count === 1 ? "חנייה" : "חניות"}, לצפייה ברשימה`,
+    toList: "לצפייה ברשימה",
   },
 
   vacate: {

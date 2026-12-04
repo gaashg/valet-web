@@ -213,7 +213,7 @@ function Results({
               >
                 <span className="flex flex-col">
                   <span className="text-[20px] font-bold">{he.spot(hit.number)}</span>
-                  <span className="text-[14px] text-muted-foreground">
+                  <span className={cn("text-[14px]", on ? "text-foreground" : "text-muted-foreground")}>
                     {[he.search.freeAll, placeOf(hit)].filter(Boolean).join(" · ")}
                   </span>
                 </span>

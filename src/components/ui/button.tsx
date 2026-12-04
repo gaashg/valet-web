@@ -26,7 +26,8 @@ const buttonVariants = cva(
         urgent: "bg-urgent text-urgent-foreground",
         secondary: "bg-secondary text-secondary-foreground",
         surface: "bg-surface text-foreground",
-        link: "h-auto min-h-12 border-0 bg-transparent px-1 text-secondary underline-offset-4 shadow-none hover:underline active:translate-y-0",
+        // Ink text: blue text is below 4.5:1 on the sky background. The underline keeps the blue.
+        link: "h-auto min-h-12 border-0 bg-transparent px-1 text-foreground underline decoration-secondary decoration-2 underline-offset-4 shadow-none active:translate-y-0",
       },
       size: {
         default: "h-12 rounded-small px-5 text-[15px] shadow-hard-sm",
