@@ -9,7 +9,8 @@
 
 "use client";
 
-import { LockIcon, RefreshCwIcon } from "lucide-react";
+import { LockIcon, RefreshCwIcon, ScrollTextIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { ConfirmSheet } from "@/components/confirm-sheet";
@@ -236,6 +237,13 @@ export default function SettingsPage() {
           {he.common.save}
         </Button>
       </form>
+
+      <Button asChild variant="surface" size="lg">
+        <Link href="/admin/settings/log">
+          <ScrollTextIcon strokeWidth={2.6} aria-hidden />
+          {he.admin.settings.openLog}
+        </Link>
+      </Button>
 
       <ConfirmSheet
         question={confirmRotate ? he.admin.settings.confirmRotate : null}

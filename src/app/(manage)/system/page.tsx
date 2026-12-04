@@ -9,7 +9,7 @@
 
 "use client";
 
-import { Building2Icon, UserMinusIcon } from "lucide-react";
+import { Building2Icon, CircleAlertIcon, UserMinusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmSheet } from "@/components/confirm-sheet";
@@ -22,7 +22,10 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
+import { whenLabel } from "@/lib/notifications";
+import { meters, tickIsStale, type Meter } from "@/lib/usage";
 import { useLoad } from "@/lib/use-load";
+import { useNow } from "@/lib/use-now";
 import { he } from "@/strings/he";
 
 type Values = Schemas["SystemSettingsOut"];
@@ -56,7 +59,8 @@ function parsed(text: string, max: number): number | null {
   return Number.isInteger(number) && number >= 1 && number <= max ? number : null;
 }
 
-// Design 7.1 and 7.2 item 8: retention for every building, and who runs each building.
+// Design 7.1, 7.2 item 8 and 13: usage against the free tiers, retention for every
+// building, and who runs each building.
 export default function SystemPage() {
   const { state, reload, set } = useLoad(loadPage);
   const [edits, setEdits] = useState<Partial<Record<Key, string>>>({});
@@ -110,6 +114,8 @@ export default function SystemPage() {
 
   return (
     <>
+      <UsagePanel />
+
       <ScreenTitle>{he.system.retention}</ScreenTitle>
       <form
         onSubmit={save}
@@ -250,5 +256,82 @@ function BuildingCard({
         </Button>
       </form>
     </section>
+  );
+}
+
+const loadUsage = () => run(api.GET("/api/system/usage"));
+
+/** Usage against the free tiers, the scheduler and failed notifications (design 13). */
+function UsagePanel() {
+  const { state, reload } = useLoad(loadUsage);
+  const now = useNow();
+  const t = he.system;
+
+  if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
+  if (state.status !== "ready") return <ScreenSkeleton />;
+  const usage = state.data;
+  const stale = tickIsStale(usage.last_tick, now);
+  const faults = usage.notifications_failed + usage.notifications_retrying;
+
+  return (
+    <>
+      <ScreenTitle>{t.usage}</ScreenTitle>
+      <section className="flex flex-col gap-4 rounded-card border-ink bg-surface p-4 shadow-hard-md">
+        {meters(usage).map((meter) => (
+          <UsageMeter key={meter.label} meter={meter} />
+        ))}
+        <p className="text-[13px] text-muted-foreground">{t.usageHint}</p>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-card border-ink bg-surface p-4 shadow-hard-md">
+        <h3 className="text-[16px] font-bold">{t.scheduler}</h3>
+        {usage.last_tick && <p className="text-[14px]">{t.lastTick(whenLabel(usage.last_tick, now))}</p>}
+        {stale && <Notice tone="error">{usage.last_tick ? t.staleTick : t.neverTicked}</Notice>}
+        <h3 className="text-[16px] font-bold">{t.faults}</h3>
+        {faults === 0 ? (
+          <p className="text-[14px]">{t.noFaults}</p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-[14px]">
+            {usage.notifications_failed > 0 && <li>{t.failed(usage.notifications_failed)}</li>}
+            {usage.notifications_retrying > 0 && <li>{t.retrying(usage.notifications_retrying)}</li>}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+function UsageMeter({ meter }: { meter: Meter }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[14px] font-semibold">{meter.label}</p>
+        <p className="shrink-0 text-[13px] text-muted-foreground">
+          <bdi>{meter.text}</bdi>
+        </p>
+      </div>
+      {meter.share !== null && (
+        <div
+          role="meter"
+          aria-label={meter.label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(meter.share * 100)}
+          aria-valuetext={meter.text}
+          className="h-4 overflow-hidden rounded-full border-ink bg-surface"
+        >
+          <div
+            className={meter.near ? "h-full bg-urgent" : "h-full bg-free"}
+            style={{ width: `${Math.max(meter.share * 100, 2)}%` }}
+          />
+        </div>
+      )}
+      {meter.near && (
+        <p className="flex items-center gap-1 text-[13px] font-semibold text-urgent">
+          <CircleAlertIcon className="size-4" strokeWidth={2.6} aria-hidden />
+          {he.system.near}
+        </p>
+      )}
+    </div>
   );
 }

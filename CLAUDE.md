@@ -45,7 +45,8 @@ src/
                         /occupied/[id] (a "my spot is taken" report), /requests (building
                         requests: the list, /requests/new, /requests/[id])
     (manage)/           admin areas behind ManageShell (role check + two-factor):
-                        /admin (dashboard, members, spots, maps, settings), /system
+                        /admin (dashboard, members, spots, maps, messages, settings and
+                        settings/log), /system (usage, retention, building admins)
     g/                  the guest page: /g#<token>, no account, no tab bar
     about/              public: license notices, source links and the credits NOTICE requires
     offline/            the page the service worker shows when offline
@@ -100,6 +101,8 @@ src/
                         grouping bookings into one link, Waze and Maps links
     api/upload.ts       uploadPlan(): the plan image as the raw request body
     about.ts            the copyright, license and credits shown on /about
+    audit.ts            the audit log's labels and detail lines, in Hebrew
+    usage.ts            the system admin's meters against the free tiers; a stopped tick
   strings/he.ts         EVERY Hebrew UI string
   test/                 test helpers
 public/

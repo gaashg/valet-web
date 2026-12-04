@@ -40,6 +40,7 @@ const BUILDING_TABS = [
   { href: "/admin/members", label: he.admin.nav.members },
   { href: "/admin/spots", label: he.admin.nav.spots },
   { href: "/admin/maps", label: he.admin.nav.maps },
+  { href: "/admin/messages", label: he.admin.nav.messages },
   { href: "/admin/settings", label: he.admin.nav.settings },
 ] as const;
 
