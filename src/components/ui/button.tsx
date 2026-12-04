@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
 
 // Based on shadcn/ui's Button, restyled as a toy key (design 11.3): a 3px ink
 // border and a hard shadow that disappears when pressed. Every size is at
-// least 48px high (design 11.1).
+// least 48px high (design 11.1). The focus ring is the global :focus-visible rule.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 border-ink font-semibold whitespace-nowrap transition-[transform,box-shadow] duration-75 outline-none select-none active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-55 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex shrink-0 items-center justify-center gap-2 border-ink font-semibold whitespace-nowrap transition-[transform,box-shadow] duration-75 select-none active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-55 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {

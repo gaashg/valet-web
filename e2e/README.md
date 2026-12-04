@@ -61,4 +61,5 @@ npx playwright test --ui                          # step through, with the brows
 | `owner.spec.ts` | publish free time, a neighbour sees it; the owner sees the booker |
 | `guest-admin.spec.ts` | the guest link (park and vacate, a broken link), the admin with two steps approves a resident, a resident kept out of admin |
 | `states.spec.ts` | no connection, server down, a server error, offline, empty screens, /about |
+| `keyboard.spec.ts` | Android only: every Tab stop on home and search shows the focus; the booking sheet keeps the focus and gives it back |
 | `screens.spec.ts` | the admin screens, a suspended resident, a request answered from an owner's home, the profile sheet, a new password |

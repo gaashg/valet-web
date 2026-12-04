@@ -88,6 +88,8 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* The focus ring. Never put Tailwind's outline-none on a control: it also sets
+     --tw-outline-style to none, so focus-visible:outline-* draws nothing. */
   :focus-visible {
     outline: 3px solid var(--ring);
     outline-offset: 2px;

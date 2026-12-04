@@ -58,16 +58,33 @@ function SheetContent({
   children,
   side = "bottom",
   showCloseButton = true,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: keyof typeof sideClasses;
   showCloseButton?: boolean;
 }) {
+  // Radix gives the focus back only to a Dialog.Trigger. Our sheets open from state,
+  // so remember what had the focus, and go back there when the sheet closes.
+  const returnTo = React.useRef<HTMLElement | null>(null);
   return (
     <SheetPrimitive.Portal>
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"
+        onOpenAutoFocus={(event) => {
+          const active = document.activeElement;
+          returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null;
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          const target = returnTo.current;
+          if (event.defaultPrevented || !target?.isConnected) return;
+          event.preventDefault();
+          target.focus();
+        }}
         className={cn(
           "fixed z-50 flex flex-col gap-4 overflow-y-auto border-ink bg-surface p-5 text-foreground data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-300",
           sideClasses[side],
