@@ -1,3 +1,12 @@
+// valet — Copyright (C) 2026 Gaash
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published
+// by the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version. See <https://www.gnu.org/licenses/>.
+//
+// Additional terms under Section 7(b): see the NOTICE file.
+
 // Builds the PWA icons from an SVG in docs/icons (design 11.3: 192, 512,
 // maskable, and 180 for Apple). Run: npm run gen:icons [-- path/to/icon.svg]
 // The output is committed. Rerun it when the final icon is chosen (task 0.7).

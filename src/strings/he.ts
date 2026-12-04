@@ -1,3 +1,12 @@
+// valet — Copyright (C) 2026 Gaash
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published
+// by the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version. See <https://www.gnu.org/licenses/>.
+//
+// Additional terms under Section 7(b): see the NOTICE file.
+
 // Every UI string, in Hebrew (design 11.2, 11.5). Keep the text gender-neutral:
 // verbs in the infinitive on buttons, first person past for what a resident
 // marks ("פיניתי"), and plural for greetings.
@@ -170,6 +179,25 @@ export const he = {
     settingsLink: "התראות והגדרות",
     adminLink: "ניהול הבניין",
     systemLink: "ניהול המערכת",
+    aboutLink: "אודות ורישיון",
+  },
+
+  // The license notices (AGPL section 5(d)). The credits themselves stay in English,
+  // exactly as NOTICE has them (lib/about.ts).
+  about: {
+    title: "אודות ורישיון",
+    link: "אודות ורישיון",
+    intro: "שכנייה היא תוכנה חופשית בקוד פתוח, לשיתוף חניות בין דיירים של בניין אחד.",
+    licenseLabel: "הרישיון:",
+    licenseTerms: "עם תנאי ייחוס נוספים: כל עותק וכל גרסה משונה שומרים על הקרדיט שלמטה.",
+    freedom:
+      "מותר להשתמש בתוכנה, להעתיק אותה, לשנות אותה ולהפיץ אותה לפי תנאי הרישיון. גרסה משונה שרצה כשירות צריכה לתת למשתמשים שלה את קוד המקור שלה.",
+    noWarranty: "התוכנה ניתנת כמו שהיא, בלי שום אחריות.",
+    readLicense: "לקריאת הרישיון",
+    sourceTitle: "קוד המקור",
+    appSource: "קוד האפליקציה",
+    serverSource: "קוד השרת",
+    creditsTitle: "קרדיט",
   },
 
   notifications: {

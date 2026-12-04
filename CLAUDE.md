@@ -2,6 +2,8 @@
 
 The web app (PWA) for שכנייה. The project-wide rules are in `../CLAUDE.md`, and the design is in `../docs/design.md`. Progress is tracked in `../PROGRESS.md`. This file covers only this app.
 
+This repo is `github.com/gaashg/valet-web` (public). The server is a separate repo, `github.com/gaashg/valet-api`, checked out next to this one as `../parking-api`. The docs folder and `PROGRESS.md` sit in the parent folder, outside both repos.
+
 ## Commands
 
 All commands run from this folder.
@@ -15,6 +17,7 @@ All commands run from this folder.
 | Unit tests | `npm test` |
 | Production build | `npm run build`, then `npm start` |
 | Regenerate the API types | `npm run gen:api` (needs `uv sync` in `../parking-api`) |
+| Add the license header where it is missing | `node scripts/license-headers.mjs` (`--check` only lists) |
 | Regenerate the app icons | `npm run gen:icons [path/to.svg]` (default: `../docs/icons/entering-sky.svg`) |
 
 - Ask before adding any package: every download needs approval. Packages already in `package.json` can be installed with `npm ci`.
@@ -44,6 +47,7 @@ src/
     (manage)/           admin areas behind ManageShell (role check + two-factor):
                         /admin (dashboard, members, spots, maps, settings), /system
     g/                  the guest page: /g#<token>, no account, no tab bar
+    about/              public: license notices, source links and the credits NOTICE requires
     offline/            the page the service worker shows when offline
   components/
     ui/                 shadcn/ui-style primitives, written here: button, input, label,
@@ -67,7 +71,8 @@ src/
     vacate-button.tsx   "פיניתי" with its confirmation
     toy-car.tsx         the toy car and the road strip of the home card
     app-shell.tsx       header, profile sheet, tab bar; useCurrentMe()
-    auth-screen.tsx     the card layout for (auth) screens
+    auth-screen.tsx     the card layout for (auth) screens, with the link to /about
+    about-link.tsx      the link to /about (auth screens and the guest page)
   lib/
     api/schema.d.ts     GENERATED from the API's OpenAPI. Never edit by hand.
     api/client.ts       `api` (openapi-fetch) with Bearer token, refresh, retry; `run()`
@@ -94,16 +99,17 @@ src/
     guests.ts           guest links: tokens kept per link, the share menu, message texts,
                         grouping bookings into one link, Waze and Maps links
     api/upload.ts       uploadPlan(): the plan image as the raw request body
+    about.ts            the copyright, license and credits shown on /about
   strings/he.ts         EVERY Hebrew UI string
   test/                 test helpers
 public/
   sw.js                 the service worker (hand-written): offline shell, push, notification
                         tap and action buttons (same-origin paths only)
   icons/                generated PNG icons
-scripts/                gen-api.mjs, gen-icons.mjs
+scripts/                gen-api.mjs, gen-icons.mjs, license-headers.mjs
 ```
 
-CI for this app is `../.github/workflows/web.yml`. It also fails when `src/lib/api/schema.d.ts` no longer matches the server.
+CI is `.github/workflows/ci.yml`: lint, typecheck, tests and build. It also checks out valet-api's `main` and fails when `src/lib/api/schema.d.ts` no longer matches the server, so merge an API change first, then run `npm run gen:api` here.
 
 ## Conventions
 
@@ -117,4 +123,8 @@ CI for this app is `../.github/workflows/web.yml`. It also fails when `src/lib/a
 - **Times.** Never format or parse times with `Date` methods or the browser's zone. Use `lib/time.ts`: everything is shown and picked in `Asia/Jerusalem`, and sent to the API as UTC ISO strings.
 - **Effects.** The React Compiler lint rules are on. Don't call `setState` synchronously in an effect: derive the value, or set it in a `.then` callback.
 - **No new UI packages.** Toasts are `components/ui/toast.tsx`, not Sonner. Theme switching is our own cookie (`lib/theme.ts`), not next-themes.
+- **License (AGPL-3.0-or-later, with the attribution terms in `NOTICE`).**
+  - Every source file starts with the license header, in its language's comment syntax: `//` for TS, TSX, JS and MJS, a `/* */` block for CSS. It goes above `"use client"` (a comment there is allowed). `src/lib/license-headers.test.ts` fails without it; `node scripts/license-headers.mjs` adds it. `gen:api` writes it into `schema.d.ts`.
+  - `/about` must stay reachable from every interface: the (auth) screens, the guest page and the profile menu (AGPL 5(d)). Never remove or change the credits in `lib/about.ts`; a test compares them with `NOTICE`. Not on Home, which follows the mockup exactly.
+  - A new package needs a license compatible with the AGPL: MIT, ISC, BSD, Apache-2.0, MPL-2.0, LGPL, GPL-3.0 or AGPL-3.0. Never GPL-2.0-only, proprietary or non-commercial.
 - **Icon.** The icon is temporary: `../docs/icons/entering-sky.svg`, until task 0.7 is done. Run `npm run gen:icons <final.svg>` then.

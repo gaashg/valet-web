@@ -2,6 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "parking-api",
+    "license": {
+      "name": "AGPL-3.0-or-later",
+      "identifier": "AGPL-3.0-or-later"
+    },
     "version": "0.1.0"
   },
   "paths": {
@@ -20,6 +24,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/about": {
+      "get": {
+        "tags": [
+          "about"
+        ],
+        "summary": "About",
+        "operationId": "about_api_about_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutOut"
                 }
               }
             }
@@ -6936,6 +6961,44 @@
   },
   "components": {
     "schemas": {
+      "AboutOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "license": {
+            "type": "string",
+            "title": "License"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution"
+          },
+          "original_repository": {
+            "type": "string",
+            "title": "Original Repository"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "license",
+          "source_url",
+          "attribution",
+          "original_repository"
+        ],
+        "title": "AboutOut"
+      },
       "AcceptInviteIn": {
         "properties": {
           "full_name": {

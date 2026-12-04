@@ -1,9 +1,19 @@
+// valet — Copyright (C) 2026 Gaash
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published
+// by the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version. See <https://www.gnu.org/licenses/>.
+//
+// Additional terms under Section 7(b): see the NOTICE file.
+
 "use client";
 
 import { CheckIcon, CircleCheckBigIcon, LinkIcon, NavigationIcon } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import { AboutLink } from "@/components/about-link";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
@@ -262,6 +272,7 @@ function GuestFrame({ building, children }: { building?: string | null; children
         <span className="text-[17px] font-semibold">{building || he.appName}</span>
       </div>
       {children}
+      <AboutLink />
     </main>
   );
 }
