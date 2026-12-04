@@ -53,7 +53,9 @@ export default function SignupDetailsPage() {
   useEffect(() => {
     if (me.status !== "ready") return;
     const target = pathFor(me.me, getInviteToken() !== null);
-    if (target !== "/signup/details") router.replace(target);
+    // Without an invite, pathFor says step 2; a code checked there brings the person here.
+    const signingUp = target === "/signup/details" || target === "/signup/building";
+    if (!signingUp) router.replace(target);
     else if (!source) router.replace("/signup/building");
   }, [me, source, router]);
 
