@@ -37,6 +37,7 @@ import {
 } from "@/lib/requests";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
+import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
 // One building request (design 7.9; screens 12 and 24). The requester follows the
@@ -93,12 +94,13 @@ function Header({ request }: { request: ParkingRequest }) {
   );
 }
 
-function SpotLine({ spot }: { spot: RequestSpot }) {
+/** On the green card (onFree), grey text falls below 4.5:1, so the place is in ink. */
+function SpotLine({ spot, onFree = false }: { spot: RequestSpot; onFree?: boolean }) {
   const place = placeOf(spot);
   return (
     <span className="flex flex-col">
       <span className="text-[18px] font-bold">{he.spot(spot.number)}</span>
-      {place && <span className="text-[14px] text-muted-foreground">{place}</span>}
+      {place && <span className={cn("text-[14px]", onFree ? "text-foreground" : "text-muted-foreground")}>{place}</span>}
     </span>
   );
 }
@@ -179,7 +181,7 @@ function RequesterView({ request, onChange }: { request: ParkingRequest; onChang
               className="flex items-center gap-3 rounded-card border-ink bg-free px-4 py-3 shadow-hard-md"
             >
               <CheckIcon className="size-5 shrink-0" strokeWidth={2.8} aria-hidden />
-              <SpotLine spot={booking} />
+              <SpotLine spot={booking} onFree />
             </div>
           ))}
           {request.for_guests && (

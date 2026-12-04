@@ -339,7 +339,8 @@ function SpotCard({ spot, now, onAsk }: { spot: Spot; now: Date; onAsk: (kind: "
           <Button variant="urgent" size="lg" disabled={!spot.can_vacate} onClick={() => onAsk("vacate")}>
             {he.vacate.button}
           </Button>
-          {!spot.can_vacate && <p className="text-[13px] text-muted-foreground">{he.guests.notStarted}</p>}
+          {/* Ink, not grey: the card is green here. */}
+          {!spot.can_vacate && <p className="text-[13px]">{he.guests.notStarted}</p>}
         </>
       )}
     </article>

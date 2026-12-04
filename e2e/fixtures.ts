@@ -66,6 +66,15 @@ export async function loginAs(page: Page, seed: Seed, who: Person, path = "/"): 
   await page.goto(path);
 }
 
+/** An access token for calls a test makes as someone else, through the API. */
+export async function tokenFor(page: Page, seed: Seed, who: Person): Promise<string> {
+  const response = await page.request.post("/api/auth/login", {
+    data: { email: seed.people[who], password: seed.password },
+  });
+  expect(response.ok()).toBe(true);
+  return ((await response.json()) as { access_token: string }).access_token;
+}
+
 /** The last auth email the fake Supabase "sent" to this address. */
 export async function lastEmail(page: Page, to: string): Promise<{ type: string; token_hash: string; code: string }> {
   const response = await page.request.get(`${E2E_API}/__e2e/email`, { params: { to } });
