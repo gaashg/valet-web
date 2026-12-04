@@ -15,6 +15,7 @@ All commands run from this folder.
 | Lint | `npm run lint` |
 | Type check | `npm run typecheck` |
 | Unit tests | `npm test` |
+| End-to-end tests (two phones) | `npm run e2e` (builds the app, starts `../parking-api/devtools/e2e_server.py` and a throwaway PostgreSQL; see `e2e/README.md`) |
 | Production build | `npm run build`, then `npm start` |
 | Regenerate the API types | `npm run gen:api` (needs `uv sync` in `../parking-api`) |
 | Add the license header where it is missing | `node scripts/license-headers.mjs` (`--check` only lists) |
@@ -108,6 +109,9 @@ src/
   strings/he.ts         EVERY Hebrew UI string
   test/                 test helpers
   proxy.ts              a fresh CSP nonce on every page (Next.js puts it on its scripts)
+e2e/                    Playwright: fixtures.ts (seed, open, loginAs, axe, phone layout),
+                        env.ts, one spec per area, README.md
+playwright.config.ts    two phones: Pixel 7 (Chromium) and iPhone 15 (WebKit)
 public/
   sw.js                 the service worker (hand-written): offline shell, push, notification
                         tap and action buttons (same-origin paths only)
@@ -115,7 +119,7 @@ public/
 scripts/                gen-api.mjs, gen-icons.mjs, license-headers.mjs
 ```
 
-CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit` on production dependencies. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests. CI also checks out valet-api's `main` and fails when `src/lib/api/schema.d.ts` no longer matches the server, so merge an API change first, then run `npm run gen:api` here.
+CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit` on production dependencies. A second job, `e2e`, runs the Playwright tests against valet-api's `main` and PostgreSQL 17, and uploads the report when it fails. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests. CI also checks out valet-api's `main` and fails when `src/lib/api/schema.d.ts` no longer matches the server, so merge an API change first, then run `npm run gen:api` here.
 
 ## Conventions
 
@@ -127,6 +131,12 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
 - **Theme.** Use the Tailwind names (`bg-primary`, `bg-free`, `bg-urgent`, `bg-chip`, `text-muted-foreground`, `border-ink`, `shadow-hard-md`, `rounded-card`...). Never hard-code colours in components: phase 5 adds themes as new `[data-theme]` blocks only.
 - **RTL.** Use logical properties (`ps-`, `pe-`, `start-`, `end-`, `ms-`, `me-`). Wrap emails, phones and codes in `<bdi>` or `dir="ltr"`.
 - **Touch targets.** At least 48px (`min-h-12`, `size-12`).
+- **Accessibility (WCAG 2.1 AA, checked by axe in `e2e/`).**
+  - Never put `outline-none` on a control. The focus ring is the global `:focus-visible` rule in `globals.css`, and in Tailwind 4 `outline-none` also hides `focus-visible:outline-*`.
+  - Sheets opened from state return the focus to the control that opened them (`SheetContent` does it). Keep that when adding a sheet.
+  - Never put grey text (`text-muted-foreground`) on green (`bg-free`): it's below 4.5:1. Use the ink colour.
+  - A control's accessible name must contain its visible text.
+  - A new screen gets an e2e check with `expectAccessible` and `expectPhoneLayout`.
 - **Times.** Never format or parse times with `Date` methods or the browser's zone. Use `lib/time.ts`: everything is shown and picked in `Asia/Jerusalem`, and sent to the API as UTC ISO strings.
 - **Effects.** The React Compiler lint rules are on. Don't call `setState` synchronously in an effect: derive the value, or set it in a `.then` callback.
 - **No new UI packages.** Toasts are `components/ui/toast.tsx`, not Sonner. Theme switching is our own cookie (`lib/theme.ts`), not next-themes.
