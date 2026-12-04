@@ -40,6 +40,9 @@ const notoHebrew = Noto_Sans_Hebrew({
 });
 // "שנות ה-70".
 const rubik = Rubik({ subsets: ["hebrew", "latin"], variable: "--font-rubik", display: "swap", preload: false });
+// "מדחן": Open Sans (narrow) and Cousine for the dial aren't added yet. Until they are,
+// the theme falls back to Arial and Courier New (globals.css reads --font-open-sans
+// and --font-cousine).
 const fontVariables = [fredoka, frankRuhl, notoHebrew, rubik].map((font) => font.variable).join(" ");
 
 export const metadata: Metadata = {

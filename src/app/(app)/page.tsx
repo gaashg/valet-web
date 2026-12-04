@@ -16,6 +16,7 @@ import { useState } from "react";
 
 import { useCurrentMe } from "@/components/app-shell";
 import { ConfirmSheet } from "@/components/confirm-sheet";
+import { Curb, MeterDial } from "@/components/meter";
 import { PublishSheet } from "@/components/publish-sheet";
 import { RequestCard } from "@/components/request-card";
 import { ErrorState, Skeleton } from "@/components/states";
@@ -66,6 +67,7 @@ export default function HomePage() {
   const theme = useTheme();
   const ticket = theme === "ticket";
   const seventies = theme === "seventies";
+  const meter = theme === "meter";
   const { state, reload } = useLoad(loadHome);
   const [publishing, setPublishing] = useState(false);
   const owner = me.memberships.some((m) => m.status === "active" && m.spots.length > 0);
@@ -83,6 +85,8 @@ export default function HomePage() {
           <TicketActiveCard booking={active} now={now} onVacated={reload} />
         ) : seventies ? (
           <SeventiesActiveCard booking={active} now={now} onVacated={reload} />
+        ) : meter ? (
+          <MeterActiveCard booking={active} now={now} onVacated={reload} />
         ) : (
           <ActiveCard booking={active} now={now} onVacated={reload} />
         ))
@@ -94,12 +98,12 @@ export default function HomePage() {
         size="lg"
         variant={ticket ? "surface" : "primary"}
         className={cn(
-          "relative gap-2.5 seventies:h-[62px] seventies:text-[22px] seventies:font-black seventies:tracking-[-0.3px]",
+          "relative gap-2.5 seventies:h-[62px] seventies:text-[22px] seventies:font-black seventies:tracking-[-0.3px] meter:text-[28px] meter:font-extrabold meter:condensed meter:shadow-[0_5px_0_var(--primary-edge)]",
           ticket && "font-heading text-[26px] ticket:border-0",
         )}
       >
         <Link href="/search" className="no-underline">
-          <SearchIcon className="size-[22px]" strokeWidth={2.8} aria-hidden />
+          <SearchIcon className="size-[22px] meter:size-6" strokeWidth={2.8} aria-hidden />
           {he.home.find}
           <TicketNotches size="md" />
         </Link>
@@ -107,15 +111,16 @@ export default function HomePage() {
 
       {owner && (
         <div className="grid grid-cols-2 gap-3">
-          {/* The 70s publish button is cream paper with a red arrow. */}
+          {/* The 70s publish button is cream paper with a red arrow, the meter's white with a blue one. */}
           <Button
-            variant={seventies ? "surface" : "free"}
-            className={cn(gridButton, "seventies:border-0")}
+            variant={seventies || meter ? "surface" : "free"}
+            className={cn(gridButton, "seventies:border-0 meter:border-0")}
             onClick={() => setPublishing(true)}
           >
-            <UploadIcon className="size-6 seventies:text-stripe-3" strokeWidth={2.6} aria-hidden />
+            <UploadIcon className="size-6 seventies:text-stripe-3 meter:text-secondary" strokeWidth={2.6} aria-hidden />
             {he.home.publish}
             <TicketNotches />
+            <Curb tone="blue" />
           </Button>
           <ReportOccupied />
         </div>
@@ -134,9 +139,9 @@ export default function HomePage() {
   );
 }
 
-/** Home's two square buttons. The 70s rounds them less than its pill buttons. */
+/** Home's two square buttons. The 70s rounds them less than its pill buttons; the meter puts a curb under them. */
 const gridButton =
-  "relative h-[84px] flex-col gap-2 rounded-button px-2 text-[15px] whitespace-normal shadow-hard-lg ticket:font-bold seventies:h-[82px] seventies:gap-1.5 seventies:rounded-[26px] seventies:font-extrabold";
+  "relative h-[84px] flex-col gap-2 rounded-button px-2 text-[15px] whitespace-normal shadow-hard-lg ticket:font-bold seventies:h-[82px] seventies:gap-1.5 seventies:rounded-[26px] seventies:font-extrabold meter:h-[86px] meter:gap-1.5 meter:overflow-hidden meter:pb-3 meter:font-bold";
 
 function ActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; onVacated: () => void }) {
   const place = placeOf(booking);
@@ -246,6 +251,40 @@ function SeventiesActiveCard({ booking, now, onVacated }: { booking: Booking; no
   );
 }
 
+/**
+ * The "מדחן" active card (docs/mockups/home-meter.html): a parking-sign blue card
+ * with the spot, "שלך עד" and "פיניתי", and the meter's dial with the time left.
+ */
+function MeterActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; onVacated: () => void }) {
+  const place = placeOf(booking);
+  const overstay = booking.status === "overstay" || new Date(booking.end) <= now;
+  const left = overstay ? 0 : minutesUntil(booking.end, now);
+  return (
+    <section
+      aria-label={he.home.activeLabel}
+      className="flex items-center justify-between gap-3 rounded-[28px] bg-secondary py-3.5 ps-[18px] pe-3.5 shadow-[0_6px_0_var(--secondary-edge)]"
+    >
+      <div className="flex min-w-0 flex-col items-start gap-1.5">
+        <span className="condensed text-[38px] leading-none font-extrabold">{he.spot(booking.number)}</span>
+        <span className="text-[15px] font-semibold">{he.home.yoursUntil(formatTime(booking.end))}</span>
+        {place && <span className="text-[13px] text-sign-muted">{place}</span>}
+        {overstay && (
+          <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-urgent px-3 text-[13px] font-bold">
+            <ClockIcon className="size-3.5 shrink-0" strokeWidth={2.6} aria-hidden />
+            {he.home.overstay}
+          </span>
+        )}
+        <VacateButton
+          booking={booking}
+          onVacated={onVacated}
+          className="mt-1.5 rounded-full text-[16px] meter:border-0 font-extrabold text-secondary"
+        />
+      </div>
+      <MeterDial minutes={left} label={overstay ? he.home.overstay : he.time.left(left)} />
+    </section>
+  );
+}
+
 /** "החנייה שלי תפוסה": pick the spot (if there are several), confirm, report. */
 function ReportOccupied() {
   const router = useRouter();
@@ -280,6 +319,7 @@ function ReportOccupied() {
         <CircleAlertIcon className="size-6" strokeWidth={2.6} aria-hidden />
         {he.home.occupied}
         <TicketNotches />
+        <Curb tone="red" />
       </Button>
       <ConfirmSheet
         question={only ? he.occupied.confirm(only.number) : null}
@@ -325,10 +365,14 @@ function FreeNow({ count }: { count: number }) {
         theme === "ticket" && "min-h-[54px] rounded-card px-5",
         theme === "seventies" && "min-h-[50px] rounded-full px-[18px]",
         theme === "toy" && "rounded-full ps-4 pe-2.5",
+        theme === "meter" && "min-h-[54px] rounded-button px-4",
       )}
     >
       <span
-        className={cn("flex gap-2 text-[15px] font-semibold seventies:font-bold", theme === "toy" ? "items-center" : "items-baseline")}
+        className={cn(
+          "flex gap-2 text-[15px] font-semibold seventies:font-bold meter:font-bold",
+          theme === "toy" || theme === "meter" ? "items-center" : "items-baseline",
+        )}
       >
         {/* The spaces keep the words apart for screen readers; flex hides them. */}
         {he.home.freeNow}{" "}
@@ -337,7 +381,7 @@ function FreeNow({ count }: { count: number }) {
         ) : theme === "seventies" ? (
           <span className="text-[24px] leading-none font-black">{count}</span>
         ) : (
-          <span className="flex size-8 items-center justify-center rounded-full border-2 border-ink bg-free text-[17px] font-bold">
+          <span className="flex size-8 items-center justify-center rounded-full border-2 border-ink bg-free text-[17px] font-bold meter:border-0 meter:font-extrabold">
             {count}
           </span>
         )}{" "}

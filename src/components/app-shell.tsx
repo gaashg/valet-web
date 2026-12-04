@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
         <Header me={state.me} />
         {/* The 70s stripes run under the header and down the side: the screen leaves them room. */}
-        <main className="flex flex-1 flex-col gap-3.5 px-5 pt-1.5 pb-[calc(7rem+env(safe-area-inset-bottom))] seventies:relative seventies:isolate seventies:gap-3 seventies:pt-[58px] seventies:pe-[58px]">
+        <main className="flex flex-1 flex-col gap-3.5 px-5 pt-1.5 pb-[calc(7rem+env(safe-area-inset-bottom))] seventies:relative seventies:isolate seventies:gap-3 seventies:pt-[58px] seventies:pe-[58px] meter:pt-2">
           <SeventiesStripes />
           {children}
         </main>
@@ -120,13 +120,13 @@ function Header({ me }: { me: Me }) {
         <Sheet>
           <SheetTrigger
             aria-label={he.header.profile}
-            className="flex size-12 items-center justify-center rounded-full border-ink bg-primary font-heading text-[20px] font-bold ticket:text-[24px] seventies:bg-accent seventies:text-[22px] seventies:font-black"
+            className="flex size-12 items-center justify-center rounded-full border-ink bg-primary font-heading text-[20px] font-bold ticket:text-[24px] seventies:bg-accent seventies:text-[22px] seventies:font-black meter:bg-secondary meter:text-[22px] meter:font-extrabold meter:text-secondary-foreground"
           >
             <span aria-hidden>{initialOf(me.full_name)}</span>
           </SheetTrigger>
           <ProfileSheet me={me} />
         </Sheet>
-        <h1 className="text-[25px] font-semibold ticket:text-[28px] seventies:text-[27px] seventies:tracking-[-0.5px]">{name ? he.header.hello(name) : he.header.helloNoName}</h1>
+        <h1 className="text-[25px] font-semibold ticket:text-[28px] seventies:text-[27px] seventies:tracking-[-0.5px] meter:text-[30px] meter:leading-none">{name ? he.header.hello(name) : he.header.helloNoName}</h1>
       </div>
       <Link
         href="/notifications"
@@ -136,7 +136,7 @@ function Header({ me }: { me: Me }) {
           // The other themes' bell is a ring in the page's ink, with a dot for news.
           toy
             ? "rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
-            : "rounded-full border-2 border-foreground",
+            : "rounded-full border-2 border-foreground meter:bg-surface",
         )}
       >
         <BellIcon className="size-[22px]" strokeWidth={2.2} aria-hidden />
@@ -242,7 +242,7 @@ function TabBar() {
             aria-current={current ? "page" : undefined}
             className={cn(
               "flex min-h-12 flex-col items-center justify-center gap-1 text-[12px] no-underline",
-              current ? "font-bold text-nav-active seventies:font-extrabold" : "text-nav-foreground",
+              current ? "font-bold text-nav-active seventies:font-extrabold meter:font-extrabold" : "text-nav-foreground",
             )}
           >
             {!toy ? (
@@ -258,7 +258,7 @@ function TabBar() {
               </span>
             )}
             {label}
-            {/* The ticket marks the current tab with a short dotted line, the 70s with its stripes. */}
+            {/* The ticket marks the current tab with a short dotted line, the 70s with its stripes, the meter with a dot. */}
             {theme === "ticket" && current && <span aria-hidden className="w-4 border-t-[3px] border-dotted border-current" />}
             {theme === "seventies" && current && (
               <span aria-hidden className="flex w-6 flex-col">
@@ -267,6 +267,7 @@ function TabBar() {
                 <span className="h-0.5 bg-stripe-3" />
               </span>
             )}
+            {theme === "meter" && current && <span aria-hidden className="size-[7px] rounded-full bg-current" />}
           </Link>
         );
       })}

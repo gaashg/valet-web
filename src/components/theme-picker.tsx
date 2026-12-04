@@ -45,7 +45,7 @@ export function ThemePicker() {
         return (
           <label
             key={option}
-            className="flex cursor-pointer flex-col gap-2 rounded-small border-ink bg-surface p-2 shadow-hard-sm flat:border-2 has-checked:bg-free has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-default"
+            className="flex cursor-pointer flex-col gap-2 rounded-small border-ink bg-surface p-2 shadow-hard-sm flat:border-2 has-checked:bg-free has-checked:text-free-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-default"
           >
             <input
               type="radio"

@@ -98,7 +98,7 @@ async function busyHome(page: Page, seed: Seed, theme: string): Promise<void> {
   await call(page, dana, "put", "/api/me/theme", { theme });
 }
 
-for (const theme of ["ticket", "seventies"] as const) {
+for (const theme of ["ticket", "seventies", "meter"] as const) {
   test(`the ${theme} theme's screens fit the phone and are accessible`, async ({ page, seed }) => {
     await busyHome(page, seed, theme);
     await loginAs(page, seed, "dana", "/");
@@ -107,6 +107,8 @@ for (const theme of ["ticket", "seventies"] as const) {
     // Home: the active card in the theme's shape, and the request card.
     const active = page.getByRole("region", { name: he.home.activeLabel });
     await expect(active.getByText(he.spot("12"))).toBeVisible();
+    // The meter's dial reads the time left aloud.
+    if (theme === "meter") await expect(active.getByRole("img", { name: /^עוד / })).toBeVisible();
     await expect(page.getByRole("button", { name: he.requests.offer })).toBeVisible();
     await expectPhoneLayout(page);
     await expectAccessible(page);

@@ -16,9 +16,9 @@
  * Themes (design 11.3). Each theme sets the same CSS variables under
  * [data-theme="<name>"] on <html>. Components use only the Tailwind names
  * mapped in @theme below. What a theme changes beyond the variables (the toy
- * car, the ticket's notches and stub, the 70s stripes) lives in its components,
- * behind useTheme() from lib/use-theme.ts or a theme variant (toy:, ticket:,
- * seventies:, flat:).
+ * car, the ticket's notches and stub, the 70s stripes, the meter's dial and curb
+ * stripes) lives in its components, behind useTheme() from lib/use-theme.ts or a
+ * theme variant (toy:, ticket:, seventies:, meter:, flat:).
  *
  * Text has two contexts. On the page background it is --page-ink. On paper
  * (cards, sheets, chips and filled buttons: the bg-* classes in the "paper"
@@ -32,6 +32,7 @@
   --page-muted: #4a5a7a;
   --ink: #1b2a4a; /* text on paper, lines and hard shadows */
   --paper-muted: #4a5a7a;
+  --chip-muted: #4a5a7a; /* grey text on the chip and accent fills */
   --surface: #ffffff;
   --accent: #ffffff; /* home's "פנויות עכשיו" */
   --primary: #ffc93c; /* yellow, ink text */
@@ -74,6 +75,7 @@
   --page-muted: #d6dcff;
   --ink: #1b1a3a;
   --paper-muted: #4a4766;
+  --chip-muted: #4a4766;
   --surface: #ffffff;
   --accent: #c9c2ff; /* lilac */
   --primary: #ffe07a; /* yellow */
@@ -118,6 +120,7 @@
   --page-muted: #e8cfa6;
   --ink: #3b2416;
   --paper-muted: #6b4a35;
+  --chip-muted: #3b2416; /* a brown-grey is 2.8:1 on the orange chip */
   --surface: #f6e3c2; /* cream */
   --accent: #f2b33d; /* mustard */
   --primary: #ee7b30; /* orange, ink text */
@@ -148,12 +151,66 @@
   --font-heading: var(--font-body);
 }
 
+/*
+ * "מדחן" (docs/mockups/home-meter.html): white cards with a grey edge on pavement
+ * tiles, a parking-sign blue, a yellow find button, the meter's dial on the active
+ * card and curb stripes under home's two buttons. Text on the page is ink. Like the
+ * ticket, controls on paper add flat:border-2.
+ */
+[data-theme="meter"] {
+  --background: #dadbd6; /* pavement; the tile lines are below */
+  --page-ink: #1c2430;
+  --page-muted: #525b67; /* the mockup's #5b6470 is 4.3:1 on the pavement */
+  --ink: #1c2430;
+  --paper-muted: #5b6470;
+  --chip-muted: #5b6470;
+  --surface: #ffffff;
+  --accent: #ffffff; /* home's "פנויות עכשיו" */
+  --primary: #f2c14e; /* meter yellow, ink text */
+  --primary-foreground: #1c2430;
+  --free: #1e4fa3; /* parking-sign blue, white text */
+  --free-foreground: #ffffff;
+  --urgent: #c62828; /* red, white text */
+  --urgent-foreground: #ffffff;
+  --danger: #b3261e; /* 4.7:1 on the pavement, 6.5:1 on white */
+  --secondary: #1e4fa3;
+  --secondary-foreground: #ffffff;
+  --chip: #e3eaf7;
+  --road: #c9cac4;
+  --nav: #1c2430;
+  --nav-foreground: #c9cfd8;
+  --nav-active: #f2c14e;
+  --ring: #1c2430; /* with a white band inside, below: visible on the blue card too */
+  --link-line: #1e4fa3;
+
+  --border-width: 0px;
+  --shadow-sm: none;
+  --shadow-md: 0 4px 0 #b9bbb4;
+  --shadow-lg: 0 4px 0 #b9bbb4;
+  --radius-card: 18px;
+  --radius-button: 18px;
+  --radius-small: 24px; /* a 48px button is fully round */
+  /* Open Sans in its narrow width for titles (font-stretch below). Until it is
+     served (layout.tsx), Arial. */
+  --font-body: var(--font-open-sans, "Open Sans"), Arial, system-ui, sans-serif;
+  --font-heading: var(--font-body);
+}
+
 /* Colours only one theme draws with, outside the shared set above (the theme test
    compares the shared set). */
 :where([data-theme="seventies"]) {
   --stripe-1: #f2b33d;
   --stripe-2: #ee7b30;
   --stripe-3: #d9532a;
+}
+:where([data-theme="meter"]) {
+  --tile-line: #c9cac4;
+  --primary-edge: #c4962a; /* the find button's hard shadow */
+  --secondary-edge: #163c7d; /* the active card's */
+  --sign-muted: #c9d6f0; /* grey text on the blue active card, 5.3:1 */
+  --dial-rim: #7e868e;
+  --dial-bezel: #dde1e5;
+  --dial-face: #fbf8ef;
 }
 
 /* The page context, for <html> and for a theme preview. */
@@ -187,6 +244,10 @@
   --color-stripe-1: var(--stripe-1);
   --color-stripe-2: var(--stripe-2);
   --color-stripe-3: var(--stripe-3);
+  --color-dial-rim: var(--dial-rim);
+  --color-dial-bezel: var(--dial-bezel);
+  --color-dial-face: var(--dial-face);
+  --color-sign-muted: var(--sign-muted);
   --color-border: var(--foreground);
   --color-input: var(--foreground);
 
@@ -207,9 +268,10 @@
    chip, a switch, a paper-coloured button) adds flat:border-2. Tailwind emits the
    variants in this order, so a theme's own (ticket:border-0) beats flat:. */
 @custom-variant toy (&:where([data-theme="toy"] *));
-@custom-variant flat (&:where([data-theme="ticket"] *, [data-theme="seventies"] *));
+@custom-variant flat (&:where([data-theme="ticket"] *, [data-theme="seventies"] *, [data-theme="meter"] *));
 @custom-variant ticket (&:where([data-theme="ticket"] *));
 @custom-variant seventies (&:where([data-theme="seventies"] *));
+@custom-variant meter (&:where([data-theme="meter"] *));
 
 @layer base {
   html {
@@ -230,8 +292,13 @@
     --muted-foreground: var(--paper-muted);
     color: var(--foreground);
   }
+  .bg-accent,
+  .bg-chip {
+    --muted-foreground: var(--chip-muted);
+  }
   .bg-primary {
     --foreground: var(--primary-foreground);
+    --muted-foreground: var(--primary-foreground);
   }
   .bg-free {
     --foreground: var(--free-foreground);
@@ -267,6 +334,24 @@
   }
 }
 
+/* The meter's narrow titles: Open Sans at 75% width (a no-op in a font without one). */
+@utility condensed {
+  font-stretch: 75%;
+}
+
+/* The meter dial's digits. Cousine is the mockup's; until it is served, Courier New. */
+@utility font-dial {
+  font-family: var(--font-cousine, "Cousine"), "Courier New", ui-monospace, monospace;
+}
+
+/* The meter's curb stripes, under home's two buttons. */
+@utility curb-blue {
+  background: repeating-linear-gradient(90deg, var(--secondary) 0 22px, var(--surface) 22px 44px);
+}
+@utility curb-red {
+  background: repeating-linear-gradient(90deg, var(--urgent) 0 22px, var(--surface) 22px 44px);
+}
+
 /* Times, dates and phone numbers inside Hebrew text (design 11.5). */
 @utility ltr-isolate {
   direction: ltr;
@@ -281,6 +366,9 @@
 [data-theme="seventies"] :focus-visible {
   box-shadow: 0 0 0 2px #f6e3c2;
 }
+[data-theme="meter"] :focus-visible {
+  box-shadow: 0 0 0 2px #ffffff;
+}
 
 /* The ticket's headings are black-weight serif, whatever weight the component asks. */
 [data-theme="ticket"] :is(h1, h2, .font-heading) {
@@ -290,6 +378,18 @@
 /* The 70s titles are black-weight Rubik. */
 [data-theme="seventies"] :is(h1, h2) {
   font-weight: 900;
+}
+
+/* The meter's titles are extra-bold and narrow, on pavement tiles. */
+[data-theme="meter"] :is(h1, h2, .font-heading) {
+  font-stretch: 75%;
+  font-weight: 800;
+}
+[data-theme="meter"] body {
+  background-image:
+    linear-gradient(var(--tile-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--tile-line) 1px, transparent 1px);
+  background-size: 65px 65px;
 }
 
 /* The theme's standard border: 3px in the ink colour in the toy theme, none in the

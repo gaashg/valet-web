@@ -18,9 +18,8 @@ describe("parseTheme", () => {
     expect(parseTheme("toy")).toBe("toy");
     expect(parseTheme("ticket")).toBe("ticket");
     expect(parseTheme("seventies")).toBe("seventies");
+    expect(parseTheme("meter")).toBe("meter");
     expect(parseTheme("neon")).toBe(DEFAULT_THEME);
-    // Known to the API, not built here yet.
-    expect(parseTheme("meter")).toBe(DEFAULT_THEME);
     expect(parseTheme(undefined)).toBe(DEFAULT_THEME);
   });
 });
@@ -38,12 +37,61 @@ function themeVariables(css: string, theme: string): string[] {
   return [...block.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((match) => match[1] ?? "").sort();
 }
 
+/** The #rrggbb colours a [data-theme="..."] block sets, by name without the dashes. */
+function themeColours(css: string, theme: string): Record<string, string> {
+  const block = new RegExp(String.raw`\[data-theme="${theme}"\]\s*\{([^}]*)\}`).exec(css)?.[1] ?? "";
+  return Object.fromEntries([...block.matchAll(/^\s*--([a-z0-9-]+):\s*(#[0-9a-f]{6})/gm)].map((m) => [m[1], m[2]]));
+}
+
+/** WCAG 2 contrast ratio of two #rrggbb colours. */
+function contrast(a: string | undefined, b: string | undefined): number {
+  if (!a || !b) return 0;
+  const luminance = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (bl ?? 0);
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
+}
+
 describe("the theme blocks in globals.css", () => {
   const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
   it.each(THEMES)("%s sets every variable the default theme sets", (theme) => {
     expect(themeVariables(css, DEFAULT_THEME).length).toBeGreaterThan(20);
     expect(themeVariables(css, theme)).toEqual(themeVariables(css, DEFAULT_THEME));
+  });
+
+  // Text on each background a theme draws text on, at WCAG AA (4.5:1) for normal text.
+  // Error text sits only on paper (cards, sheets): fields are never on the page.
+  const TEXT_ON = [
+    ["page-ink", "background"],
+    ["page-muted", "background"],
+    ["ink", "surface"],
+    ["paper-muted", "surface"],
+    ["danger", "surface"],
+    ["ink", "accent"],
+    ["chip-muted", "accent"],
+    ["ink", "chip"],
+    ["chip-muted", "chip"],
+    ["primary-foreground", "primary"],
+    ["free-foreground", "free"],
+    ["urgent-foreground", "urgent"],
+    ["secondary-foreground", "secondary"],
+    ["nav-foreground", "nav"],
+    ["nav-active", "nav"],
+  ] as const;
+
+  it.each(THEMES)("%s keeps every text colour at 4.5:1 or more on its background", (theme) => {
+    const colours = themeColours(css, theme);
+    const failing = TEXT_ON.flatMap(([text, background]) => {
+      const ratio = contrast(colours[text], colours[background]);
+      return ratio >= 4.5 ? [] : [`${text} on ${background}: ${ratio.toFixed(2)}`];
+    });
+    expect(failing).toEqual([]);
   });
 
   it("gives every theme a browser bar colour that matches its background", () => {
