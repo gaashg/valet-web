@@ -51,20 +51,31 @@ export function isPhone(value: string): boolean {
 const JOIN_KEY = "valet.join";
 export type JoinDraft = { joinCode: string; buildingName: string; spots: string[] };
 
+// When the browser blocks storage, the draft lives here, for this page load (CR-28).
+// Step 3 is a client-side navigation, so it still finds it.
+let joinDraftInMemory: JoinDraft | null = null;
+
 export function saveJoinDraft(draft: JoinDraft): void {
-  sessionStorage.setItem(JOIN_KEY, JSON.stringify(draft));
+  joinDraftInMemory = draft;
+  try {
+    sessionStorage.setItem(JOIN_KEY, JSON.stringify(draft));
+  } catch {
+    // Blocked or full: the copy in memory is enough for the next step.
+  }
 }
 
 export function getJoinDraft(): JoinDraft | null {
   try {
     const value = JSON.parse(sessionStorage.getItem(JOIN_KEY) ?? "null") as JoinDraft | null;
-    return value && typeof value.joinCode === "string" && Array.isArray(value.spots) ? value : null;
+    if (value && typeof value.joinCode === "string" && Array.isArray(value.spots)) return value;
   } catch {
-    return null;
+    // Blocked storage, or a broken draft: fall back to memory.
   }
+  return joinDraftInMemory;
 }
 
 export function clearJoinDraft(): void {
+  joinDraftInMemory = null;
   try {
     sessionStorage.removeItem(JOIN_KEY);
   } catch {

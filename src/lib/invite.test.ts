@@ -42,14 +42,25 @@ describe("invite token", () => {
 });
 
 describe("tokenFromHash", () => {
+  const TOKEN = "AbC-123_xyz0123456789q"; // 22 characters, as secrets.token_urlsafe(16) makes
+
   it("reads the fragment", () => {
-    expect(tokenFromHash("#abc-123")).toBe("abc-123");
-    expect(tokenFromHash("#a%2Bb")).toBe("a+b");
+    expect(tokenFromHash(`#${TOKEN}`)).toBe(TOKEN);
+    expect(tokenFromHash(`#%41${TOKEN.slice(1)}`)).toBe(`A${TOKEN.slice(1)}`);
+    expect(tokenFromHash(`#${TOKEN} `)).toBe(TOKEN);
   });
 
   it("gives null when there is no token", () => {
     expect(tokenFromHash("")).toBeNull();
     expect(tokenFromHash("#")).toBeNull();
     expect(tokenFromHash("#  ")).toBeNull();
+  });
+
+  // CR-28: a link cut short by a mail app must give "missing", not an exception.
+  it("gives null for a broken or cut link", () => {
+    expect(tokenFromHash("#abc%E0%A4")).toBeNull();
+    expect(tokenFromHash(`#${TOKEN.slice(0, 15)}`)).toBeNull();
+    expect(tokenFromHash(`#${TOKEN}a`)).toBeNull();
+    expect(tokenFromHash("#a+b/c=d+e+f+g+h+i+j+kl")).toBeNull();
   });
 });

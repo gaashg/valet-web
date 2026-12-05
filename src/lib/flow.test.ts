@@ -124,4 +124,17 @@ describe("join draft", () => {
     sessionStorage.setItem("valet.join", JSON.stringify({ joinCode: 5 }));
     expect(getJoinDraft()).toBeNull();
   });
+
+  // CR-28: some privacy settings block storage; step 2's "הבא" must still work.
+  it("keeps the draft in memory when storage is blocked", () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    vi.stubGlobal("sessionStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
+    const draft = { joinCode: "ABCD2345", buildingName: "הבניין", spots: [] };
+    expect(() => saveJoinDraft(draft)).not.toThrow();
+    expect(getJoinDraft()).toEqual(draft);
+    clearJoinDraft();
+    expect(getJoinDraft()).toBeNull();
+  });
 });

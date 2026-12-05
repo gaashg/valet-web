@@ -48,8 +48,20 @@ export function clearInviteToken(): void {
   }
 }
 
-/** The token from a URL fragment such as "#abc". Empty or missing gives null. */
+/** An invite token, as the server makes it: secrets.token_urlsafe(16), 22 characters. */
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;
+
+/**
+ * The token from a URL fragment such as "#<token>". Empty, missing, or not shaped
+ * like a token (a link cut short by a mail app, a broken "%" sequence) gives null,
+ * never an exception (CR-28).
+ */
 export function tokenFromHash(hash: string): string | null {
-  const token = decodeURIComponent(hash.replace(/^#/, "")).trim();
-  return token ? token : null;
+  let token: string;
+  try {
+    token = decodeURIComponent(hash.replace(/^#/, "")).trim();
+  } catch {
+    return null;
+  }
+  return TOKEN_PATTERN.test(token) ? token : null;
 }

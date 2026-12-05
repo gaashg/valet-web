@@ -80,6 +80,14 @@ test("a wrong password says so", async ({ page, seed }) => {
   await expect(page).toHaveURL(/\/login$/);
 });
 
+// CR-28: a link cut short by a mail app used to leave the skeleton up forever.
+test("a broken invite link says so", async ({ page, seed }) => {
+  void seed;
+  await page.goto("/invite#abc%E0%A4");
+  await expect(page.getByText(he.invite.missing)).toBeVisible();
+  await expectAccessible(page);
+});
+
 test("signup, confirm the email, join with the building code, then wait for approval", async ({ page, seed }) => {
   const email = "shir@example.org";
   await open(page, "/signup");

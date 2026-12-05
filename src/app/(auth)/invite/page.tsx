@@ -51,7 +51,10 @@ export default function InvitePage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    checkInvite().then(setState);
+    // An unexpected failure must not leave the skeleton up forever (CR-28).
+    checkInvite()
+      .catch((): State => ({ status: "error", message: he.common.genericError }))
+      .then(setState);
   }, []);
 
   if (state.status === "loading") return <ScreenSkeleton />;
