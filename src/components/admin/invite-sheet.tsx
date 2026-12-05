@@ -48,6 +48,10 @@ export function InviteSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
+  // The link is shown once (CR-16): until it was sent, shared or copied, leaving it
+  // asks first, and a tap outside or Escape doesn't close the sheet.
+  const [passedOn, setPassedOn] = useState(false);
+  const [leaving, setLeaving] = useState<"close" | "another" | null>(null);
 
   function reset() {
     setKind("add");
@@ -55,6 +59,18 @@ export function InviteSheet({
     setEmail("");
     setError(null);
     setCreated(null);
+    setPassedOn(false);
+    setLeaving(null);
+  }
+
+  function leave(how: "close" | "another") {
+    reset();
+    if (how === "close") onOpenChange(false);
+  }
+
+  function askToLeave(how: "close" | "another") {
+    if (created && !passedOn && !created.emailed) setLeaving(how);
+    else leave(how);
   }
 
   function toggle(number: string) {
@@ -78,6 +94,7 @@ export function InviteSheet({
   async function share() {
     try {
       await navigator.share({ text: message });
+      setPassedOn(true);
     } catch {
       // Closed without sharing.
     }
@@ -86,6 +103,7 @@ export function InviteSheet({
   async function copy() {
     try {
       await navigator.clipboard.writeText(created?.link ?? "");
+      setPassedOn(true);
       toast(he.admin.invite.copied);
     } catch {
       toast(he.common.genericError, { tone: "error" });
@@ -93,14 +111,15 @@ export function InviteSheet({
   }
 
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) reset();
-        onOpenChange(next);
-      }}
-    >
-      <SheetContent>
+    <Sheet open={open} onOpenChange={(next) => (next ? onOpenChange(true) : askToLeave("close"))}>
+      <SheetContent
+        onInteractOutside={(event) => {
+          if (created) event.preventDefault();
+        }}
+        onEscapeKeyDown={(event) => {
+          if (created) event.preventDefault();
+        }}
+      >
         <SheetHeader>
           <SheetTitle>{created ? he.admin.invite.linkTitle : he.admin.invite.title}</SheetTitle>
           {created && <SheetDescription>{he.admin.invite.linkOnce}</SheetDescription>}
@@ -117,7 +136,7 @@ export function InviteSheet({
               {created.link}
             </p>
             <Button asChild variant="free" size="lg">
-              <a href={whatsappLink(message)} target="_blank" rel="noopener noreferrer">
+              <a href={whatsappLink(message)} target="_blank" rel="noopener noreferrer" onClick={() => setPassedOn(true)}>
                 <MessageCircleIcon strokeWidth={2.6} aria-hidden />
                 {he.admin.invite.whatsapp}
               </a>
@@ -134,9 +153,26 @@ export function InviteSheet({
                 {he.admin.invite.copy}
               </Button>
             </div>
-            <Button variant="link" onClick={reset}>
-              {he.admin.invite.another}
-            </Button>
+            {leaving ? (
+              <Notice tone="error">
+                <p>{he.admin.invite.leaveQuestion}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button variant="urgent" onClick={() => leave(leaving)}>
+                    {leaving === "close" ? he.admin.invite.leaveClose : he.admin.invite.another}
+                  </Button>
+                  <Button variant="surface" onClick={() => setLeaving(null)}>
+                    {he.admin.invite.stay}
+                  </Button>
+                </div>
+              </Notice>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="surface" onClick={() => askToLeave("another")}>
+                  {he.admin.invite.another}
+                </Button>
+                <Button onClick={() => askToLeave("close")}>{he.admin.invite.finished}</Button>
+              </div>
+            )}
           </div>
         ) : (
           <form onSubmit={create} className="flex flex-col gap-4" noValidate>

@@ -80,6 +80,30 @@ test("another admin's row has no actions, and says who can change it", async ({ 
   await expectAccessible(page);
 });
 
+// CR-16: the invite link is shown once, so it isn't lost to a stray Escape or tap.
+test("an invite link stays until it is sent, or the admin confirms leaving it", async ({ page, seed }) => {
+  await loginAsAdmin(page, seed);
+  await page.goto("/admin/members");
+  await page.getByRole("button", { name: he.admin.members.invite }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: he.admin.invite.create }).click();
+  const link = sheet.getByText(/\/invite#/);
+  await expect(link).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(link).toBeVisible();
+
+  await sheet.getByRole("button", { name: he.admin.invite.finished }).click();
+  await expect(sheet.getByText(he.admin.invite.leaveQuestion)).toBeVisible();
+  await expectAccessible(page);
+  await sheet.getByRole("button", { name: he.admin.invite.stay }).click();
+  await expect(link).toBeVisible();
+
+  await sheet.getByRole("button", { name: he.admin.invite.finished }).click();
+  await sheet.getByRole("button", { name: he.admin.invite.leaveClose }).click();
+  await expect(sheet).toHaveCount(0);
+});
+
 // CR-8: suspended while the app is open, the next screen says why, not "something went wrong".
 test("a resident suspended while the app is open is sent to the inactive screen", async ({ browser, page, seed }) => {
   const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });

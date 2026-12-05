@@ -932,6 +932,10 @@ export const he = {
       copy: "להעתיק",
       copied: "הקישור הועתק.",
       another: "הזמנה נוספת",
+      finished: "סיימתי",
+      leaveQuestion: "הקישור לא יוצג שוב, ועוד לא נשלח. לעזוב בלי לשלוח אותו?",
+      leaveClose: "לסגור בכל זאת",
+      stay: "לחזור לקישור",
       message: (building: string, link: string) =>
         `הזמנה להצטרף למערכת החניות של ${building}. הקישור תקף לשבוע: ${link}`,
     },
