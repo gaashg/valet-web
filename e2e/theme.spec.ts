@@ -107,6 +107,8 @@ for (const theme of ["ticket", "seventies", "meter"] as const) {
     // Home: the active card in the theme's shape, and the request card.
     const active = page.getByRole("region", { name: he.home.activeLabel });
     await expect(active.getByText(he.spot("12"))).toBeVisible();
+    // Every theme draws the same view of the booking (CR-34).
+    await expect(active.getByText(new RegExp(`^${he.home.yoursUntil(String.raw`\d\d:\d\d`)}`))).toBeVisible();
     // The meter's dial reads the time left aloud.
     if (theme === "meter") await expect(active.getByRole("img", { name: /^עוד / })).toBeVisible();
     await expect(page.getByRole("button", { name: he.requests.offer })).toBeVisible();

@@ -12,6 +12,7 @@
 import { SquareParkingIcon, UploadIcon } from "lucide-react";
 import { useState } from "react";
 
+import { Card } from "@/components/card";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { ContactButtons } from "@/components/contact-buttons";
 import { DayTimeline, HourScale } from "@/components/day-timeline";
@@ -228,7 +229,7 @@ function SpotSection({
         </Button>
       )}
 
-      <Card title={he.mySpot.week}>
+      <Card title={he.mySpot.week} level={3}>
         <div className="flex flex-col gap-2">
           {Array.from({ length: WEEK_DAYS }, (_, i) => addDays(today, i)).map((date) => (
             <div key={date} className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
@@ -244,7 +245,7 @@ function SpotSection({
         </div>
       </Card>
 
-      <Card title={he.mySpot.bookings}>
+      <Card title={he.mySpot.bookings} level={3}>
         {open.length === 0 ? (
           <p className="text-[15px] text-muted-foreground">{he.mySpot.noBookings}</p>
         ) : (
@@ -271,7 +272,7 @@ function SpotSection({
         )}
       </Card>
 
-      <Card title={he.mySpot.windows}>
+      <Card title={he.mySpot.windows} level={3}>
         {spot.windows.length === 0 ? (
           <p className="text-[15px] text-muted-foreground">{he.mySpot.noWindows}</p>
         ) : (
@@ -293,7 +294,7 @@ function SpotSection({
         )}
       </Card>
 
-      <Card title={he.mySpot.rules}>
+      <Card title={he.mySpot.rules} level={3}>
         {spot.rules.length === 0 ? (
           <p className="text-[15px] text-muted-foreground">{he.mySpot.noRules}</p>
         ) : (
@@ -334,15 +335,6 @@ function SpotSection({
           </ul>
         </details>
       )}
-    </section>
-  );
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-card border-ink bg-surface px-4 py-3.5 shadow-hard-md" aria-label={title}>
-      <h3 className="text-[17px] font-bold">{title}</h3>
-      {children}
     </section>
   );
 }

@@ -9,7 +9,17 @@
 
 import type { Schemas } from "@/lib/api/client";
 import { type Limits, windowMinutes } from "@/lib/limits";
-import { addDays, addMinutes, floorSlot, formatTime, localDate, toDate, zonedParts, type LocalDate } from "@/lib/time";
+import {
+  addDays,
+  addMinutes,
+  floorSlot,
+  formatTime,
+  localDate,
+  minutesUntil,
+  toDate,
+  zonedParts,
+  type LocalDate,
+} from "@/lib/time";
 import { he } from "@/strings/he";
 
 type Status = Schemas["BookingStatus"];
@@ -67,6 +77,37 @@ export function placeOf(spot: { floor?: string | null; entrance?: string | null 
   if (spot.floor) parts.push(he.place.floor(spot.floor));
   if (spot.entrance) parts.push(he.place.entrance(spot.entrance));
   return parts.join(", ");
+}
+
+export type ActiveView = {
+  number: string;
+  /** "קומה -1, כניסה B", or an empty string. */
+  place: string;
+  /** "HH:MM", when the booking ends. */
+  until: string;
+  /** The booking's time is up and the spot isn't free yet. */
+  overstay: boolean;
+  /** Whole minutes left; 0 once it's overstay. */
+  left: number;
+  /** "עוד שעה", or "הזמן נגמר". */
+  leftLabel: string;
+};
+
+/** What home's running-booking card shows, whatever the theme draws (CR-34). */
+export function activeView(
+  booking: { number: string; end: string; status: Status; floor?: string | null; entrance?: string | null },
+  now: Date,
+): ActiveView {
+  const overstay = booking.status === "overstay" || toDate(booking.end) <= now;
+  const left = overstay ? 0 : minutesUntil(booking.end, now);
+  return {
+    number: booking.number,
+    place: placeOf(booking),
+    until: formatTime(booking.end),
+    overstay,
+    left,
+    leftLabel: overstay ? he.home.overstay : he.time.left(left),
+  };
 }
 
 /** "היום", "מחר", "אתמול" or "יום ה׳, 10.12". */

@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  activeView,
   contactLinks,
   currentBooking,
   dayLabel,
@@ -72,6 +73,31 @@ describe("labels", () => {
     expect(placeOf({ floor: "-1", entrance: "B" })).toBe("קומה -1, כניסה B");
     expect(placeOf({ floor: null, entrance: "צפונית" })).toBe("כניסה צפונית");
     expect(placeOf({})).toBe("");
+  });
+});
+
+// CR-34: the one place that says what the running booking's card shows.
+describe("activeView", () => {
+  const running = { number: "12", floor: "-1", entrance: null, end: "2026-12-10T07:30:00Z", status: "active" as const };
+
+  it("counts the time left, and says where and until when", () => {
+    expect(activeView(running, now)).toEqual({
+      number: "12",
+      place: "קומה -1",
+      until: "09:30",
+      overstay: false,
+      left: 90,
+      leftLabel: "עוד שעה ו-30 דק׳",
+    });
+  });
+
+  it("is overstay once the end has passed, even before the server says so", () => {
+    const view = activeView({ ...running, end: "2026-12-10T06:00:00Z" }, now);
+    expect(view).toMatchObject({ overstay: true, left: 0, leftLabel: "הזמן נגמר" });
+  });
+
+  it("is overstay when the server says so", () => {
+    expect(activeView({ ...running, status: "overstay" }, now)).toMatchObject({ overstay: true, left: 0 });
   });
 });
 

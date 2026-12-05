@@ -13,6 +13,7 @@ import { BellRingIcon, ExternalLinkIcon, SendIcon } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useCurrentMe } from "@/components/app-shell";
+import { Card } from "@/components/card";
 import { ChipRadioGroup } from "@/components/choice-chip";
 import { DeleteAccount } from "@/components/delete-account";
 import { LogoutEverywhere } from "@/components/logout-everywhere";
@@ -89,7 +90,7 @@ export default function SettingsPage() {
     <>
       <h1 className="text-[24px] leading-tight font-bold">{he.settings.title}</h1>
 
-      <Card title={he.settings.channels}>
+      <Card title={he.settings.channels} level={2}>
         <p className="text-[14px] text-muted-foreground">{he.settings.channelsHelp}</p>
         <PushSection settings={settings} onChange={set} busy={busy} setBusy={setBusy} />
         <hr className="border-t-2 border-dashed border-ink/30" />
@@ -117,7 +118,7 @@ export default function SettingsPage() {
         </Button>
       </Card>
 
-      <Card title={he.settings.optional}>
+      <Card title={he.settings.optional} level={2}>
         {ownsSpot && (
           <>
             <SwitchRow
@@ -146,7 +147,7 @@ export default function SettingsPage() {
       </Card>
 
       {ownsSpot && (
-        <Card title={he.settings.requests}>
+        <Card title={he.settings.requests} level={2}>
           <SwitchRow
             label={he.settings.requestsOn}
             help={he.settings.requestsOnHelp}
@@ -175,12 +176,12 @@ export default function SettingsPage() {
         </Card>
       )}
 
-      <Card title={he.settings.theme.title}>
+      <Card title={he.settings.theme.title} level={2}>
         <p className="text-[14px] text-muted-foreground">{he.settings.theme.help}</p>
         <ThemePicker />
       </Card>
 
-      <Card title={he.deleteAccount.title}>
+      <Card title={he.deleteAccount.title} level={2}>
         <LogoutEverywhere />
         <DeleteAccount />
       </Card>
@@ -402,15 +403,6 @@ function TelegramSection({ settings, onChange, reload, busy, setBusy }: SectionP
     <section className="flex flex-col gap-2" aria-label={he.settings.telegram.title}>
       <h3 className="text-[16px] font-bold">{he.settings.telegram.title}</h3>
       {body}
-    </section>
-  );
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-card border-ink bg-surface px-4 py-3.5 shadow-hard-md" aria-label={title}>
-      <h2 className="text-[17px] font-bold">{title}</h2>
-      {children}
     </section>
   );
 }

@@ -29,10 +29,9 @@ import { toast } from "@/components/ui/toast";
 import { VacateButton } from "@/components/vacate-button";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
-import { currentBooking, nowWindow, placeOf } from "@/lib/bookings";
+import { activeView, currentBooking, nowWindow, placeOf, type ActiveView } from "@/lib/bookings";
 import { type Limits, limitsOf } from "@/lib/limits";
 import { useOnline } from "@/lib/online";
-import { formatTime, minutesUntil } from "@/lib/time";
 import { HOME_REFRESH_MS, useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { useTheme } from "@/lib/use-theme";
@@ -75,6 +74,7 @@ export default function HomePage() {
 
   if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
   const active = state.status === "ready" ? currentBooking(state.data.bookings, now) : null;
+  const card = active && { booking: active, view: activeView(active, now), onVacated: reload };
 
   return (
     <>
@@ -83,15 +83,15 @@ export default function HomePage() {
       {state.status === "loading" ? (
         <Skeleton className="h-44" />
       ) : (
-        active &&
+        card &&
         (ticket ? (
-          <TicketActiveCard booking={active} now={now} onVacated={reload} />
+          <TicketActiveCard {...card} />
         ) : seventies ? (
-          <SeventiesActiveCard booking={active} now={now} onVacated={reload} />
+          <SeventiesActiveCard {...card} />
         ) : meter ? (
-          <MeterActiveCard booking={active} now={now} onVacated={reload} />
+          <MeterActiveCard {...card} />
         ) : (
-          <ActiveCard booking={active} now={now} onVacated={reload} />
+          <ActiveCard {...card} />
         ))
       )}
 
@@ -146,29 +146,33 @@ export default function HomePage() {
 const gridButton =
   "relative h-[84px] flex-col gap-2 rounded-button px-2 text-[15px] whitespace-normal shadow-hard-lg ticket:font-bold seventies:h-[82px] seventies:gap-1.5 seventies:rounded-[26px] seventies:font-extrabold meter:h-[86px] meter:gap-1.5 meter:overflow-hidden meter:pb-3 meter:font-bold";
 
-function ActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; onVacated: () => void }) {
-  const place = placeOf(booking);
-  const overstay = booking.status === "overstay" || new Date(booking.end) <= now;
+/**
+ * The running booking's card. activeView says what it shows; each theme draws it
+ * its own way, with the same VacateButton (CR-34).
+ */
+type ActiveCardProps = { booking: Booking; view: ActiveView; onVacated: () => void };
+
+function ActiveCard({ booking, view, onVacated }: ActiveCardProps) {
   return (
     <section
       aria-label={he.home.activeLabel}
       className="flex flex-col gap-2.5 rounded-card border-ink bg-surface px-4 py-3.5 shadow-hard-lg"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[28px] leading-[1.1] font-bold">{he.spot(booking.number)}</span>
+        <span className="text-[28px] leading-[1.1] font-bold">{he.spot(view.number)}</span>
         <span
           className={
-            overstay
+            view.overstay
               ? "inline-flex h-[30px] items-center gap-1.5 rounded-full border-2 border-ink bg-urgent px-3 text-[14px] font-semibold text-urgent-foreground"
               : "inline-flex h-[30px] items-center gap-1.5 rounded-full border-2 border-ink bg-free px-3 text-[14px] font-semibold"
           }
         >
           <ClockIcon className="size-3.5" strokeWidth={2.6} aria-hidden />
-          {overstay ? he.home.overstay : he.time.left(minutesUntil(booking.end, now))}
+          {view.leftLabel}
         </span>
       </div>
       <span className="text-[14px] text-muted-foreground">
-        {[he.home.yoursUntil(formatTime(booking.end)), place].filter(Boolean).join(", ")}
+        {[he.home.yoursUntil(view.until), view.place].filter(Boolean).join(", ")}
       </span>
       <Road>
         <ToyCar />
@@ -182,15 +186,13 @@ function ActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; 
  * The "כרטיס חניון" active card (docs/mockups/home-ticket.html): a yellow ticket
  * with the spot on the right, a tear line, and a stub with the time and "פיניתי".
  */
-function TicketActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; onVacated: () => void }) {
-  const place = placeOf(booking);
-  const overstay = booking.status === "overstay" || new Date(booking.end) <= now;
+function TicketActiveCard({ booking, view, onVacated }: ActiveCardProps) {
   return (
     <section aria-label={he.home.activeLabel} className="relative flex min-h-[136px] items-stretch rounded-card bg-primary">
       <div className="flex flex-1 flex-col items-start justify-center gap-[5px] px-[18px] py-3.5">
-        <span className="font-heading text-[46px] leading-none">{he.spot(booking.number)}</span>
-        <span className="text-[15px] font-semibold">{he.home.yoursUntil(formatTime(booking.end))}</span>
-        {place && <span className="text-[13px] text-muted-foreground">{place}</span>}
+        <span className="font-heading text-[46px] leading-none">{he.spot(view.number)}</span>
+        <span className="text-[15px] font-semibold">{he.home.yoursUntil(view.until)}</span>
+        {view.place && <span className="text-[13px] text-muted-foreground">{view.place}</span>}
       </div>
       {/* The tear line, with a cut at each end of it (the card's padding is 14px). */}
       <div aria-hidden className="relative my-3.5 w-0 border-s-[3px] border-dotted border-ink">
@@ -202,11 +204,11 @@ function TicketActiveCard({ booking, now, onVacated }: { booking: Booking; now: 
         <span
           className={cn(
             "inline-flex min-h-[30px] items-center gap-1 rounded-[15px] border-2 border-ink px-2 py-0.5 text-center text-[13px] leading-tight font-bold",
-            overstay ? "bg-urgent" : "bg-free",
+            view.overstay ? "bg-urgent" : "bg-free",
           )}
         >
           <ClockIcon className="size-[13px] shrink-0" strokeWidth={2.6} aria-hidden />
-          {overstay ? he.home.overstay : he.time.left(minutesUntil(booking.end, now))}
+          {view.leftLabel}
         </span>
         <VacateButton
           booking={booking}
@@ -222,27 +224,25 @@ function TicketActiveCard({ booking, now, onVacated }: { booking: Booking; now: 
  * The "שנות ה-70" active card (docs/mockups/home-70s.html): cream paper with the
  * spot and the time on top, and "שלך עד" with "פיניתי" below.
  */
-function SeventiesActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; onVacated: () => void }) {
-  const place = placeOf(booking);
-  const overstay = booking.status === "overstay" || new Date(booking.end) <= now;
+function SeventiesActiveCard({ booking, view, onVacated }: ActiveCardProps) {
   return (
     <section aria-label={he.home.activeLabel} className="flex flex-col gap-2 rounded-card bg-surface px-4 py-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="shrink-0 text-[30px] leading-[1.1] font-black tracking-[-0.5px]">{he.spot(booking.number)}</span>
+        <span className="shrink-0 text-[30px] leading-[1.1] font-black tracking-[-0.5px]">{he.spot(view.number)}</span>
         <span
           className={cn(
             "inline-flex min-h-7 items-center gap-1.5 rounded-[14px] px-3 py-0.5 text-center text-[13px] leading-tight font-bold",
-            overstay ? "bg-urgent" : "bg-free",
+            view.overstay ? "bg-urgent" : "bg-free",
           )}
         >
           <ClockIcon className="size-3.5 shrink-0" strokeWidth={2.6} aria-hidden />
-          {overstay ? he.home.overstay : he.time.left(minutesUntil(booking.end, now))}
+          {view.leftLabel}
         </span>
       </div>
       <div className="flex items-center justify-between gap-2.5">
         <div className="flex flex-col gap-0.5">
-          <span className="text-[15px] font-bold">{he.home.yoursUntil(formatTime(booking.end))}</span>
-          {place && <span className="text-[13px] text-muted-foreground">{place}</span>}
+          <span className="text-[15px] font-bold">{he.home.yoursUntil(view.until)}</span>
+          {view.place && <span className="text-[13px] text-muted-foreground">{view.place}</span>}
         </div>
         <VacateButton
           booking={booking}
@@ -258,20 +258,17 @@ function SeventiesActiveCard({ booking, now, onVacated }: { booking: Booking; no
  * The "מדחן" active card (docs/mockups/home-meter.html): a parking-sign blue card
  * with the spot, "שלך עד" and "פיניתי", and the meter's dial with the time left.
  */
-function MeterActiveCard({ booking, now, onVacated }: { booking: Booking; now: Date; onVacated: () => void }) {
-  const place = placeOf(booking);
-  const overstay = booking.status === "overstay" || new Date(booking.end) <= now;
-  const left = overstay ? 0 : minutesUntil(booking.end, now);
+function MeterActiveCard({ booking, view, onVacated }: ActiveCardProps) {
   return (
     <section
       aria-label={he.home.activeLabel}
       className="flex items-center justify-between gap-3 rounded-[28px] bg-secondary py-3.5 ps-[18px] pe-3.5 shadow-[0_6px_0_var(--secondary-edge)]"
     >
       <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <span className="condensed text-[38px] leading-none font-extrabold">{he.spot(booking.number)}</span>
-        <span className="text-[15px] font-semibold">{he.home.yoursUntil(formatTime(booking.end))}</span>
-        {place && <span className="text-[13px] text-sign-muted">{place}</span>}
-        {overstay && (
+        <span className="condensed text-[38px] leading-none font-extrabold">{he.spot(view.number)}</span>
+        <span className="text-[15px] font-semibold">{he.home.yoursUntil(view.until)}</span>
+        {view.place && <span className="text-[13px] text-sign-muted">{view.place}</span>}
+        {view.overstay && (
           <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full bg-urgent px-3 text-[13px] font-bold">
             <ClockIcon className="size-3.5 shrink-0" strokeWidth={2.6} aria-hidden />
             {he.home.overstay}
@@ -283,7 +280,7 @@ function MeterActiveCard({ booking, now, onVacated }: { booking: Booking; now: D
           className="mt-1.5 rounded-full text-[16px] meter:border-0 font-extrabold text-secondary"
         />
       </div>
-      <MeterDial minutes={left} label={overstay ? he.home.overstay : he.time.left(left)} />
+      <MeterDial minutes={view.left} label={view.leftLabel} />
     </section>
   );
 }

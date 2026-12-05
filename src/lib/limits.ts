@@ -19,10 +19,6 @@ export const DEFAULT_LIMITS: Limits = {
 };
 
 /**
- * The booking limits of the person's active building (web CR-2). The defaults when there
- * is none, or when the API is older than the field.
- */
-/**
  * A default period of `minutes`, cut to the building's longest booking, in whole
  * 10-minute slots: a longer one makes search answer BOOKING_TOO_LONG (CR-2).
  */
@@ -35,6 +31,10 @@ export function quantityMax(cap: number, limits: Limits): number {
   return Math.max(1, Math.min(cap, limits.max_future_bookings));
 }
 
+/**
+ * The booking limits of the person's active building (web CR-2). The defaults when there
+ * is none, or when the API is older than the field.
+ */
 export function limitsOf(me: Schemas["MeOut"]): Limits {
   const active = me.memberships.find((m) => m.status === "active");
   return (active as Partial<Schemas["MembershipOut"]> | undefined)?.limits ?? DEFAULT_LIMITS;

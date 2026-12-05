@@ -8,7 +8,7 @@
 // Additional terms under Section 7(b): see the NOTICE file.
 
 import { timesLabel } from "@/lib/bookings";
-import { clipPeriod, dayBounds, type LocalDate } from "@/lib/time";
+import { clipPeriod, dayBounds, toDate, type LocalDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
@@ -107,8 +107,4 @@ export function HourScale({ className }: { className?: string }) {
       <span>24</span>
     </div>
   );
-}
-
-function toDate(value: string | Date): Date {
-  return value instanceof Date ? value : new Date(value);
 }
