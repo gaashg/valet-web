@@ -53,6 +53,8 @@ type PageState =
 // Design 7.10 item 6: other guests see a taken spot within 15 seconds, and at once
 // when they come back to the page.
 const POLL_MS = 15_000;
+// How long a card stays marked after its spot is tapped on the plan (CR-26).
+const PICK_MS = 4_000;
 
 function subscribeHash(listener: () => void) {
   window.addEventListener("hashchange", listener);
@@ -76,6 +78,15 @@ export function GuestPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [asking, setAsking] = useState<{ kind: "park" | "vacate"; spot: Spot } | null>(null);
   const [busy, setBusy] = useState(false);
+  // The card of the spot last tapped on the plan: a new object for each tap, so the
+  // mark's timer starts over.
+  const [picked, setPicked] = useState<{ bookingId: string } | null>(null);
+
+  useEffect(() => {
+    if (!picked) return;
+    const timer = setTimeout(() => setPicked(null), PICK_MS);
+    return () => clearTimeout(timer);
+  }, [picked]);
 
   const apply = useCallback((answer: ApiResult<View>, withPlans: boolean) => {
     if (answer.ok) {
@@ -194,13 +205,18 @@ export function GuestPage() {
       </h1>
 
       {plans.map((plan) => (
-        <PlanView key={plan.floor} plan={plan} spots={spots} />
+        <PlanView key={plan.floor} plan={plan} spots={spots} onPick={(bookingId) => setPicked({ bookingId })} />
       ))}
 
       <ul className="flex flex-col gap-3">
         {spots.map((spot) => (
           <li key={spot.booking_id}>
-            <SpotCard spot={spot} now={now} onAsk={(kind) => setAsking({ kind, spot })} />
+            <SpotCard
+              spot={spot}
+              now={now}
+              picked={picked?.bookingId === spot.booking_id}
+              onAsk={(kind) => setAsking({ kind, spot })}
+            />
           </li>
         ))}
       </ul>
@@ -295,14 +311,27 @@ function timeText(spot: Spot, now: Date): string {
   return toEnd > 0 ? `${period} · ${he.time.left(toEnd)}` : period;
 }
 
-function SpotCard({ spot, now, onAsk }: { spot: Spot; now: Date; onAsk: (kind: "park" | "vacate") => void }) {
+function SpotCard({
+  spot,
+  now,
+  picked,
+  onAsk,
+}: {
+  spot: Spot;
+  now: Date;
+  picked: boolean;
+  onAsk: (kind: "park" | "vacate") => void;
+}) {
   const taken = spot.state === "taken";
   return (
     <article
       id={`spot-${spot.booking_id}`}
       tabIndex={-1}
       className={cn(
-        "flex flex-col gap-3 rounded-card border-ink p-4 shadow-hard-md outline-none focus-visible:ring-4 focus-visible:ring-ring",
+        "flex flex-col gap-3 rounded-card border-ink p-4 shadow-hard-md",
+        // A tap on the plan moves the focus here, but a phone shows no focus ring
+        // after a tap: the mark shows which card it was (CR-26).
+        picked && "outline-4 outline-offset-2 outline-ring",
         taken ? "bg-surface/60" : spot.state === "mine" ? "bg-free" : "bg-surface",
       )}
     >
@@ -342,12 +371,13 @@ function SpotCard({ spot, now, onAsk }: { spot: Spot; now: Date; onAsk: (kind: "
 }
 
 /** The floor plan: this link's spots stand out; other spots are outlines only (design 7.10 item 4). */
-function PlanView({ plan, spots }: { plan: Plan; spots: Spot[] }) {
+function PlanView({ plan, spots, onPick }: { plan: Plan; spots: Spot[]; onPick: (bookingId: string) => void }) {
   const byBooking = new Map(spots.map((s) => [s.booking_id, s]));
   const label = plan.floor ? he.guests.planOf(he.place.floor(plan.floor)) : he.guests.plan;
   const ratio = plan.width / plan.height;
 
   function focusCard(bookingId: string) {
+    onPick(bookingId);
     const card = document.getElementById(`spot-${bookingId}`);
     card?.scrollIntoView({ behavior: "smooth", block: "center" });
     card?.focus({ preventScroll: true });

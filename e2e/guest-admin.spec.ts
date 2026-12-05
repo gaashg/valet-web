@@ -57,6 +57,61 @@ test("a broken guest link says it is no longer valid", async ({ page, seed }) =>
   await expectAccessible(page);
 });
 
+// CR-26: a phone shows no focus ring after a tap, so the card tapped on the plan is marked.
+test.describe("the guest page's plan", () => {
+  // WebKit can't route a page's requests while a service worker is running.
+  test.use({ serviceWorkers: "block", hasTouch: true });
+
+  test("tapping a spot on the plan marks its card", async ({ page, seed }) => {
+    void seed;
+    const spot = (bookingId: string, number: string) => ({
+      booking_id: bookingId,
+      number,
+      floor: "-1",
+      entrance: null,
+      start: new Date().toISOString(),
+      end: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+      state: "free",
+      claimed_at: null,
+      can_vacate: false,
+    });
+    const square = (x: number) => [[x, 0.2], [x + 0.2, 0.2], [x + 0.2, 0.6], [x, 0.6]];
+    const image = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#ddd"/></svg>')}`;
+    const view = {
+      released: false,
+      building: "בניין הבדיקות",
+      booker: "דנה",
+      instructions: "",
+      address: "",
+      spots: [spot("b-1", "3"), spot("b-2", "4")],
+      plans: [
+        {
+          floor: "-1",
+          width: 400,
+          height: 200,
+          image_url: image,
+          spots: [
+            { polygon: square(0.1), booking_id: "b-1", number: "3" },
+            { polygon: square(0.6), booking_id: "b-2", number: "4" },
+          ],
+        },
+      ],
+    };
+    await page.route("**/api/pass/view", (route) => route.fulfill({ json: view }));
+    await page.goto(`/g#${"a".repeat(22)}`);
+
+    const card = page.locator("#spot-b-2");
+    await expect(card).toBeVisible();
+    const outline = () => card.evaluate((element) => getComputedStyle(element).outlineStyle);
+    expect(await outline()).toBe("none");
+    // The plan's number button; the card's own buttons say what they do.
+    await page.getByRole("button", { name: new RegExp(`^${he.guests.spotLine("4", "", "")} ·`) }).tap();
+    await expect.poll(outline).toBe("solid");
+    await expect(card).toBeFocused();
+    await expect.poll(outline, { timeout: 8_000 }).toBe("none");
+  });
+});
+
 test("the admin logs in with the second step and approves a pending resident", async ({ page, seed }) => {
   await open(page, "/login");
   await page.getByLabel(he.fields.email).fill(seed.people.avi);
