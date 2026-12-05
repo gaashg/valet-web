@@ -111,7 +111,10 @@ src/
     use-link.ts         useLink(parse): what a link's query asks (a notification's button),
                         a new object per link, then dropped from the address (CR-19).
                         Never read window.location during render
-    use-now.ts          useNow(): the time, refreshed every 30 seconds
+    use-now.ts          useNow(): the time, refreshed every 30 seconds and on coming back.
+                        "Today" comes from it, never from when a form opened (CR-20)
+    period.ts           the period fields' value (day chip, date, times) and their
+                        defaults for search and the request form (CR-20)
     time.ts             times in Asia/Jerusalem through Intl: local date and time,
                         10-minute slots, day bounds, DST-safe conversions
     bookings.ts         booking phases, labels ("מחר, 19:00–23:00"), contact links

@@ -7,6 +7,9 @@
 //
 // Additional terms under Section 7(b): see the NOTICE file.
 
+import type { Page } from "@playwright/test";
+
+import { addDays, localDate, localPeriod } from "../src/lib/time";
 import { he } from "../src/strings/he";
 
 import { expect, expectAccessible, expectPhoneLayout, loginAs, test, tokenFor } from "./fixtures";
@@ -184,4 +187,41 @@ test("a notification's link works on the screen already open, and again", async 
     await sheet.getByRole("button", { name: he.common.cancel }).click();
     await expect(sheet).toHaveCount(0);
   }
+});
+
+// CR-20: a screen left open past midnight. The page's clock starts the night before
+// real time, so the session's token stays valid, and moves 20 minutes past midnight.
+test.describe("search left open past midnight", () => {
+  const today = localDate(new Date());
+  const night = localPeriod(addDays(today, -1), "23:50", "23:59").start;
+  /** The next search the screen sends for a period starting at `start`. */
+  const searchFrom = (page: Page, start: Date) =>
+    page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.pathname === "/api/search" && url.searchParams.get("start") === start.toISOString();
+    });
+
+  test.beforeEach(async ({ page, seed }) => {
+    await page.clock.install({ time: night });
+    await loginAs(page, seed, "dana", "/search");
+    await expect(page.getByLabel(he.search.from)).toHaveValue("23:50");
+    await expect(page.getByRole("button", { name: he.search.today })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("fields nobody changed move to the new day", async ({ page }) => {
+    const asked = searchFrom(page, localPeriod(today, "00:10", "03:10").start);
+    await page.clock.fastForward("20:00");
+    await expect(page.getByLabel(he.search.from)).toHaveValue("00:10");
+    await expect(page.getByRole("button", { name: he.search.today })).toHaveAttribute("aria-pressed", "true");
+    await asked;
+  });
+
+  test("changed fields stay, and 'today' is the new day", async ({ page }) => {
+    await page.getByLabel(he.search.to).fill("04:00");
+    const asked = searchFrom(page, localPeriod(today, "23:50", "04:00").start);
+    await page.clock.fastForward("20:00");
+    await expect(page.getByLabel(he.search.from)).toHaveValue("23:50");
+    await expect(page.getByLabel(he.search.to)).toHaveValue("04:00");
+    await asked;
+  });
 });

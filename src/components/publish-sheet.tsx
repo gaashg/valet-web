@@ -37,6 +37,7 @@ import {
   type LocalDate,
 } from "@/lib/time";
 import { useLoad } from "@/lib/use-load";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
@@ -110,14 +111,17 @@ function PublishForm({
 function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: string | null; onDone: (a: Availability) => void }) {
   const online = useOnline();
   const spots = data.availability.spots.filter((s) => s.is_active);
-  const [now] = useState(() => new Date());
+  // The clock moves while the sheet is open; a "now" window starts when it's sent (CR-20).
+  const now = useNow();
   const today = localDate(now);
   const [spotId, setSpotId] = useState(
     spots.find((s) => s.spot_id === initialSpotId)?.spot_id ?? spots[0]!.spot_id,
   );
   const [tab, setTab] = useState<Tab>("now");
   const quick = quickEnds(now);
-  const [quickId, setQuickId] = useState<string>(quick[0]!.id);
+  const [chosenQuick, setQuickId] = useState<string>(quick[0]!.id);
+  // A chip that has gone (the evening came) falls back to the first.
+  const quickId = shownQuick(quick, chosenQuick);
   const [customEnd, setCustomEnd] = useState("");
   const [date, setDate] = useState<LocalDate>(addDays(today, 1));
   const [from, setFrom] = useState("08:00");
@@ -128,19 +132,22 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
   const [error, setError] = useState<string | null>(null);
 
   const spot = spots.find((s) => s.spot_id === spotId)!;
-  const period = newPeriod();
+  const period = periodAt(now);
   const previewDate = period ? localDate(period.start) : tab === "date" ? date : today;
   const booked = data.bookings.filter((b) => b.spot_id === spotId && isOpen(b.status));
 
-  function newPeriod(): Period | null {
+  /** The period the fields stand for, if sent at `at`. */
+  function periodAt(at: Date): Period | null {
     if (tab === "now") {
-      if (quickId !== "custom") {
-        const end = quick.find((q) => q.id === quickId)?.end;
-        return end ? { start: now, end } : null;
+      if (chosenQuick !== "custom") {
+        const ends = quickEnds(at);
+        const end = ends.find((q) => q.id === shownQuick(ends, chosenQuick))?.end;
+        return end ? { start: at, end } : null;
       }
       if (!isLocalTime(customEnd)) return null;
-      const end = zonedInstant(today, customEnd);
-      return { start: now, end: end > now ? end : zonedInstant(addDays(today, 1), customEnd) };
+      const day = localDate(at);
+      const end = zonedInstant(day, customEnd);
+      return { start: at, end: end > at ? end : zonedInstant(addDays(day, 1), customEnd) };
     }
     if (tab === "date") {
       if (!date || !isLocalTime(from) || !isLocalTime(to)) return null;
@@ -173,6 +180,7 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
         }),
       );
     } else {
+      const period = periodAt(new Date());
       if (!period) return setError(he.common.required);
       if (minutesBetween(period.start, period.end) < MIN_WINDOW_MINUTES) return setError(he.errors.WINDOW_TOO_SHORT);
       setBusy(true);
@@ -344,6 +352,11 @@ function TimeRange({
       />
     </div>
   );
+}
+
+/** The chip shown as chosen: the person's, or the first if theirs has gone. */
+export function shownQuick(chips: { id: string }[], chosen: string): string {
+  return chosen === "custom" || chips.some((chip) => chip.id === chosen) ? chosen : (chips[0]?.id ?? chosen);
 }
 
 /**

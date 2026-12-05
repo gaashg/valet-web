@@ -10,26 +10,37 @@
 "use client";
 
 import { MinusIcon, PlusIcon } from "lucide-react";
+import { useCallback, useState } from "react";
 
 import { ChoiceChip } from "@/components/choice-chip";
 import { Field } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { addDays, isLocalTime, type LocalDate, type LocalTime } from "@/lib/time";
+import { type PeriodValue } from "@/lib/period";
+import { isLocalTime, localDate, type LocalDate } from "@/lib/time";
+import { useNow } from "@/lib/use-now";
 import { he } from "@/strings/he";
 
-export type Day = "today" | "tomorrow" | "date";
-
-export type PeriodValue = { day: Day; date: LocalDate; from: LocalTime; to: LocalTime };
-
-/** Which chip a local date falls on. */
-export function dayOf(date: LocalDate, today: LocalDate): Day {
-  return date === today ? "today" : date === addDays(today, 1) ? "tomorrow" : "date";
-}
-
-/** The date the fields stand for. */
-export function chosenDate(value: PeriodValue, today: LocalDate): LocalDate {
-  return value.day === "today" ? today : value.day === "tomorrow" ? addDays(today, 1) : value.date;
+/**
+ * The fields' value, with "today" from the clock (CR-20): a screen left open past
+ * midnight means the new day by "היום", and its date field no longer allows
+ * yesterday. Until the person changes the fields, a new day brings new defaults.
+ */
+export function usePeriod(initial: (now: Date) => PeriodValue) {
+  const now = useNow();
+  const today = localDate(now);
+  const [value, setValue] = useState(() => initial(now));
+  const [touched, setTouched] = useState(false);
+  const [shownOn, setShownOn] = useState(today);
+  if (today !== shownOn) {
+    setShownOn(today);
+    if (!touched) setValue(initial(now));
+  }
+  const change = useCallback((next: PeriodValue) => {
+    setTouched(true);
+    setValue(next);
+  }, []);
+  return { now, today, value, change };
 }
 
 /**

@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useCurrentMe } from "@/components/app-shell";
 import { ChoiceChip } from "@/components/choice-chip";
 import { Notice } from "@/components/notice";
-import { chosenDate, dayOf, PeriodFields, QuantityPicker, type PeriodValue } from "@/components/period-fields";
+import { PeriodFields, QuantityPicker, usePeriod } from "@/components/period-fields";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,23 +25,16 @@ import { toast } from "@/components/ui/toast";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { periodLabel, SEARCH_WINDOW_MINUTES } from "@/lib/bookings";
-import { type Limits, limitsOf, quantityMax, windowMinutes } from "@/lib/limits";
+import { limitsOf, quantityMax, windowMinutes } from "@/lib/limits";
 import { useOnline } from "@/lib/online";
 import { draftFromSearch, MAX_QUANTITY, NOTE_LENGTH } from "@/lib/requests";
-import { addDays, addMinutes, floorSlot, formatTime, isLocalTime, localDate, localPeriod } from "@/lib/time";
+import { chosenDate, requestPeriod } from "@/lib/period";
+import { isLocalTime, localPeriod } from "@/lib/time";
 import { he } from "@/strings/he";
 
 type Hit = Schemas["SearchSpotOut"];
 /** Spots free for the whole time, found when the form was sent: book these first. */
 type FreeFirst = { start: string; end: string; spots: Hit[] };
-
-function initialPeriod(opened: Date, draft: { start?: Date; end?: Date }, limits: Limits): PeriodValue {
-  const today = localDate(opened);
-  const start = draft.start ?? addMinutes(floorSlot(opened), 60);
-  const end = draft.end ?? addMinutes(start, windowMinutes(SEARCH_WINDOW_MINUTES, limits));
-  const date = localDate(start);
-  return { day: dayOf(date, today), date: date < today ? addDays(today, 2) : date, from: formatTime(start), to: formatTime(end) };
-}
 
 // A request to the building (design 7.9, screen 12). Search runs first: whatever is
 // free is booked now, and only the rest goes out as a request.
@@ -50,12 +43,11 @@ export default function NewRequestPage() {
   const online = useOnline();
   const limits = limitsOf(useCurrentMe());
   const maxQuantity = quantityMax(MAX_QUANTITY, limits);
-  const [opened] = useState(() => new Date());
   // Search's link fills the form when it opens. No link leads here from this form.
   const params = useSearchParams();
   const [draft] = useState(() => draftFromSearch(`?${params}`));
-  const today = localDate(opened);
-  const [when, setWhen] = useState<PeriodValue>(() => initialPeriod(opened, draft, limits));
+  const minutes = windowMinutes(SEARCH_WINDOW_MINUTES, limits);
+  const { now, today, value: when, change: setWhen } = usePeriod((at) => requestPeriod(at, draft, minutes));
   const [quantity, setQuantity] = useState(() => Math.min(draft.quantity ?? 1, maxQuantity));
   const [note, setNote] = useState("");
   const [forGuests, setForGuests] = useState(false);
@@ -208,7 +200,7 @@ export default function NewRequestPage() {
           <p className="text-[15px]">
             {freeFirst.spots.length >= quantity ? he.requests.bookInstead : he.requests.bookAndAsk}
           </p>
-          <p className="text-[14px] text-muted-foreground">{periodLabel(freeFirst.start, freeFirst.end, opened)}</p>
+          <p className="text-[14px] text-muted-foreground">{periodLabel(freeFirst.start, freeFirst.end, now)}</p>
           <Button variant="free" size="lg" disabled={busy || !online} onClick={() => bookFirst(freeFirst)}>
             {freeFirst.spots.length >= quantity
               ? he.requests.bookOnly(quantity)

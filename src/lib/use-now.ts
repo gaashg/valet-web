@@ -11,12 +11,23 @@
 
 import { useEffect, useState } from "react";
 
-/** The current time, updated every `everyMs`, for countdowns and "now" chips. */
+/**
+ * The current time, updated every `everyMs` and when the app comes back to the
+ * screen, for countdowns, "now" chips and what "today" is (CR-20).
+ */
 export function useNow(everyMs = 30_000): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), everyMs);
-    return () => clearInterval(timer);
+    const tick = () => setNow(new Date());
+    const timer = setInterval(tick, everyMs);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [everyMs]);
   return now;
 }

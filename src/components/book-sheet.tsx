@@ -22,6 +22,7 @@ import { messageFor } from "@/lib/api/messages";
 import { periodLabel, placeOf } from "@/lib/bookings";
 import { useOnline } from "@/lib/online";
 import { formatTime, localDate } from "@/lib/time";
+import { useNow } from "@/lib/use-now";
 import { he } from "@/strings/he";
 
 type Booked = Schemas["BookOut"];
@@ -60,7 +61,7 @@ function BookFlow({ plan, onClose, onBooked }: { plan: BookPlan; onClose: () => 
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Booked | null>(null);
   const [sharing, setSharing] = useState(false);
-  const [now] = useState(() => new Date());
+  const now = useNow();
   const numbers = plan.spots.map((s) => s.number);
 
   async function book() {

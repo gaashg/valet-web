@@ -28,6 +28,7 @@ import { messageFor } from "@/lib/api/messages";
 import { periodLabel, placeOf } from "@/lib/bookings";
 import { useOnline } from "@/lib/online";
 import type { ParkingRequest } from "@/lib/requests";
+import { useNow } from "@/lib/use-now";
 import { he } from "@/strings/he";
 
 // Codes that mean "your spot can't take it any more", shown as one plain line.
@@ -69,7 +70,7 @@ function OfferFlow({
   onDone: (request: ParkingRequest | null) => void;
 }) {
   const online = useOnline();
-  const [now] = useState(() => new Date());
+  const now = useNow();
   const [spotId, setSpotId] = useState<string | null>(request.my_spots[0]?.spot_id ?? null);
   const [busy, setBusy] = useState(false);
   const when = periodLabel(request.start, request.end, now);
