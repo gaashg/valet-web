@@ -298,7 +298,7 @@ function SpotSection({
 
       {past.length > 0 && (
         <details className="rounded-card border-ink bg-chip px-4 py-3 shadow-hard-md">
-          <summary className="min-h-8 cursor-pointer text-[17px] font-bold">{he.mySpot.history}</summary>
+          <summary className="flex min-h-12 cursor-pointer items-center text-[17px] font-bold">{he.mySpot.history}</summary>
           <ul className="mt-2 flex flex-col gap-2">
             {past.map((booking) => (
               <li key={booking.id} className="flex flex-col text-[14px]">

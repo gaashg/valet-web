@@ -1,13 +1,19 @@
 # End-to-end tests
 
-Playwright drives this app's **production build** on two phones, against the **real API**
+Playwright drives this app's **production build** on two phones (and a third in another
+time zone), against the **real API**
 with a throwaway database. They check the main flows, the error and empty screens, the
-phone layout (right to left, no sideways scrolling) and accessibility (axe, WCAG 2.1 AA).
+phone layout (right to left, no sideways scrolling) and accessibility (axe, WCAG 2.2 AA).
 
 | Project | Browser | Device |
 | --- | --- | --- |
 | `android` | Chromium (`channel: "chromium"`, the full browser headless) | Pixel 7 |
 | `iphone` | WebKit | iPhone 15 |
+| `abroad` | Chromium | Pixel 7 in `America/New_York`, only `booking`, `owner` and `guest-admin` (CR-31) |
+
+`abroad` expects the same texts: the app shows Israel's times wherever the phone is, so a
+time read from the phone's own zone fails there. A second phone in a test (`browser.newContext`)
+takes the project's `timezoneId` fixture.
 
 ## How it runs
 
@@ -29,7 +35,7 @@ phone layout (right to left, no sideways scrolling) and accessibility (axe, WCAG
 ## Commands
 
 ```sh
-npm run e2e                                       # everything, both phones
+npm run e2e                                       # everything, all three projects
 npx playwright test e2e/booking.spec.ts           # one file
 npx playwright test --project=android             # one phone
 npx playwright test --ui                          # step through, with the browser

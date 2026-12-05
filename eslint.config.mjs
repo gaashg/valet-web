@@ -23,7 +23,16 @@ const SIDE_MESSAGE = "Use a logical side (ps-, pe-, ms-, me-, start-, end-, text
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "src/lib/api/schema.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "src/lib/api/schema.d.ts",
+    // Playwright's output: traces of a failed run hold minified browser code.
+    "test-results/**",
+    "playwright-report/**",
+  ]),
   {
     // The app's own conventions (CLAUDE.md), so they don't come back (CR-36).
     files: ["src/**/*.{ts,tsx}"],

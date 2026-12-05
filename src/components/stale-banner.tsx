@@ -31,7 +31,7 @@ export function StaleBanner() {
       <button
         type="button"
         onClick={retryStale}
-        className="inline-flex min-h-11 items-center gap-1.5 underline underline-offset-4"
+        className="inline-flex min-h-12 items-center gap-1.5 underline underline-offset-4"
       >
         <RefreshCwIcon className="size-4" strokeWidth={2.6} aria-hidden />
         {he.common.retry}

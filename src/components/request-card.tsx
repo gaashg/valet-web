@@ -59,7 +59,7 @@ export function RequestCard() {
             <Link
               href="/requests"
               // The 70s link is its deep rust, as in the mockup: brown would read as plain text.
-              className="inline-flex min-h-8 items-center gap-0.5 font-semibold text-secondary no-underline seventies:font-extrabold seventies:text-danger meter:font-bold meter:text-secondary-foreground"
+              className="inline-flex min-h-12 items-center gap-0.5 font-semibold text-secondary no-underline seventies:font-extrabold seventies:text-danger meter:font-bold meter:text-secondary-foreground"
             >
               {he.requests.more(total - 1)}
               <ChevronLeftIcon className="size-3.5" strokeWidth={2.8} aria-hidden />

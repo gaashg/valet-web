@@ -139,7 +139,8 @@ src/
   proxy.ts              a fresh CSP nonce on every page (Next.js puts it on its scripts)
 e2e/                    Playwright: fixtures.ts (seed, open, loginAs, axe, phone layout),
                         env.ts, one spec per area, README.md
-playwright.config.ts    two phones: Pixel 7 (Chromium) and iPhone 15 (WebKit)
+playwright.config.ts    two phones: Pixel 7 (Chromium) and iPhone 15 (WebKit); "abroad",
+                        a Pixel 7 in New York, for the time-sensitive specs (CR-31)
 public/
   sw.js                 the service worker (hand-written): offline shell, push, notification
                         tap and action buttons (same-origin paths only)
@@ -164,8 +165,8 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
   - Small differences go in classes with the theme's variant (`toy:`, `ticket:`, `seventies:`, `meter:`). Tailwind emits custom variants in the order `globals.css` registers them, so `flat:` comes first and a theme's own variant beats it. A fill set through a variant (`meter:bg-secondary`, `has-checked:bg-free`) doesn't switch the text colour: add its `text-*-foreground` too. A theme's extra variables (such as the 70s stripe colours) go in a separate `:where([data-theme=...])` block, not in the main one. A different structure (home's active card, the tab bar) checks `useTheme()`. A preview of another theme is a box with its own `data-theme`.
   - Each theme's fonts come from `next/font/google` in `src/app/layout.tsx`: they are downloaded at build time and served from this app (no request to Google from the phone). Only toy's font is preloaded; the others load when a page uses them. A new font needs the user's OK first (it's a download).
 - **RTL.** Use logical properties (`ps-`, `pe-`, `start-`, `end-`, `ms-`, `me-`). ESLint fails on `left-`, `right-`, `ml-`, `mr-`, `pl-`, `pr-`, `text-left` and `text-right` in class strings; `left-1/2` (centring) is allowed. Wrap emails, phones and codes in `<bdi>` or `dir="ltr"`.
-- **Touch targets.** At least 48px (`min-h-12`, `size-12`).
-- **Accessibility (WCAG 2.1 AA, checked by axe in `e2e/`).**
+- **Touch targets.** At least 48px (`min-h-12`, `size-12`). A badge drawn smaller (a spot on the plan) gets a larger hit area: `relative before:absolute before:-inset-2 before:content-['']` (CR-23). Axe's `target-size` checks only WCAG's 24px, so 48px is checked by eye.
+- **Accessibility (WCAG 2.2 AA, checked by axe in `e2e/`).**
   - Never put `outline-none` on a control. The focus ring is the global `:focus-visible` rule in `globals.css`, and in Tailwind 4 `outline-none` also hides `focus-visible:outline-*`.
   - Sheets opened from state return the focus to the control that opened them (`SheetContent` does it). Keep that when adding a sheet.
   - Never put grey text (`text-muted-foreground`) on green (`bg-free`): it's below 4.5:1. Use the ink colour.

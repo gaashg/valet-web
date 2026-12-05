@@ -94,9 +94,9 @@ export async function lastEmail(page: Page, to: string): Promise<{ type: string;
   return response.json();
 }
 
-/** WCAG 2.1 AA, by axe. Fails with the list of problems. */
+/** WCAG 2.2 AA, by axe (2.2 adds target-size, CR-31). Fails with the list of problems. */
 export async function expectAccessible(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const problems = results.violations.flatMap((v) =>
     v.nodes.map((n) => {
       const why = (n.failureSummary ?? "").split("\n").slice(1).join(" ").trim();

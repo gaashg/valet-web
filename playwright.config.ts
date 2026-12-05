@@ -38,6 +38,13 @@ export default defineConfig({
     // "chromium" runs the full browser headless; the separate headless shell isn't installed.
     { name: "android", use: { ...devices["Pixel 7"], channel: "chromium" } },
     { name: "iphone", use: { ...devices["iPhone 15"] } },
+    // A phone in another zone (CR-31). Times are still shown in Israel's, so the
+    // expected texts are the same: a time read from the phone's own zone fails here.
+    {
+      name: "abroad",
+      use: { ...devices["Pixel 7"], channel: "chromium", timezoneId: "America/New_York" },
+      testMatch: /(booking|owner|guest-admin)\.spec\.ts$/,
+    },
   ],
   webServer: [
     {

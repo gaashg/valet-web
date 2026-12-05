@@ -223,7 +223,7 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
               setError(null);
             }}
             className={cn(
-              "min-h-11 rounded-full text-[15px] font-semibold",
+              "min-h-12 rounded-full text-[15px] font-semibold",
               tab === value && "border-2 border-ink bg-surface font-bold",
             )}
           >

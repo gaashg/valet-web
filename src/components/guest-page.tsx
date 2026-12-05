@@ -429,7 +429,8 @@ function PlanView({ plan, spots, onPick }: { plan: Plan; spots: Spot[]; onPick: 
               onClick={() => focusCard(spot.booking_id)}
               aria-label={he.guests.spotLine(spot.number, "", stateText(spot))}
               className={cn(
-                "absolute flex min-h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 rounded-full border-2 border-ink px-1.5 text-[17px] leading-5 font-bold",
+                // The badge is 32px, as drawn; its hit area reaches 48px (CR-23).
+                "absolute flex min-h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 rounded-full border-2 border-ink px-1.5 text-[17px] leading-5 font-bold before:absolute before:-inset-2 before:content-['']",
                 taken ? "bg-surface text-muted-foreground" : "bg-surface",
               )}
               style={{ left: `${x * 100}%`, top: `${y * 100}%` }}

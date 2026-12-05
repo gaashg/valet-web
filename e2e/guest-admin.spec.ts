@@ -12,7 +12,7 @@ import { he } from "../src/strings/he";
 import { E2E_WEB } from "./env";
 import { expect, expectAccessible, expectPhoneLayout, loginAs, open, test } from "./fixtures";
 
-test("a guest opens the link without an account, parks and vacates", async ({ browser, page, seed }) => {
+test("a guest opens the link without an account, parks and vacates", async ({ browser, page, seed, timezoneId }) => {
   await loginAs(page, seed, "dana", "/search");
   await page.getByRole("button", { name: new RegExp(he.spot("12")) }).click();
   await page.getByRole("button", { name: he.search.book(1) }).click();
@@ -31,8 +31,8 @@ test("a guest opens the link without an account, parks and vacates", async ({ br
   const link = /https?:\/\/\S+\/g#\S+/.exec(message)?.[0];
   expect(link, "a guest link in the message").toBeTruthy();
 
-  // The guest's phone: no session.
-  const context = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+  // The guest's phone: no session, in the same zone as this one (the abroad project, CR-31).
+  const context = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId });
   const guest = await context.newPage();
   await guest.goto(link!);
   await expect(guest.getByText(he.guests.titleOne)).toBeVisible();

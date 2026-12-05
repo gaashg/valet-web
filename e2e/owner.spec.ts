@@ -15,7 +15,7 @@ import { expect, expectAccessible, expectPhoneLayout, loginAs, test } from "./fi
 test.describe("an owner with nothing published", () => {
   test.use({ freeMinutes: 0 });
 
-  test("publishes two hours, and a neighbour sees the spot", async ({ browser, page, seed }) => {
+  test("publishes two hours, and a neighbour sees the spot", async ({ browser, page, seed, timezoneId }) => {
     await loginAs(page, seed, "noa", "/my-spot");
     await expect(page.getByText(he.mySpot.noWindows)).toBeVisible();
     await expectPhoneLayout(page);
@@ -30,8 +30,8 @@ test.describe("an owner with nothing published", () => {
     await expect(page.getByText(he.publish.published("12"))).toBeVisible();
     await expect(page.getByText(he.mySpot.noWindows)).toHaveCount(0);
 
-    // Dana, on her own phone.
-    const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+    // Dana, on her own phone, in the same zone as this one (the abroad project, CR-31).
+    const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId });
     const dana = await other.newPage();
     await loginAs(dana, seed, "dana", "/search");
     // Search opens on three hours (design 11.1.2), so two free hours are part of it.
