@@ -11,7 +11,17 @@
 import { he } from "../src/strings/he";
 
 import { E2E_WEB } from "./env";
-import { expect, expectAccessible, expectPhoneLayout, loginAs, open, type Seed, test, tokenFor } from "./fixtures";
+import {
+  expect,
+  expectAccessible,
+  expectHeadings,
+  expectPhoneLayout,
+  loginAs,
+  open,
+  type Seed,
+  test,
+  tokenFor,
+} from "./fixtures";
 import type { Page } from "@playwright/test";
 
 // The screens the flow specs don't reach: the admin's, a suspended resident's, a
@@ -26,6 +36,28 @@ async function loginAsAdmin(page: Page, seed: Seed): Promise<void> {
   await page.getByRole("button", { name: he.login.mfaSubmit }).click();
   await expect(page).toHaveURL(/\/$/);
 }
+
+// CR-24: the greeting isn't a heading; each screen has one h1 and its own tab title.
+test("every resident screen has one h1 and its own title", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana", "/");
+  const screens = [
+    ["/", he.nav.home, null],
+    ["/search", he.search.title, he.search.title],
+    ["/my-spot", he.nav.mySpot, he.nav.mySpot],
+    ["/history", he.history.title, he.history.title],
+    ["/notifications", he.notifications.title, he.notifications.title],
+    ["/settings", he.settings.title, he.settings.title],
+    ["/requests", he.requests.title, he.requests.title],
+    ["/requests/new", he.requests.newTitle, he.requests.newTitle],
+  ] as const;
+  for (const [path, heading, title] of screens) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await page.waitForLoadState("networkidle");
+    await expectHeadings(page);
+    await expect(page).toHaveTitle(title ? `${title} · ${he.appName}` : he.appName);
+  }
+});
 
 test("the admin screens fit the phone and are accessible", async ({ page, seed }) => {
   await loginAsAdmin(page, seed);

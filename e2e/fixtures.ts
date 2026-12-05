@@ -106,6 +106,17 @@ export async function expectAccessible(page: Page): Promise<void> {
   expect(problems, "accessibility problems").toEqual([]);
 }
 
+/**
+ * One h1, and no level skipped below it (axe's best-practice heading rules, which
+ * expectAccessible's WCAG tags leave out; CR-24).
+ */
+export async function expectHeadings(page: Page): Promise<void> {
+  await expect(page.locator("h1")).toHaveCount(1);
+  const results = await new AxeBuilder({ page }).withRules(["page-has-heading-one", "heading-order"]).analyze();
+  const problems = results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.join(" ")}: ${n.html.slice(0, 120)}`));
+  expect(problems, "heading problems").toEqual([]);
+}
+
 /** Right to left, Hebrew, and nothing wider than the phone. */
 export async function expectPhoneLayout(page: Page): Promise<void> {
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");

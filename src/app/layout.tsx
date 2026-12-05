@@ -46,8 +46,9 @@ const rubik = Rubik({ subsets: ["hebrew", "latin"], variable: "--font-rubik", di
 // and --font-cousine).
 const fontVariables = [fredoka, frankRuhl, notoHebrew, rubik].map((font) => font.variable).join(" ");
 
+// A screen's layout.tsx sets its name, shown as "<screen> · <app>" (CR-24).
 export const metadata: Metadata = {
-  title: he.appName,
+  title: { default: he.appName, template: he.titleTemplate },
   description: he.welcome.tagline,
   applicationName: he.appName,
   appleWebApp: { capable: true, title: he.appName, statusBarStyle: "default" },

@@ -51,10 +51,30 @@ export default function MySpotPage() {
   const [deleting, setDeleting] = useState<Rule | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (state.status === "loading") return <ScreenSkeleton />;
-  if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
+  // One h1 for the screen, hidden as in the design; each spot is an h2 (CR-24).
+  const title = <h1 className="sr-only">{he.nav.mySpot}</h1>;
+  if (state.status === "loading")
+    return (
+      <>
+        {title}
+        <ScreenSkeleton />
+      </>
+    );
+  if (state.status === "error")
+    return (
+      <>
+        {title}
+        <ErrorState code={state.code} onRetry={reload} />
+      </>
+    );
   const { availability, bookings } = state.data;
-  if (availability.spots.length === 0) return <EmptyState Icon={SquareParkingIcon} body={he.mySpot.noSpot} />;
+  if (availability.spots.length === 0)
+    return (
+      <>
+        {title}
+        <EmptyState Icon={SquareParkingIcon} body={he.mySpot.noSpot} />
+      </>
+    );
 
   async function cancelBooking(booking: SpotBooking, reason: Reason) {
     setBusy(true);
@@ -112,6 +132,7 @@ export default function MySpotPage() {
 
   return (
     <>
+      {title}
       {availability.spots.map((spot) => (
         <SpotSection
           key={spot.spot_id}
@@ -195,7 +216,7 @@ function SpotSection({
   return (
     <section className="flex flex-col gap-3.5" aria-label={he.spot(spot.number)}>
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-[26px] leading-tight font-bold">{he.spot(spot.number)}</h1>
+        <h2 className="text-[26px] leading-tight font-bold">{he.spot(spot.number)}</h2>
         {place && <span className="text-[14px] text-muted-foreground">{place}</span>}
       </div>
       {!spot.is_active && <Notice>{he.mySpot.inactive}</Notice>}
@@ -320,7 +341,7 @@ function SpotSection({
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3 rounded-card border-ink bg-surface px-4 py-3.5 shadow-hard-md" aria-label={title}>
-      <h2 className="text-[17px] font-bold">{title}</h2>
+      <h3 className="text-[17px] font-bold">{title}</h3>
       {children}
     </section>
   );

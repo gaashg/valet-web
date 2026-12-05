@@ -1,0 +1,19 @@
+// valet — Copyright (C) 2026 Gaash
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published
+// by the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version. See <https://www.gnu.org/licenses/>.
+//
+// Additional terms under Section 7(b): see the NOTICE file.
+
+import type { Metadata } from "next";
+
+import { he } from "@/strings/he";
+
+// The screen's name in the browser tab and for screen readers (CR-24).
+export const metadata: Metadata = { title: he.occupied.pageTitle };
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return children;
+}

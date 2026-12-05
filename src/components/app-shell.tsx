@@ -142,7 +142,8 @@ function Header({ me }: { me: Me }) {
           </SheetTrigger>
           <ProfileSheet me={me} />
         </Sheet>
-        <h1 className="text-[25px] font-semibold ticket:text-[28px] seventies:text-[27px] seventies:tracking-[-0.5px] meter:text-[30px] meter:leading-none">{name ? he.header.hello(name) : he.header.helloNoName}</h1>
+        {/* A greeting, not the screen's title: each screen has its own h1 (CR-24). */}
+        <p className="text-[25px] font-semibold ticket:text-[28px] seventies:text-[27px] seventies:tracking-[-0.5px] meter:text-[30px] meter:leading-none">{name ? he.header.hello(name) : he.header.helloNoName}</p>
       </div>
       <Link
         href="/notifications"

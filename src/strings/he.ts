@@ -14,6 +14,8 @@
 
 export const he = {
   appName: "שכנייה",
+  /** A screen's browser-tab title; %s is the screen. */
+  titleTemplate: "%s · שכנייה",
 
   common: {
     next: "להמשיך",
@@ -576,6 +578,8 @@ export const he = {
     closedResolved: "הדיווח נסגר: הבעיה נפתרה.",
     closedExpired: "הדיווח נסגר.",
     askBookerTitle: (label: string) => `חנייה ${label} תפוסה`,
+    // The browser tab's and screen reader's name of the report screen.
+    pageTitle: "דיווח על חנייה תפוסה",
     askBooker: (label: string) =>
       `הבעלים של חנייה ${label} הגיעו ומחכים. אם הרכב שלך שם, אפשר לפנות?`,
     askResidentTitle: (label: string) => `מישהו חונה בחנייה ${label}?`,

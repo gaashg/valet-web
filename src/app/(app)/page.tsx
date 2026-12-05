@@ -78,6 +78,8 @@ export default function HomePage() {
 
   return (
     <>
+      {/* The mockup shows no title; screen readers still get one (CR-24). */}
+      <h1 className="sr-only">{he.nav.home}</h1>
       {state.status === "loading" ? (
         <Skeleton className="h-44" />
       ) : (
