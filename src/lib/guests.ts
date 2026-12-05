@@ -193,3 +193,53 @@ export function navigationLinks(address: string): { waze: string; maps: string }
     maps: `https://www.google.com/maps/dir/?api=1&destination=${query}`,
   };
 }
+
+// ---- The guest page's visit (CR-18) ----
+
+/** The plan image links last 10 minutes; ask for fresh ones a little before. */
+export const PLAN_REFRESH_MS = 8 * 60_000;
+
+/**
+ * What the guest page has told the server about the link it shows. It lives for
+ * the page, not for one load: a refresh after a failed "חניתי כאן" is not another
+ * visit, and doesn't download the plans again.
+ */
+export type Visit = { token: string; counted: boolean; plansAt: number; stopped: boolean };
+
+export function newVisit(): Visit {
+  return { token: "", counted: false, plansAt: 0, stopped: false };
+}
+
+/**
+ * What the next /api/pass/view asks: "opened" until an answer counted the visit,
+ * and the plans when their links are about to expire. Another link starts over.
+ */
+export function viewFlags(visit: Visit, token: string, now: number): { opened: boolean; plans: boolean } {
+  if (visit.token !== token) Object.assign(visit, newVisit(), { token });
+  return { opened: !visit.counted, plans: now - visit.plansAt > PLAN_REFRESH_MS };
+}
+
+type ViewAnswer = { ok: true; data: { released: boolean } } | { ok: false; code: string };
+
+/**
+ * Note an answer to the flags from viewFlags(). False when the page moved to
+ * another link meanwhile: the answer is for the old one, so drop it. A released
+ * link, or one that no longer works, stops the polling.
+ */
+export function viewAnswered(
+  visit: Visit,
+  token: string,
+  flags: { plans: boolean },
+  answer: ViewAnswer,
+  now: number,
+): boolean {
+  if (visit.token !== token) return false;
+  if (answer.ok) {
+    visit.counted = true;
+    if (flags.plans) visit.plansAt = now;
+    if (answer.data.released) visit.stopped = true;
+  } else if (answer.code === "PASS_INVALID") {
+    visit.stopped = true;
+  }
+  return true;
+}

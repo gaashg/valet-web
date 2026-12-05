@@ -18,6 +18,10 @@ import {
   isToken,
   keepDeviceToken,
   keepLinkToken,
+  newVisit,
+  PLAN_REFRESH_MS,
+  viewAnswered,
+  viewFlags,
   linkPlan,
   linkToken,
   linkUrl,
@@ -164,5 +168,51 @@ describe("messages", () => {
       waze: "https://waze.com/ul?q=%D7%94%D7%A8%D7%A6%D7%9C%201%2C%20%D7%AA%D7%9C%20%D7%90%D7%91%D7%99%D7%91&navigate=yes",
       maps: "https://www.google.com/maps/dir/?api=1&destination=%D7%94%D7%A8%D7%A6%D7%9C%201%2C%20%D7%AA%D7%9C%20%D7%90%D7%91%D7%99%D7%91",
     });
+  });
+});
+
+describe("the guest page's visit (CR-18)", () => {
+  const TOKEN = "a".repeat(22);
+  const OK = { ok: true as const, data: { released: false } };
+
+  it("counts one visit, and asks for the plans only when they are about to expire", () => {
+    const visit = newVisit();
+    const first = viewFlags(visit, TOKEN, PLAN_REFRESH_MS + 1);
+    expect(first).toEqual({ opened: true, plans: true });
+    expect(viewAnswered(visit, TOKEN, first, OK, PLAN_REFRESH_MS + 1)).toBe(true);
+
+    // A refresh after a failed claim, a minute later: not a visit, and no new plans.
+    const again = viewFlags(visit, TOKEN, PLAN_REFRESH_MS + 60_000);
+    expect(again).toEqual({ opened: false, plans: false });
+
+    expect(viewFlags(visit, TOKEN, 2 * PLAN_REFRESH_MS + 2).plans).toBe(true);
+  });
+
+  it("keeps asking to count the visit until an answer arrives", () => {
+    const visit = newVisit();
+    const flags = viewFlags(visit, TOKEN, PLAN_REFRESH_MS + 1);
+    viewAnswered(visit, TOKEN, flags, { ok: false, code: "NETWORK" }, PLAN_REFRESH_MS + 1);
+    expect(viewFlags(visit, TOKEN, PLAN_REFRESH_MS + 2)).toEqual({ opened: true, plans: true });
+    expect(visit.stopped).toBe(false);
+  });
+
+  it("starts over for another link, and drops the old link's answer", () => {
+    const visit = newVisit();
+    const flags = viewFlags(visit, TOKEN, PLAN_REFRESH_MS + 1);
+    viewAnswered(visit, TOKEN, flags, OK, PLAN_REFRESH_MS + 1);
+    const other = "b".repeat(22);
+    expect(viewFlags(visit, other, PLAN_REFRESH_MS + 2)).toEqual({ opened: true, plans: true });
+    expect(viewAnswered(visit, TOKEN, flags, OK, PLAN_REFRESH_MS + 3)).toBe(false);
+  });
+
+  it("stops polling a released link or one that no longer works", () => {
+    const released = newVisit();
+    const flags = viewFlags(released, TOKEN, 0);
+    viewAnswered(released, TOKEN, flags, { ok: true, data: { released: true } }, 0);
+    expect(released.stopped).toBe(true);
+
+    const invalid = newVisit();
+    viewAnswered(invalid, TOKEN, viewFlags(invalid, TOKEN, 0), { ok: false, code: "PASS_INVALID" }, 0);
+    expect(invalid.stopped).toBe(true);
   });
 });

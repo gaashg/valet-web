@@ -11,7 +11,7 @@
 
 import { CheckIcon, CircleCheckBigIcon, LinkIcon, NavigationIcon } from "lucide-react";
 import Image from "next/image";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { AboutLink } from "@/components/about-link";
 import { ConfirmSheet } from "@/components/confirm-sheet";
@@ -23,7 +23,15 @@ import { svgPoints, polygonCenter, type Point } from "@/lib/admin";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { periodLabel, placeOf } from "@/lib/bookings";
-import { deviceToken, keepDeviceToken, navigationLinks, tokenFromHash } from "@/lib/guests";
+import {
+  deviceToken,
+  keepDeviceToken,
+  navigationLinks,
+  newVisit,
+  tokenFromHash,
+  viewAnswered,
+  viewFlags,
+} from "@/lib/guests";
 import { formatTime, minutesUntil } from "@/lib/time";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -45,8 +53,6 @@ type PageState =
 // Design 7.10 item 6: other guests see a taken spot within 15 seconds, and at once
 // when they come back to the page.
 const POLL_MS = 15_000;
-// The plan image links last 10 minutes; ask for fresh ones a little before.
-const PLAN_REFRESH_MS = 8 * 60_000;
 
 function subscribeHash(listener: () => void) {
   window.addEventListener("hashchange", listener);
@@ -68,7 +74,6 @@ export function GuestPage() {
   const now = useNow();
   const [state, setState] = useState<PageState>({ status: "loading" });
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [attempt, setAttempt] = useState(0);
   const [asking, setAsking] = useState<{ kind: "park" | "vacate"; spot: Spot } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -89,44 +94,33 @@ export function GuestPage() {
     }
   }, []);
 
-  const [refreshes, setRefreshes] = useState(0);
-  const refresh = useCallback(() => setRefreshes((n) => n + 1), []);
+  // Kept across loads: the first answer counts as a visit, and the plans come again
+  // only when their links are about to expire (CR-18).
+  const visit = useRef(newVisit());
 
-  // Load the page, then keep it fresh. The first answer counts as a visit.
+  const refresh = useCallback(() => {
+    if (!token) return;
+    const flags = viewFlags(visit.current, token, Date.now());
+    const body = { token, device: deviceToken(), ...flags };
+    run(api.POST("/api/pass/view", { body })).then((answer) => {
+      if (viewAnswered(visit.current, token, flags, answer, Date.now())) apply(answer, flags.plans);
+    });
+  }, [token, apply]);
+
+  // Load the page, then keep it fresh.
   useEffect(() => {
     if (!token) return;
-    let cancelled = false;
-    let opened = attempt === 0;
-    let plansAt = 0;
-    let stopped = false;
-
-    const load = () => {
-      const withPlans = Date.now() - plansAt > PLAN_REFRESH_MS;
-      const body = { token, device: deviceToken(), opened, plans: withPlans };
-      opened = false;
-      run(api.POST("/api/pass/view", { body })).then((answer) => {
-        if (cancelled) return;
-        if (answer.ok && withPlans) plansAt = Date.now();
-        if (!answer.ok && answer.code === "PASS_INVALID") stopped = true;
-        if (answer.ok && answer.data.released) stopped = true;
-        apply(answer, withPlans);
-      });
+    refresh();
+    const again = () => {
+      if (!visit.current.stopped && document.visibilityState === "visible") refresh();
     };
-
-    load();
-    const timer = setInterval(() => {
-      if (!stopped && document.visibilityState === "visible") load();
-    }, POLL_MS);
-    const onVisible = () => {
-      if (!stopped && document.visibilityState === "visible") load();
-    };
-    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(again, POLL_MS);
+    document.addEventListener("visibilitychange", again);
     return () => {
-      cancelled = true;
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("visibilitychange", again);
     };
-  }, [token, attempt, apply, refreshes]);
+  }, [token, refresh]);
 
   async function confirm() {
     if (!asking || !token) return;
@@ -183,7 +177,7 @@ export function GuestPage() {
   if (state.status === "error") {
     return (
       <GuestFrame>
-        <ErrorState code={state.code} onRetry={() => setAttempt((n) => n + 1)} />
+        <ErrorState code={state.code} onRetry={refresh} />
       </GuestFrame>
     );
   }
