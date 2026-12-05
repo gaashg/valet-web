@@ -33,7 +33,7 @@ const loadAbout = () => run(api.GET("/api/about"));
 // Public: before login, for guests and from the profile menu. Everything but the
 // server's source link is known here, so the page works when the server doesn't.
 export default function AboutPage() {
-  const { state } = useLoad(loadAbout);
+  const { state } = useLoad(loadAbout, { refresh: "off" });
   const serverSource = serverSourceUrl(state.status === "ready" ? { ok: true, data: state.data } : null);
 
   return (

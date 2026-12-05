@@ -83,6 +83,7 @@ src/
     app-shell.tsx       header, profile sheet, tab bar; useCurrentMe()
     auth-screen.tsx     the card layout for (auth) screens, with the link to /about
     about-link.tsx      the link to /about (auth screens and the guest page)
+    stale-banner.tsx    "המסך לא עודכן" with a retry, when a reload failed
   lib/
     api/schema.d.ts     GENERATED from the API's OpenAPI. Never edit by hand.
     api/client.ts       `api` (openapi-fetch) with Bearer token, refresh, retry; `run()`
@@ -99,7 +100,10 @@ src/
     invite.ts           the invite token, kept across the email round trip
     admin.ts            admin helpers: adminBuilding(me), plan polygons, wa.me links
     image.ts            prepareImage(): redraws a plan photo (EXIF off, max 2400px, <4MB)
-    use-load.ts         useLoad(): load once, reload, keep last data while reloading
+    use-load.ts         useLoad(): load, reload, keep last data while reloading; refreshes
+                        on coming back and every minute on home, "off" for forms (CR-7)
+    stale.ts            loaders whose reload failed; the banner retries them all
+    use-debounced.ts    useDebounced(): a value once it stops changing (search times)
     use-now.ts          useNow(): the time, refreshed every 30 seconds
     time.ts             times in Asia/Jerusalem through Intl: local date and time,
                         10-minute slots, day bounds, DST-safe conversions

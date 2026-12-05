@@ -57,6 +57,26 @@ test("the server is down: says so, and the retry works", async ({ page, seed }) 
   await expect(page.getByText(he.history.empty)).toBeVisible();
 });
 
+// CR-7: a reload that fails keeps the screen, says it may be old, and retries.
+test("a failed refresh keeps the screen and offers to try again", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana", "/history");
+  await expect(page.getByText(he.history.empty)).toBeVisible();
+  const banner = page.getByRole("status").filter({ hasText: he.stale.banner });
+
+  await page.route(BOOKINGS, (route) => route.abort("internetdisconnected"));
+  const failed = page.waitForRequest(BOOKINGS);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await failed;
+  await expect(banner).toBeVisible();
+  await expect(page.getByText(he.history.empty)).toBeVisible();
+  await expectAccessible(page);
+
+  await page.unroute(BOOKINGS);
+  await banner.getByRole("button", { name: he.common.retry }).click();
+  await expect(banner).toHaveCount(0);
+  await expect(page.getByText(he.history.empty)).toBeVisible();
+});
+
 test("an unexpected server error shows the general message", async ({ page, seed }) => {
   await page.route("**/api/search**", (route) =>
     route.fulfill({ status: 500, contentType: "application/json", body: '{"code":"INTERNAL"}' }),

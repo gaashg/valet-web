@@ -9,7 +9,7 @@
 
 import { he } from "../src/strings/he";
 
-import { expect, expectAccessible, expectPhoneLayout, loginAs, test } from "./fixtures";
+import { expect, expectAccessible, expectPhoneLayout, loginAs, test, tokenFor } from "./fixtures";
 
 /** Home's "פנויות עכשיו" pill, by the name a screen reader says. */
 const freeNow = (count: number) => new RegExp(String.raw`^${he.home.freeNow}\s*${count}\s*${he.home.spots(count)}`);
@@ -66,6 +66,49 @@ test("search, book, see the owner only after booking, then vacate", async ({ pag
   await page.getByRole("button", { name: he.vacate.confirmButton }).click();
   await expect(page.getByText(he.vacate.done("12"))).toBeVisible();
   await expect(active).toHaveCount(0);
+});
+
+// CR-7: an app left open shows what changed meanwhile when it comes back.
+test("home shows a booking made on another phone when the app comes back", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana", "/");
+  await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+  const active = page.getByRole("region", { name: he.home.activeLabel });
+  await expect(active).toHaveCount(0);
+
+  const token = await tokenFor(page, seed, "dana");
+  const search = await page.request.get("/api/search", {
+    headers: { authorization: `Bearer ${token}` },
+    params: { start: new Date().toISOString(), end: new Date(Date.now() + 3_600_000).toISOString() },
+  });
+  const { start, end } = (await search.json()) as { start: string; end: string };
+  const booked = await page.request.post("/api/bookings", {
+    headers: { authorization: `Bearer ${token}` },
+    data: { spot_ids: [seed.spots["12"]], start, end },
+  });
+  expect(booked.ok(), await booked.text()).toBe(true);
+
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(active.getByText(he.spot("12"))).toBeVisible();
+});
+
+// CR-21: typing a time asks the server once, when the typing stops.
+test("search asks once for a time typed in steps", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana", "/search");
+  const tomorrow = page.getByRole("button", { name: he.search.tomorrow });
+  const settled = page.waitForResponse(/\/api\/search\?/);
+  await tomorrow.click();
+  await settled;
+  await expect(page.getByRole("button", { name: new RegExp(he.spot("12")) })).toBeVisible();
+
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (/\/api\/search\?/.test(request.url())) asked.push(request.url());
+  });
+  const from = page.getByLabel(he.search.from);
+  const last = page.waitForResponse(/\/api\/search\?/);
+  for (const time of ["10:00", "10:10", "10:20", "10:30"]) await from.fill(time);
+  await last;
+  expect(asked).toHaveLength(1);
 });
 
 test("a spot booked by someone else a moment ago is reported", async ({ page, seed }) => {

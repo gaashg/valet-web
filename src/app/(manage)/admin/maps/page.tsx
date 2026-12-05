@@ -48,7 +48,7 @@ const PROBLEMS = {
 
 // Design 7.2: one plan image per floor, with the spots marked on it.
 export default function MapsPage() {
-  const { state, reload } = useLoad(loadPage);
+  const { state, reload } = useLoad(loadPage, { refresh: "off" });
   const [chosen, setChosen] = useState<string | null>(null);
   const [newFloor, setNewFloor] = useState("");
   const [uploading, setUploading] = useState(false);

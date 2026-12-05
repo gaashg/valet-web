@@ -12,6 +12,7 @@ import { Frank_Ruhl_Libre, Fredoka, Noto_Sans_Hebrew, Rubik } from "next/font/go
 import { cookies } from "next/headers";
 
 import { OfflineBanner } from "@/components/offline-banner";
+import { StaleBanner } from "@/components/stale-banner";
 import { ServiceWorker } from "@/components/service-worker";
 import { Toaster } from "@/components/ui/toast";
 import { parseTheme, THEME_COLORS, THEME_COOKIE } from "@/lib/theme";
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <ThemeProvider theme={theme}>
           <OfflineBanner />
+          <StaleBanner />
           {children}
           <Toaster />
           <ServiceWorker />

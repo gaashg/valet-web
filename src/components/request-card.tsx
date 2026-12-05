@@ -20,7 +20,7 @@ import { api, run } from "@/lib/api/client";
 import { periodLabel } from "@/lib/bookings";
 import { whenLabel } from "@/lib/notifications";
 import { cardAt, countWord, requestTitle, type ParkingRequest } from "@/lib/requests";
-import { useLoad } from "@/lib/use-load";
+import { HOME_REFRESH_MS, useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
@@ -35,7 +35,7 @@ const loadRequests = () => run(api.GET("/api/requests"));
  */
 export function RequestCard() {
   const now = useNow();
-  const { state, reload } = useLoad(loadRequests);
+  const { state, reload } = useLoad(loadRequests, { refresh: HOME_REFRESH_MS });
   const [index, setIndex] = useState(0);
   const [offering, setOffering] = useState<ParkingRequest | null>(null);
 

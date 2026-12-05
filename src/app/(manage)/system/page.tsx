@@ -70,7 +70,7 @@ function parsed(text: string, max: number): number | null {
 // Design 7.1, 7.2 item 8 and 13: usage against the free tiers, retention for every
 // building, and who runs each building.
 export default function SystemPage() {
-  const { state, reload, set } = useLoad(loadPage);
+  const { state, reload, set } = useLoad(loadPage, { refresh: "off" });
   const [edits, setEdits] = useState<Partial<Record<Key, string>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

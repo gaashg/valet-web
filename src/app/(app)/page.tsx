@@ -32,7 +32,7 @@ import { currentBooking, nowWindow, placeOf } from "@/lib/bookings";
 import { type Limits, limitsOf } from "@/lib/limits";
 import { useOnline } from "@/lib/online";
 import { formatTime, minutesUntil } from "@/lib/time";
-import { useLoad } from "@/lib/use-load";
+import { HOME_REFRESH_MS, useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { useTheme } from "@/lib/use-theme";
 import { cn } from "@/lib/utils";
@@ -68,7 +68,7 @@ export default function HomePage() {
     () => loadHome({ max_booking_minutes, max_days_ahead, max_future_bookings }),
     [max_booking_minutes, max_days_ahead, max_future_bookings],
   );
-  const { state, reload } = useLoad(load);
+  const { state, reload } = useLoad(load, { refresh: HOME_REFRESH_MS });
   const [publishing, setPublishing] = useState(false);
   const owner = me.memberships.some((m) => m.status === "active" && m.spots.length > 0);
 

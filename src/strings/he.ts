@@ -40,6 +40,11 @@ export const he = {
     pageBody: "האפליקציה תתעדכן כשהחיבור יחזור.",
   },
 
+  // A reload failed and the screen shows what it had (CR-7).
+  stale: {
+    banner: "המסך לא עודכן.",
+  },
+
   nav: {
     label: "ניווט ראשי",
     home: "בית",

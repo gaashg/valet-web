@@ -103,7 +103,7 @@ function parsed(spec: FieldSpec, text: string): Settings[Key] | null {
 // Design 7.1: the building's rules. A value the system admin set for every
 // building is shown locked.
 export default function SettingsPage() {
-  const { state, reload, set } = useLoad(loadPage);
+  const { state, reload, set } = useLoad(loadPage, { refresh: "off" });
   const [edits, setEdits] = useState<Partial<Record<Key, string>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

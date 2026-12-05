@@ -36,6 +36,7 @@ import {
   localPeriod,
   minutesBetween,
 } from "@/lib/time";
+import { useDebounced } from "@/lib/use-debounced";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
@@ -46,6 +47,8 @@ type Hit = Schemas["SearchSpotOut"];
 const MAX_QUANTITY = 20;
 // Answers about the chosen period, shown next to the fields rather than as a broken screen.
 const PERIOD_ERRORS = new Set(["INVALID_RANGE", "IN_THE_PAST", "TOO_FAR_AHEAD", "BOOKING_TOO_LONG"]);
+// Typing a time changes it several times ("1", "14", "14:3", "14:30"): search once it stops (CR-21).
+const TYPING_PAUSE_MS = 350;
 
 /** A search answer, tagged with the query it answers, so a stale one can be dimmed. */
 type Answer = { key: string; search: Search | null };
@@ -71,16 +74,21 @@ export default function SearchPage() {
   const date = chosenDate(when, today);
   const period =
     date && isLocalTime(when.from) && isLocalTime(when.to) ? localPeriod(date, when.from, when.to) : null;
-  const start = period?.start.toISOString() ?? null;
-  const end = period?.end.toISOString() ?? null;
-  const key = `${start}|${end}|${version}`;
+  const query = period ? `${period.start.toISOString()}|${period.end.toISOString()}` : "";
+  const key = `${query}|${version}`;
+  const asked = useDebounced(query, TYPING_PAUSE_MS);
 
-  const load = useCallback(async (): Promise<ApiResult<Answer>> => {
-    const tag = `${start}|${end}|${version}`;
-    if (!start || !end) return { ok: true, data: { key: tag, search: null } };
-    const answer = await run(api.GET("/api/search", { params: { query: { start, end } } }));
-    return answer.ok ? { ok: true, data: { key: tag, search: answer.data } } : answer;
-  }, [start, end, version]);
+  // An answer to a period that changed meanwhile is aborted, not awaited.
+  const load = useCallback(
+    async (signal: AbortSignal): Promise<ApiResult<Answer>> => {
+      const tag = `${asked}|${version}`;
+      if (!asked) return { ok: true, data: { key: tag, search: null } };
+      const [start = "", end = ""] = asked.split("|");
+      const answer = await run(api.GET("/api/search", { params: { query: { start, end } }, signal }));
+      return answer.ok ? { ok: true, data: { key: tag, search: answer.data } } : answer;
+    },
+    [asked, version],
+  );
   const { state, reload } = useLoad(load);
 
   // A new period starts a new selection.

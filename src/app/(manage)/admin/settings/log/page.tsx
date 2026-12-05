@@ -32,7 +32,7 @@ const loadFirst = () => loadPage();
 // Design 10.2, screen 18: the building's audit log, newest first. Read-only; the
 // server sends names and safe detail keys only, never a message's text.
 export default function AuditLogPage() {
-  const { state, reload, set } = useLoad(loadFirst);
+  const { state, reload, set } = useLoad(loadFirst, { refresh: "off" });
   const now = useNow();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

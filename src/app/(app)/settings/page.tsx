@@ -52,7 +52,7 @@ function usePushSupport() {
 // the design theme (11.3) and deleting the account (6.6).
 export default function SettingsPage() {
   const me = useCurrentMe();
-  const { state, reload, set } = useLoad(loadSettings);
+  const { state, reload, set } = useLoad(loadSettings, { refresh: "off" });
   const [busy, setBusy] = useState(false);
 
   if (state.status === "loading") return <ScreenSkeleton />;

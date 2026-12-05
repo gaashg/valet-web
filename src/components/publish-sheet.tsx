@@ -91,7 +91,7 @@ function PublishForm({
   initialSpotId: string | null;
   onDone: (availability: Availability) => void;
 }) {
-  const { state, reload } = useLoad(loadOwnerData);
+  const { state, reload } = useLoad(loadOwnerData, { refresh: "off" });
   if (state.status === "loading") {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
