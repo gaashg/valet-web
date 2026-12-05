@@ -13,6 +13,7 @@ import { SearchXIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
+import { useCurrentMe } from "@/components/app-shell";
 import { BookSheet, type BookPlan } from "@/components/book-sheet";
 import { EmptyState } from "@/components/empty-state";
 import { Notice } from "@/components/notice";
@@ -21,7 +22,8 @@ import { ErrorState, Skeleton } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
-import { NOW_WINDOW_MINUTES, placeOf, timesLabel } from "@/lib/bookings";
+import { placeOf, SEARCH_WINDOW_MINUTES, timesLabel } from "@/lib/bookings";
+import { limitsOf, quantityMax, windowMinutes } from "@/lib/limits";
 import { useOnline } from "@/lib/online";
 import { newRequestHref } from "@/lib/requests";
 import {
@@ -52,13 +54,14 @@ type Answer = { key: string; search: Search | null };
 // results load as the fields change.
 export default function SearchPage() {
   const online = useOnline();
+  const limits = limitsOf(useCurrentMe());
   const [opened] = useState(() => new Date());
   const today = localDate(opened);
   const [when, setWhen] = useState<PeriodValue>(() => ({
     day: "today",
     date: addDays(today, 2),
     from: formatTime(floorSlot(opened)),
-    to: formatTime(addMinutes(floorSlot(opened), NOW_WINDOW_MINUTES)),
+    to: formatTime(addMinutes(floorSlot(opened), windowMinutes(SEARCH_WINDOW_MINUTES, limits))),
   }));
   const [quantity, setQuantity] = useState(1);
   const [version, setVersion] = useState(0);
@@ -110,7 +113,7 @@ export default function SearchPage() {
 
       <section className="flex flex-col gap-3.5 rounded-card border-ink bg-surface p-4 shadow-hard-md">
         <PeriodFields today={today} value={when} onChange={setWhen} />
-        <QuantityPicker value={quantity} max={MAX_QUANTITY} onChange={changeQuantity} />
+        <QuantityPicker value={quantity} max={quantityMax(MAX_QUANTITY, limits)} onChange={changeQuantity} />
       </section>
 
       {!period ? (

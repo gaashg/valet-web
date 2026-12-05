@@ -12,7 +12,7 @@
 import { ChevronLeftIcon, CircleAlertIcon, ClockIcon, SearchIcon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { useCurrentMe } from "@/components/app-shell";
 import { ConfirmSheet } from "@/components/confirm-sheet";
@@ -28,9 +28,10 @@ import { toast } from "@/components/ui/toast";
 import { VacateButton } from "@/components/vacate-button";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
-import { currentBooking, NOW_WINDOW_MINUTES, placeOf } from "@/lib/bookings";
+import { currentBooking, nowWindow, placeOf } from "@/lib/bookings";
+import { type Limits, limitsOf } from "@/lib/limits";
 import { useOnline } from "@/lib/online";
-import { addMinutes, formatTime, minutesUntil } from "@/lib/time";
+import { formatTime, minutesUntil } from "@/lib/time";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { useTheme } from "@/lib/use-theme";
@@ -39,23 +40,17 @@ import { he } from "@/strings/he";
 
 type Booking = Schemas["MyBookingOut"];
 type Spot = Schemas["SpotAvailabilityOut"];
-type Home = { bookings: Booking[]; freeNow: number };
+/** freeNow is null when the count failed: it's secondary, so home still shows (CR-2). */
+type Home = { bookings: Booking[]; freeNow: number | null };
 
-async function loadHome(): Promise<ApiResult<Home>> {
-  const now = new Date();
+async function loadHome(limits: Limits): Promise<ApiResult<Home>> {
+  const { start, end } = nowWindow(new Date(), limits);
   const [bookings, search] = await Promise.all([
     run(api.GET("/api/bookings")),
-    run(
-      api.GET("/api/search", {
-        params: {
-          query: { start: now.toISOString(), end: addMinutes(now, NOW_WINDOW_MINUTES).toISOString() },
-        },
-      }),
-    ),
+    run(api.GET("/api/search", { params: { query: { start: start.toISOString(), end: end.toISOString() } } })),
   ]);
   if (!bookings.ok) return bookings;
-  if (!search.ok) return search;
-  return { ok: true, data: { bookings: bookings.data.bookings, freeNow: search.data.full_count } };
+  return { ok: true, data: { bookings: bookings.data.bookings, freeNow: search.ok ? search.data.full_count : null } };
 }
 
 // Home (design 12.5.1, docs/mockups/home-toy.html). Requests from the building
@@ -68,7 +63,12 @@ export default function HomePage() {
   const ticket = theme === "ticket";
   const seventies = theme === "seventies";
   const meter = theme === "meter";
-  const { state, reload } = useLoad(loadHome);
+  const { max_booking_minutes, max_days_ahead, max_future_bookings } = limitsOf(me);
+  const load = useCallback(
+    () => loadHome({ max_booking_minutes, max_days_ahead, max_future_bookings }),
+    [max_booking_minutes, max_days_ahead, max_future_bookings],
+  );
+  const { state, reload } = useLoad(load);
   const [publishing, setPublishing] = useState(false);
   const owner = me.memberships.some((m) => m.status === "active" && m.spots.length > 0);
 
@@ -355,7 +355,7 @@ function ReportOccupied() {
   );
 }
 
-function FreeNow({ count }: { count: number }) {
+function FreeNow({ count }: { count: number | null }) {
   const theme = useTheme();
   return (
     <Link
@@ -375,17 +375,23 @@ function FreeNow({ count }: { count: number }) {
         )}
       >
         {/* The spaces keep the words apart for screen readers; flex hides them. */}
-        {he.home.freeNow}{" "}
-        {theme === "ticket" ? (
-          <span className="font-heading text-[26px] leading-none">{count}</span>
-        ) : theme === "seventies" ? (
-          <span className="text-[24px] leading-none font-black">{count}</span>
+        {count === null ? (
+          he.home.freeNowUnknown
         ) : (
-          <span className="flex size-8 items-center justify-center rounded-full border-2 border-ink bg-free text-[17px] font-bold meter:border-0 meter:font-extrabold">
-            {count}
-          </span>
-        )}{" "}
-        {he.home.spots(count)}
+          <>
+            {he.home.freeNow}{" "}
+            {theme === "ticket" ? (
+              <span className="font-heading text-[26px] leading-none">{count}</span>
+            ) : theme === "seventies" ? (
+              <span className="text-[24px] leading-none font-black">{count}</span>
+            ) : (
+              <span className="flex size-8 items-center justify-center rounded-full border-2 border-ink bg-free text-[17px] font-bold meter:border-0 meter:font-extrabold">
+                {count}
+              </span>
+            )}{" "}
+            {he.home.spots(count)}
+          </>
+        )}
         <span className="sr-only">, {he.home.toList}</span>
       </span>
       <ChevronLeftIcon className="size-[18px]" strokeWidth={2.8} aria-hidden />

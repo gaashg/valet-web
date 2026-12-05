@@ -8,13 +8,25 @@
 // Additional terms under Section 7(b): see the NOTICE file.
 
 import type { Schemas } from "@/lib/api/client";
-import { addDays, addMinutes, formatTime, localDate, toDate, zonedParts, type LocalDate } from "@/lib/time";
+import { type Limits, windowMinutes } from "@/lib/limits";
+import { addDays, addMinutes, floorSlot, formatTime, localDate, toDate, zonedParts, type LocalDate } from "@/lib/time";
 import { he } from "@/strings/he";
 
 type Status = Schemas["BookingStatus"];
 
-/** How far ahead "פנויות עכשיו" looks on home: the same period search opens with. */
+/** How far ahead "פנויות עכשיו" looks on home. */
 export const NOW_WINDOW_MINUTES = 60;
+/** The period search and a new request open with (design 11.1.2: "now, for 3 hours"). */
+export const SEARCH_WINDOW_MINUTES = 180;
+
+/**
+ * Home's "פנויות עכשיו" period: from the current 10-minute slot, for the next hour
+ * or the building's longest booking if that is shorter (CR-2).
+ */
+export function nowWindow(now: Date, limits: Limits): { start: Date; end: Date } {
+  const start = floorSlot(now);
+  return { start, end: addMinutes(start, windowMinutes(NOW_WINDOW_MINUTES, limits)) };
+}
 type Timed = { start: string; end: string; status: Status };
 
 /** Upcoming, running or overstaying: the booking holds its spot. */

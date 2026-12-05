@@ -13,6 +13,7 @@ import { MegaphoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useCurrentMe } from "@/components/app-shell";
 import { ChoiceChip } from "@/components/choice-chip";
 import { Notice } from "@/components/notice";
 import { chosenDate, dayOf, PeriodFields, QuantityPicker, type PeriodValue } from "@/components/period-fields";
@@ -22,7 +23,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
-import { periodLabel } from "@/lib/bookings";
+import { periodLabel, SEARCH_WINDOW_MINUTES } from "@/lib/bookings";
+import { type Limits, limitsOf, quantityMax, windowMinutes } from "@/lib/limits";
 import { useOnline } from "@/lib/online";
 import { draftFromSearch, MAX_QUANTITY, NOTE_LENGTH } from "@/lib/requests";
 import { addDays, addMinutes, floorSlot, formatTime, isLocalTime, localDate, localPeriod } from "@/lib/time";
@@ -32,10 +34,10 @@ type Hit = Schemas["SearchSpotOut"];
 /** Spots free for the whole time, found when the form was sent: book these first. */
 type FreeFirst = { start: string; end: string; spots: Hit[] };
 
-function initialPeriod(opened: Date, draft: { start?: Date; end?: Date }): PeriodValue {
+function initialPeriod(opened: Date, draft: { start?: Date; end?: Date }, limits: Limits): PeriodValue {
   const today = localDate(opened);
   const start = draft.start ?? addMinutes(floorSlot(opened), 60);
-  const end = draft.end ?? addMinutes(start, 180);
+  const end = draft.end ?? addMinutes(start, windowMinutes(SEARCH_WINDOW_MINUTES, limits));
   const date = localDate(start);
   return { day: dayOf(date, today), date: date < today ? addDays(today, 2) : date, from: formatTime(start), to: formatTime(end) };
 }
@@ -45,11 +47,13 @@ function initialPeriod(opened: Date, draft: { start?: Date; end?: Date }): Perio
 export default function NewRequestPage() {
   const router = useRouter();
   const online = useOnline();
+  const limits = limitsOf(useCurrentMe());
+  const maxQuantity = quantityMax(MAX_QUANTITY, limits);
   const [opened] = useState(() => new Date());
   const [draft] = useState(() => (typeof window === "undefined" ? {} : draftFromSearch(window.location.search)));
   const today = localDate(opened);
-  const [when, setWhen] = useState<PeriodValue>(() => initialPeriod(opened, draft));
-  const [quantity, setQuantity] = useState(draft.quantity ?? 1);
+  const [when, setWhen] = useState<PeriodValue>(() => initialPeriod(opened, draft, limits));
+  const [quantity, setQuantity] = useState(() => Math.min(draft.quantity ?? 1, maxQuantity));
   const [note, setNote] = useState("");
   const [forGuests, setForGuests] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -150,7 +154,7 @@ export default function NewRequestPage() {
 
       <section className="flex flex-col gap-3.5 rounded-card border-ink bg-surface p-4 shadow-hard-md">
         <PeriodFields today={today} value={when} onChange={(value) => change(() => setWhen(value))} />
-        <QuantityPicker value={quantity} max={MAX_QUANTITY} onChange={(value) => change(() => setQuantity(value))} />
+        <QuantityPicker value={quantity} max={maxQuantity} onChange={(value) => change(() => setQuantity(value))} />
         <div className="flex flex-col gap-2">
           <Label htmlFor="request-note">{he.requests.noteField}</Label>
           <Textarea

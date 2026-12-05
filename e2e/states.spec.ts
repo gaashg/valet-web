@@ -17,21 +17,32 @@ import { expect, expectAccessible, loginAs, test } from "./fixtures";
 // WebKit can't route a page's requests while a service worker is running.
 test.use({ serviceWorkers: "block" });
 
+/** The list of my bookings, and nothing under it. */
+const BOOKINGS = /\/api\/bookings(\?|$)/;
+
 test("no connection to the server: a message and a retry that works", async ({ page, seed }) => {
-  // Home counts the free spots through /api/search.
-  await page.route("**/api/search**", (route) => route.abort("internetdisconnected"));
+  // Home needs the person's bookings; without them it can't say what's running.
+  await page.route(BOOKINGS, (route) => route.abort("internetdisconnected"));
   await loginAs(page, seed, "dana", "/");
   const alert = page.getByRole("alert").filter({ hasText: he.common.network });
   await expect(alert).toBeVisible();
   await expectAccessible(page);
 
-  await page.unroute("**/api/search**");
+  await page.unroute(BOOKINGS);
   await alert.getByRole("button", { name: he.common.retry }).click();
   await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
 });
 
-/** The list of my bookings, and nothing under it. */
-const BOOKINGS = /\/api\/bookings(\?|$)/;
+test("home still shows when the free count fails", async ({ page, seed }) => {
+  // A building whose longest booking is shorter than home's window answers this (CR-2).
+  await page.route("**/api/search**", (route) =>
+    route.fulfill({ status: 422, contentType: "application/json", body: '{"code":"BOOKING_TOO_LONG"}' }),
+  );
+  await loginAs(page, seed, "dana", "/");
+  await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+  await expect(page.getByRole("link", { name: new RegExp(he.home.freeNowUnknown) })).toBeVisible();
+  await expect(page.getByRole("button", { name: he.common.retry })).toHaveCount(0);
+});
 
 test("the server is down: says so, and the retry works", async ({ page, seed }) => {
   await page.route(BOOKINGS, (route) =>

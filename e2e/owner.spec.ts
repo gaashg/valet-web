@@ -34,6 +34,10 @@ test.describe("an owner with nothing published", () => {
     const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
     const dana = await other.newPage();
     await loginAs(dana, seed, "dana", "/search");
+    // Search opens on three hours (design 11.1.2), so two free hours are part of it.
+    const partial = dana.getByRole("region", { name: he.search.partial });
+    await expect(partial.getByText(he.spot("12"), { exact: true })).toBeVisible();
+    await partial.getByRole("button", { name: he.search.useTime }).click();
     await expect(dana.getByRole("button", { name: new RegExp(he.spot("12")) })).toBeVisible();
     await other.close();
   });

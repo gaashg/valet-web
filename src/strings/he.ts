@@ -348,6 +348,7 @@ export const he = {
     publish: "לפרסם את החנייה שלי",
     occupied: "החנייה שלי תפוסה",
     freeNow: "פנויות עכשיו:",
+    freeNowUnknown: "חניות פנויות עכשיו",
     spots: (count: number) => (count === 1 ? "חנייה" : "חניות"),
     toList: "לצפייה ברשימה",
   },
