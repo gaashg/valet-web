@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
+import { EmailCodeForm } from "@/components/email-code";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,7 @@ export default function SignupPage() {
             {he.signup.checkEmailNext}
           </p>
         </div>
+        <EmailCodeForm email={sentTo} type="signup" />
         {resent && <Notice tone="success">{he.signup.resent}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         <Button variant="surface" onClick={resend} disabled={busy}>

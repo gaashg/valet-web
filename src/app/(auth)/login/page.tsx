@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
+import { EmailCodeForm, type EmailCodeType } from "@/components/email-code";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,14 @@ import { setSession } from "@/lib/session";
 import { he } from "@/strings/he";
 
 type Message = { tone: "info" | "success" | "error"; text: string; resend?: boolean };
+type SendKind = "magic-link" | "recover" | "resend";
+
+const CODE_TYPES: Record<SendKind, EmailCodeType> = { "magic-link": "email", recover: "recovery", resend: "signup" };
+const SENT_TEXT: Record<SendKind, string> = {
+  "magic-link": he.login.linkSent,
+  recover: he.login.resetSent,
+  resend: he.signup.resent,
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -33,6 +42,7 @@ export default function LoginPage() {
   const [message, setMessage] = useState<Message | null>(null);
   const [mfaFactor, setMfaFactor] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const [sent, setSent] = useState<SendKind | null>(null);
 
   async function finish() {
     router.replace(await nextPathAfterAuth());
@@ -62,7 +72,7 @@ export default function LoginPage() {
 
   // "שלחו לי קישור", "שכחתי סיסמה" and resend all start from the email field
   // and always get the same answer, whether or not the account exists.
-  async function sendLink(kind: "magic-link" | "recover" | "resend") {
+  async function sendLink(kind: SendKind) {
     if (!email.trim()) {
       setMessage({ tone: "error", text: he.login.emailFirst });
       return;
@@ -82,9 +92,7 @@ export default function LoginPage() {
       setMessage({ tone: "error", text: messageFor(result.code) });
       return;
     }
-    const text =
-      kind === "magic-link" ? he.login.linkSent : kind === "recover" ? he.login.resetSent : he.signup.resent;
-    setMessage({ tone: "success", text });
+    setSent(kind); // then the code from the email (CR-1)
   }
 
   async function onMfa(event: React.FormEvent) {
@@ -129,6 +137,18 @@ export default function LoginPage() {
             {he.login.mfaSubmit}
           </Button>
         </form>
+      </AuthScreen>
+    );
+  }
+
+  if (sent) {
+    return (
+      <AuthScreen title={he.emailCode.title}>
+        <Notice tone="success">{SENT_TEXT[sent]}</Notice>
+        <EmailCodeForm email={email.trim()} type={CODE_TYPES[sent]} />
+        <Button variant="link" className="self-start" onClick={() => setSent(null)}>
+          {he.emailCode.back}
+        </Button>
       </AuthScreen>
     );
   }

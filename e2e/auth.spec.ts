@@ -70,3 +70,48 @@ test("signup, confirm the email, join with the building code, then wait for appr
   await expect(page.getByText(he.pending.building(seed.building))).toBeVisible();
   await expectAccessible(page);
 });
+
+// CR-1: the code in the email works where the link can't (the iPhone home-screen app).
+test("login with the code from the email", async ({ page, seed }) => {
+  await open(page, "/login");
+  await page.getByLabel(he.fields.email).fill(seed.people.dana);
+  await page.getByRole("button", { name: he.login.magicLink }).click();
+  await expect(page.getByText(he.login.linkSent)).toBeVisible();
+  await expectAccessible(page);
+  await expectPhoneLayout(page);
+
+  const { code } = await lastEmail(page, seed.people.dana);
+  await page.getByLabel(he.fields.emailCode).fill(code === "000000" ? "111111" : "000000");
+  await page.getByRole("button", { name: he.emailCode.submit }).click();
+  await expect(page.getByText(he.emailCode.invalid)).toBeVisible();
+
+  await page.getByLabel(he.fields.emailCode).fill(code);
+  await page.getByRole("button", { name: he.emailCode.submit }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText(he.header.hello("דנה"))).toBeVisible();
+});
+
+test("forgot password: the code from the email opens the new password screen", async ({ page, seed }) => {
+  await open(page, "/login");
+  await page.getByLabel(he.fields.email).fill(seed.people.dana);
+  await page.getByRole("button", { name: he.login.forgot }).click();
+  await expect(page.getByText(he.login.resetSent)).toBeVisible();
+  const { code, type } = await lastEmail(page, seed.people.dana);
+  expect(type).toBe("recovery");
+  await page.getByLabel(he.fields.emailCode).fill(code);
+  await page.getByRole("button", { name: he.emailCode.submit }).click();
+  await expect(page).toHaveURL(/\/reset-password$/);
+});
+
+test("signup confirmed with the code from the email", async ({ page }) => {
+  const email = "tal@example.org";
+  await open(page, "/signup");
+  await page.getByLabel(he.fields.email).fill(email);
+  await page.getByRole("button", { name: he.signup.createAccount }).click();
+  await expect(page.getByText(he.signup.checkEmailTitle)).toBeVisible();
+  await expectAccessible(page);
+  const { code } = await lastEmail(page, email);
+  await page.getByLabel(he.fields.emailCode).fill(code);
+  await page.getByRole("button", { name: he.emailCode.submit }).click();
+  await expect(page.getByText(he.signup.buildingTitle)).toBeVisible();
+});
