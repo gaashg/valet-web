@@ -871,7 +871,8 @@ export interface paths {
          *     Fewer than asked is a success: compare ``bookings`` with ``requested``. ``limited``
          *     says the future-bookings limit allowed fewer; with nothing left at all the answer is
          *     429 LIMIT_REACHED. None booked answers 409 SPOT_TAKEN, or 422 OUTSIDE_AVAILABILITY
-         *     when the chosen spots were never published for that time.
+         *     when the chosen spots were never published for that time. A repeat with the same
+         *     ``Idempotency-Key`` answers with what the first one booked.
          */
         post: operations["book_api_bookings_post"];
         delete?: never;
@@ -1236,7 +1237,8 @@ export interface paths {
         /**
          * Create
          * @description Ask the building. Refused while published spots can fill it (``SPOTS_AVAILABLE``):
-         *     book those first, and ask only for the rest.
+         *     book those first, and ask only for the rest. A repeat with the same
+         *     ``Idempotency-Key`` answers with the first request.
          */
         post: operations["create_api_requests_post"];
         delete?: never;
@@ -1274,7 +1276,8 @@ export interface paths {
         /**
          * Offer
          * @description "החנייה שלי פנויה": publish the time on the caller's spot and book it for the
-         *     requester, in one step. ``REQUEST_CLOSED`` once it is filled ("כבר הסתדר").
+         *     requester, in one step. ``REQUEST_CLOSED`` once it is filled ("כבר הסתדר"). A repeat
+         *     with the same ``Idempotency-Key`` answers as the first one did, with no new booking.
          */
         post: operations["offer_api_requests__request_id__offer_post"];
         delete?: never;
@@ -1295,6 +1298,7 @@ export interface paths {
         /**
          * Book Published
          * @description The requester books spots published after the request went out ("נמצאה חנייה").
+         *     A repeat with the same ``Idempotency-Key`` answers with no new booking.
          */
         post: operations["book_published_api_requests__request_id__book_post"];
         delete?: never;
@@ -5987,6 +5991,8 @@ export interface operations {
             header?: {
                 /** @description Needed only with 2+ buildings */
                 "x-building-id"?: string | null;
+                /** @description A new UUID per attempt. A repeat answers with the first result. */
+                "idempotency-key"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7156,6 +7162,8 @@ export interface operations {
             header?: {
                 /** @description Needed only with 2+ buildings */
                 "x-building-id"?: string | null;
+                /** @description A new UUID per attempt. A repeat answers with the first result. */
+                "idempotency-key"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7289,6 +7297,8 @@ export interface operations {
             header?: {
                 /** @description Needed only with 2+ buildings */
                 "x-building-id"?: string | null;
+                /** @description A new UUID per attempt. A repeat answers with the first result. */
+                "idempotency-key"?: string | null;
             };
             path: {
                 request_id: string;
@@ -7363,6 +7373,8 @@ export interface operations {
             header?: {
                 /** @description Needed only with 2+ buildings */
                 "x-building-id"?: string | null;
+                /** @description A new UUID per attempt. A repeat answers with the first result. */
+                "idempotency-key"?: string | null;
             };
             path: {
                 request_id: string;

@@ -3896,7 +3896,7 @@
           "bookings"
         ],
         "summary": "Book",
-        "description": "Book up to ``quantity`` spots for one period, at once (design 8.2).\n\nFewer than asked is a success: compare ``bookings`` with ``requested``. ``limited``\nsays the future-bookings limit allowed fewer; with nothing left at all the answer is\n429 LIMIT_REACHED. None booked answers 409 SPOT_TAKEN, or 422 OUTSIDE_AVAILABILITY\nwhen the chosen spots were never published for that time.",
+        "description": "Book up to ``quantity`` spots for one period, at once (design 8.2).\n\nFewer than asked is a success: compare ``bookings`` with ``requested``. ``limited``\nsays the future-bookings limit allowed fewer; with nothing left at all the answer is\n429 LIMIT_REACHED. None booked answers 409 SPOT_TAKEN, or 422 OUTSIDE_AVAILABILITY\nwhen the chosen spots were never published for that time. A repeat with the same\n``Idempotency-Key`` answers with what the first one booked.",
         "operationId": "book_api_bookings_post",
         "security": [
           {
@@ -3922,6 +3922,25 @@
               "title": "X-Building-Id"
             },
             "description": "Needed only with 2+ buildings"
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A new UUID per attempt. A repeat answers with the first result.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A new UUID per attempt. A repeat answers with the first result."
           }
         ],
         "requestBody": {
@@ -5609,7 +5628,7 @@
           "requests"
         ],
         "summary": "Create",
-        "description": "Ask the building. Refused while published spots can fill it (``SPOTS_AVAILABLE``):\nbook those first, and ask only for the rest.",
+        "description": "Ask the building. Refused while published spots can fill it (``SPOTS_AVAILABLE``):\nbook those first, and ask only for the rest. A repeat with the same\n``Idempotency-Key`` answers with the first request.",
         "operationId": "create_api_requests_post",
         "security": [
           {
@@ -5635,6 +5654,25 @@
               "title": "X-Building-Id"
             },
             "description": "Needed only with 2+ buildings"
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A new UUID per attempt. A repeat answers with the first result.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A new UUID per attempt. A repeat answers with the first result."
           }
         ],
         "requestBody": {
@@ -5890,7 +5928,7 @@
           "requests"
         ],
         "summary": "Offer",
-        "description": "\"החנייה שלי פנויה\": publish the time on the caller's spot and book it for the\nrequester, in one step. ``REQUEST_CLOSED`` once it is filled (\"כבר הסתדר\").",
+        "description": "\"החנייה שלי פנויה\": publish the time on the caller's spot and book it for the\nrequester, in one step. ``REQUEST_CLOSED`` once it is filled (\"כבר הסתדר\"). A repeat\nwith the same ``Idempotency-Key`` answers as the first one did, with no new booking.",
         "operationId": "offer_api_requests__request_id__offer_post",
         "security": [
           {
@@ -5926,6 +5964,25 @@
               "title": "X-Building-Id"
             },
             "description": "Needed only with 2+ buildings"
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A new UUID per attempt. A repeat answers with the first result.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A new UUID per attempt. A repeat answers with the first result."
           }
         ],
         "requestBody": {
@@ -6008,7 +6065,7 @@
           "requests"
         ],
         "summary": "Book Published",
-        "description": "The requester books spots published after the request went out (\"נמצאה חנייה\").",
+        "description": "The requester books spots published after the request went out (\"נמצאה חנייה\").\nA repeat with the same ``Idempotency-Key`` answers with no new booking.",
         "operationId": "book_published_api_requests__request_id__book_post",
         "security": [
           {
@@ -6044,6 +6101,25 @@
               "title": "X-Building-Id"
             },
             "description": "Needed only with 2+ buildings"
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A new UUID per attempt. A repeat answers with the first result.",
+              "title": "Idempotency-Key"
+            },
+            "description": "A new UUID per attempt. A repeat answers with the first result."
           }
         ],
         "requestBody": {
