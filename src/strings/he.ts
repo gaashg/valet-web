@@ -756,6 +756,11 @@ export const he = {
   // Error codes from the server that a screen shows as they are. Codes not
   // listed here get the generic message.
   errors: {
+    // Shown only for a moment: the app then reads /api/me again and opens the right screen (CR-8).
+    NOT_ACTIVE_MEMBER: "החשבון לא פעיל בבניין כרגע.",
+    NO_BUILDING: "החשבון לא משויך לבניין.",
+    BUILDING_REQUIRED: "צריך לבחור בניין.",
+    UNAUTHENTICATED: "צריך להתחבר מחדש.",
     FORBIDDEN: "אין הרשאה לפעולה הזו.",
     MFA_REQUIRED: "הפעולה הזו דורשת אימות דו-שלבי.",
     RESET_LINK_REQUIRED:

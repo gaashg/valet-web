@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthFetch, errorCode, refreshSession, run } from "@/lib/api/client";
 import { getInviteToken, saveInviteToken } from "@/lib/invite";
+import { meEpoch } from "@/lib/me-reload";
 import { getSession, setSession, type Session } from "@/lib/session";
 import { installBrowserStorage } from "@/test/storage";
 
@@ -255,6 +256,27 @@ describe("createAuthFetch", () => {
     await Promise.all([authFetch(new Request(`${BASE}/api/me`)), authFetch(new Request(`${BASE}/api/me`))]);
     expect(calls.filter((call) => call.url.endsWith("/api/auth/refresh"))).toHaveLength(1);
     expect(getSession()?.access_token).toBe("new");
+  });
+
+  // CR-8: a suspension shows as the right screen, not as an error on every screen.
+  it("asks for /api/me again when an answer says the person's access changed", async () => {
+    setSession(session("t1"));
+    const before = meEpoch();
+    mockFetch(() => json(403, { code: "NOT_ACTIVE_MEMBER" }));
+    const response = await authFetch(new Request(`${BASE}/api/search`));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ code: "NOT_ACTIVE_MEMBER" });
+    expect(meEpoch()).toBe(before + 1);
+  });
+
+  it("doesn't for other refusals", async () => {
+    setSession(session("t1"));
+    const before = meEpoch();
+    mockFetch(() => json(409, { code: "SPOT_TAKEN" }));
+    await authFetch(new Request(`${BASE}/api/bookings`, { method: "POST", body: "{}" }));
+    mockFetch(() => new Response("<html>", { status: 403 }));
+    await authFetch(new Request(`${BASE}/api/search`));
+    expect(meEpoch()).toBe(before);
   });
 
   it("shares one refresh between parallel requests", async () => {

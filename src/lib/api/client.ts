@@ -10,6 +10,7 @@
 import createClient from "openapi-fetch";
 
 import { forgetThisPerson } from "@/lib/forget";
+import { isAccessChange, reloadMe } from "@/lib/me-reload";
 import { clearSession, getSession, secondsLeft, setSession, type Session } from "@/lib/session";
 
 import type { components, paths } from "./schema";
@@ -134,11 +135,26 @@ export function createAuthFetch(baseUrl = "") {
       else if (secondsLeft(session) <= 0) return localError(503, "UNAVAILABLE");
     }
     const response = await fetch(withToken(request, session));
-    if (response.status !== 401) return response;
+    if (response.status !== 401) return noticeAccessChange(response);
     const outcome = await refreshSession(baseUrl);
-    if (outcome.kind === "session") return fetch(withToken(retry, outcome.session));
+    if (outcome.kind === "session") return noticeAccessChange(await fetch(withToken(retry, outcome.session)));
     return outcome.kind === "invalid" ? response : localError(503, "UNAVAILABLE");
   };
+}
+
+/**
+ * A 403 that means the person's access changed (suspended, left, no longer an
+ * admin): the screens read /api/me again and route by it, instead of showing an
+ * error on every screen (CR-8).
+ */
+async function noticeAccessChange(response: Response): Promise<Response> {
+  if (response.status !== 403) return response;
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  if (body && typeof body === "object" && "code" in body && isAccessChange(body.code)) reloadMe();
+  return response;
 }
 
 export function createApi(baseUrl = "") {

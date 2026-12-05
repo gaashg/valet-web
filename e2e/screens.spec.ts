@@ -66,6 +66,27 @@ test("a suspended resident sees why, and nothing of the building", async ({ brow
   await other.close();
 });
 
+// CR-8: suspended while the app is open, the next screen says why, not "something went wrong".
+test("a resident suspended while the app is open is sent to the inactive screen", async ({ browser, page, seed }) => {
+  const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+  const phone = await other.newPage();
+  await loginAs(phone, seed, "noa", "/");
+  await expect(phone.getByText(he.header.hello("נועה"))).toBeVisible();
+
+  await loginAsAdmin(page, seed);
+  await page.goto("/admin/members");
+  const noa = page.getByRole("listitem").filter({ hasText: "נועה" });
+  await noa.getByRole("button", { name: he.admin.members.actions.suspend }).click();
+  await page.getByRole("button", { name: he.common.confirm }).click();
+  await expect(page.getByText(he.admin.members.done.suspend)).toBeVisible();
+
+  await phone.getByRole("link", { name: he.nav.search }).click();
+  await expect(phone).toHaveURL(/\/inactive$/);
+  await expect(phone.getByRole("heading", { name: he.inactive.title })).toBeVisible();
+  await expect(phone.getByText(he.common.genericError)).toHaveCount(0);
+  await other.close();
+});
+
 test.describe("nothing free", () => {
   test.use({ freeMinutes: 0 });
 

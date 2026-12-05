@@ -90,7 +90,9 @@ src/
     session.ts          the session in localStorage; useSession()
     csp.ts              the page Content-Security-Policy, built per request
     me.ts               useMe(): /api/me as loading | anonymous | error | ready; applies
-                        the profile's theme
+                        the profile's theme; reloads on reloadMe() and on coming back
+    me-reload.ts        reloadMe(): every useMe() reads /api/me again; the API client
+                        calls it on a 403 that means the person's access changed
     theme.ts            theme ids, their theme-color, the cookie (server and client)
     use-theme.tsx       useTheme(), chooseTheme() (saves to the profile), applyTheme()
     flow.ts             pathFor(me): which screen a person belongs on; input rules

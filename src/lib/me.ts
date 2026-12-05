@@ -9,10 +9,11 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { api, type ApiResult, run, type Schemas } from "@/lib/api/client";
 import { forgetThisPerson } from "@/lib/forget";
+import { meEpoch, reloadMe, subscribeMeReload } from "@/lib/me-reload";
 import { disablePush, unsubscribeHere } from "@/lib/push";
 import { clearSession, subjectOf, useSession } from "@/lib/session";
 import { parseTheme } from "@/lib/theme";
@@ -27,46 +28,70 @@ export type MeState =
 const LOADING: MeState = { status: "loading" };
 const ANONYMOUS: MeState = { status: "anonymous" };
 
+type Result = { key: string; state: MeState };
+
 /**
  * Loads /api/me for the current session. The result is stable between
  * renders, so effects may depend on it. While a reload runs, the last
  * answer stays on screen.
+ *
+ * It reloads when reloadMe() is called (an answer that says the person's access
+ * changed) and when the app comes back to the screen, so a suspension or a new
+ * role shows without restarting the app (CR-8).
  */
 export function useMe(): MeState & { reload: () => void } {
   const session = useSession();
+  const epoch = useSyncExternalStore(subscribeMeReload, meEpoch, () => 0);
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; state: MeState } | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   // Refetch when someone logs in or out, not on every token refresh.
   const phase = session === undefined ? "hydrating" : session ? "in" : "out";
   const user = session ? subjectOf(session) : "";
-  const key = `${phase}:${user}:${attempt}`;
+  const mine = `in:${user}:`;
+  const key = `${phase}:${user}:${attempt}:${epoch}`;
 
   useEffect(() => {
     if (phase !== "in") return;
     let cancelled = false;
     run(api.GET("/api/me")).then((answer) => {
       if (cancelled) return;
-      if (answer.ok) {
-        // The profile's theme wins over this phone's cookie: it was chosen on some phone.
-        applyTheme(parseTheme(answer.data.theme));
-        setResult({ key, state: { status: "ready", me: answer.data } });
-      }
-      // A rejected refresh token already cleared the session (phase becomes "out").
-      // Anything else, a 401 included, is shown as an error: never a logout (CR-3).
-      else setResult({ key, state: { status: "error", code: answer.code } });
+      // The profile's theme wins over this phone's cookie: it was chosen on some phone.
+      if (answer.ok) applyTheme(parseTheme(answer.data.theme));
+      setResult((previous) => {
+        const last = previous && previous.state.status === "ready" && previous.key.startsWith(mine) ? previous : null;
+        if (answer.ok) {
+          // Unchanged: the same object, so nothing that depends on it runs again.
+          const same = last?.state.status === "ready" && JSON.stringify(last.state.me) === JSON.stringify(answer.data);
+          return same ? last : { key, state: { status: "ready", me: answer.data } };
+        }
+        // A rejected refresh token already cleared the session (phase becomes "out").
+        // A reload that failed for now keeps the last answer on screen. A first load
+        // that failed, a 401 included, is shown as an error: never a logout (CR-3).
+        return last ?? { key, state: { status: "error", code: answer.code } };
+      });
     });
     return () => {
       cancelled = true;
     };
-  }, [phase, key]);
+  }, [phase, key, mine]);
+
+  // Back on the screen: a role or a status may have changed meanwhile.
+  useEffect(() => {
+    if (phase !== "in") return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reloadMe();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [phase]);
 
   const state: MeState =
     phase === "hydrating"
       ? LOADING
       : phase === "out"
         ? ANONYMOUS
-        : result && (result.key === key || (result.state.status === "ready" && result.key.startsWith(`in:${user}:`)))
+        : result && (result.key === key || (result.state.status === "ready" && result.key.startsWith(mine)))
           ? result.state
           : LOADING;
 
