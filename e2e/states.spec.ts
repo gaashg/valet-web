@@ -169,7 +169,13 @@ test.describe("the offline shell (CR-11)", () => {
     const REQUEST = "/requests/00000000-0000-4000-8000-000000000000";
     await loginAs(page, seed, "dana", "/");
     await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
-    // The worker takes over open pages once it's active.
+    // The worker takes over open pages once it's active. A page that loaded while it
+    // was activating can miss that (clients.claim() saw no such client yet) and is
+    // only controlled from its next load, so load it again.
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    if (!(await page.evaluate(() => navigator.serviceWorker.controller !== null))) await page.reload();
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     // Its URL carries the build, which names the caches.
     expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toMatch(/\/sw\.js\?v=[A-Za-z0-9]+$/);
