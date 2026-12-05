@@ -81,6 +81,24 @@ test("the admin screens fit the phone and are accessible", async ({ page, seed }
   await expectAccessible(page);
 });
 
+// CR-25: the count under a message changes on every key, so a screen reader is
+// told only near the limit and at it.
+test("the message's length is spoken only near the limit", async ({ page, seed }) => {
+  const t = he.admin.messages;
+  await loginAsAdmin(page, seed);
+  await page.goto("/admin/messages");
+  const box = page.getByLabel(t.text, { exact: true });
+  const spoken = page.locator("[aria-live]").filter({ hasText: /\S/ });
+  await box.fill("א".repeat(479));
+  await expect(page.getByText(t.left(21))).toBeVisible();
+  expect(await page.getByText(t.left(21)).getAttribute("aria-live")).toBeNull();
+  await expect(spoken).toHaveCount(0);
+  await box.fill("א".repeat(480));
+  await expect(spoken).toHaveText(t.nearlyFull(20));
+  await box.fill("א".repeat(500));
+  await expect(spoken).toHaveText(t.full);
+});
+
 test("a suspended resident sees why, and nothing of the building", async ({ browser, page, seed }) => {
   await loginAsAdmin(page, seed);
   await page.goto("/admin/members");
@@ -278,10 +296,10 @@ test.describe("the plan editor", () => {
     await expect(page.getByText(he.admin.maps.marked(2, total))).toBeVisible();
     await expect(unsaved).toBeVisible();
 
-    const floors = page.getByRole("group", { name: he.admin.maps.floor });
-    await floors.getByRole("button", { name: he.admin.spots.floor("-2") }).click();
+    const floors = page.getByRole("radiogroup", { name: he.admin.maps.floor });
+    await floors.getByRole("radio", { name: he.admin.spots.floor("-2") }).click();
     await expect(unsaved).toHaveCount(0);
-    await floors.getByRole("button", { name: he.admin.spots.floor("-1") }).click();
+    await floors.getByRole("radio", { name: he.admin.spots.floor("-1") }).click();
     await expect(page.getByText(he.admin.maps.marked(2, total))).toBeVisible();
     await expect(unsaved).toBeVisible();
 

@@ -14,7 +14,7 @@ import { useRef, useState } from "react";
 
 import { MapEditor } from "@/components/admin/map-editor";
 import { ConfirmSheet } from "@/components/confirm-sheet";
-import { ChoiceChip } from "@/components/choice-chip";
+import { ChipRadioGroup } from "@/components/choice-chip";
 import { EmptyState } from "@/components/empty-state";
 import { Field } from "@/components/field";
 import { ScreenTitle } from "@/components/manage-shell";
@@ -147,13 +147,13 @@ export default function MapsPage() {
         <EmptyState Icon={MapIcon} body={he.admin.maps.empty} />
       ) : (
         <>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={he.admin.maps.floor}>
-            {maps.map((map) => (
-              <ChoiceChip key={map.id} selected={map.id === current?.id} onToggle={() => setChosen(map.id)}>
-                {he.admin.spots.floor(map.floor)}
-              </ChoiceChip>
-            ))}
-          </div>
+          <ChipRadioGroup
+            label={he.admin.maps.floor}
+            hideLabel
+            options={maps.map((map) => ({ value: map.id, label: he.admin.spots.floor(map.floor) }))}
+            value={current?.id ?? null}
+            onChange={setChosen}
+          />
           {current && (
             <section className="flex flex-col gap-3 rounded-card border-ink bg-surface p-4 shadow-hard-md">
               <div className="flex items-center justify-between gap-2">

@@ -24,7 +24,7 @@ test.describe("an owner with nothing published", () => {
     await page.getByRole("button", { name: he.mySpot.publish }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByRole("heading", { name: he.publish.title })).toBeVisible();
-    await sheet.getByRole("button", { name: he.publish.twoHours }).click();
+    await sheet.getByRole("radio", { name: he.publish.twoHours }).click();
     await expectAccessible(page);
     await sheet.getByRole("button", { name: he.publish.submit, exact: true }).click();
     await expect(page.getByText(he.publish.published("12"))).toBeVisible();

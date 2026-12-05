@@ -12,7 +12,7 @@ import type { Page } from "@playwright/test";
 
 import { he } from "../src/strings/he";
 
-import { expect, loginAs, test } from "./fixtures";
+import { expect, expectAccessible, loginAs, test } from "./fixtures";
 
 // The keyboard (and switch access): every control is reached with Tab, shows where the
 // focus is, and a sheet keeps the focus inside until it closes (WCAG 2.1.1, 2.4.3, 2.4.7).
@@ -86,4 +86,46 @@ test("search and book with the keyboard only; the sheet keeps the focus", async 
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(book).toBeFocused();
+});
+
+// CR-25: one choice among several is a radio group. Tab reaches the chosen one and
+// leaves the group in one step; the arrows move the choice, right to left.
+test("publish with the keyboard: the arrows move between the choices", async ({ page, seed }) => {
+  await loginAs(page, seed, "noa", "/my-spot");
+  const publish = page.getByRole("button", { name: he.mySpot.publish });
+  await publish.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog");
+
+  const when = sheet.getByRole("radiogroup", { name: he.publish.when });
+  const now = when.getByRole("radio", { name: he.publish.tabs.now });
+  const date = when.getByRole("radio", { name: he.publish.tabs.date });
+  const recurring = when.getByRole("radio", { name: he.publish.tabs.recurring });
+  await expect(now).toBeChecked();
+  await now.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(date).toBeFocused();
+  await expect(date).toBeChecked();
+  await expect(sheet.getByLabel(he.publish.date, { exact: true })).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(recurring).toBeChecked();
+  await expect(sheet.getByRole("group", { name: he.publish.weekdays })).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(now).toBeChecked();
+  await page.keyboard.press("ArrowRight");
+  await expect(recurring).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(now).toBeChecked();
+
+  // The next Tab skips the other two, to the chosen end time.
+  await page.keyboard.press("Tab");
+  const until = sheet.getByRole("radiogroup", { name: he.publish.untilWhen });
+  await expect(until.getByRole("radio").first()).toBeFocused();
+  await expect(until.getByRole("radio").first()).toBeChecked();
+  await page.keyboard.press("End");
+  await expect(until.getByRole("radio", { name: he.publish.custom })).toBeChecked();
+  await expect(sheet.getByLabel(he.publish.customEnd)).toBeVisible();
+  await page.keyboard.press("Shift+Tab");
+  await expect(now).toBeFocused();
+  await expectAccessible(page);
 });

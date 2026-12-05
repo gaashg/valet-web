@@ -11,7 +11,7 @@
 
 import { useState } from "react";
 
-import { ChoiceChip } from "@/components/choice-chip";
+import { ChipRadioGroup } from "@/components/choice-chip";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { Schemas } from "@/lib/api/client";
@@ -67,13 +67,14 @@ function ReasonForm({
   const [reason, setReason] = useState<Reason | null>(null);
   return (
     <>
-      <div className="flex flex-wrap gap-2.5" role="group" aria-label={title}>
-        {REASONS.map((value) => (
-          <ChoiceChip key={value} selected={reason === value} onToggle={() => setReason(value)}>
-            {he.mySpot.reasons[value]}
-          </ChoiceChip>
-        ))}
-      </div>
+      <ChipRadioGroup
+        label={title}
+        hideLabel
+        options={REASONS.map((value) => ({ value, label: he.mySpot.reasons[value] }))}
+        value={reason}
+        onChange={setReason}
+        className="gap-2.5"
+      />
       <SheetFooter>
         <Button variant="urgent" size="lg" disabled={!reason || busy} onClick={() => reason && onChoose(reason)}>
           {he.mySpot.reasonConfirm}

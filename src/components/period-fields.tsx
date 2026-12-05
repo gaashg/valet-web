@@ -12,10 +12,9 @@
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
-import { ChoiceChip } from "@/components/choice-chip";
+import { ChipRadioGroup } from "@/components/choice-chip";
 import { Field } from "@/components/field";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { type PeriodValue } from "@/lib/period";
 import { isLocalTime, localDate, type LocalDate } from "@/lib/time";
 import { useNow } from "@/lib/use-now";
@@ -59,16 +58,12 @@ export function PeriodFields({
   const { day, date, from, to } = value;
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <Label>{he.search.when}</Label>
-        <div className="flex flex-wrap gap-2">
-          {(["today", "tomorrow", "date"] as const).map((choice) => (
-            <ChoiceChip key={choice} selected={day === choice} onToggle={() => onChange({ ...value, day: choice })}>
-              {he.search[choice]}
-            </ChoiceChip>
-          ))}
-        </div>
-      </div>
+      <ChipRadioGroup
+        label={he.search.when}
+        options={(["today", "tomorrow", "date"] as const).map((choice) => ({ value: choice, label: he.search[choice] }))}
+        value={day}
+        onChange={(choice) => onChange({ ...value, day: choice })}
+      />
       {day === "date" && (
         <Field
           label={he.search.dateField}

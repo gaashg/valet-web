@@ -11,7 +11,7 @@
 
 import { useState } from "react";
 
-import { ChoiceChip } from "@/components/choice-chip";
+import { ChipRadioGroup } from "@/components/choice-chip";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
@@ -99,16 +99,16 @@ function ExtendForm({
         <SheetTitle>{he.history.extendTitle(booking.number)}</SheetTitle>
         <SheetDescription>{he.history.extendLimit(formatTime(limit))}</SheetDescription>
       </SheetHeader>
-      <div className="flex flex-wrap gap-2" role="group" aria-label={he.history.extendTitle(booking.number)}>
-        {choices.map((end, index) => (
-          <ChoiceChip key={end.toISOString()} selected={choice === index} onToggle={() => setChoice(index)}>
-            {he.history.extendTo(formatTime(end))}
-          </ChoiceChip>
-        ))}
-        <ChoiceChip selected={choice === "custom"} onToggle={() => setChoice("custom")}>
-          {he.history.newEnd}
-        </ChoiceChip>
-      </div>
+      <ChipRadioGroup<number | "custom">
+        label={he.history.extendTitle(booking.number)}
+        hideLabel
+        options={[
+          ...choices.map((end, index) => ({ value: index, label: he.history.extendTo(formatTime(end)) })),
+          { value: "custom", label: he.history.newEnd },
+        ]}
+        value={choice}
+        onChange={setChoice}
+      />
       {choice === "custom" && (
         <Field
           label={he.history.newEnd}

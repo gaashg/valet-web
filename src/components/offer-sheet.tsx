@@ -12,7 +12,7 @@
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 
-import { ChoiceChip } from "@/components/choice-chip";
+import { ChipRadioGroup } from "@/components/choice-chip";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -112,16 +112,15 @@ function OfferFlow({
         </SheetDescription>
       </SheetHeader>
       {several && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[15px] font-semibold">{he.requests.pickSpot}</legend>
-          <div className="flex flex-wrap gap-2">
-            {request.my_spots.map((s) => (
-              <ChoiceChip key={s.spot_id} selected={s.spot_id === spotId} onToggle={() => setSpotId(s.spot_id)}>
-                {[he.spot(s.number), placeOf(s)].filter(Boolean).join(" · ")}
-              </ChoiceChip>
-            ))}
-          </div>
-        </fieldset>
+        <ChipRadioGroup
+          label={he.requests.pickSpot}
+          options={request.my_spots.map((s) => ({
+            value: s.spot_id,
+            label: [he.spot(s.number), placeOf(s)].filter(Boolean).join(" · "),
+          }))}
+          value={spotId}
+          onChange={setSpotId}
+        />
       )}
       <SheetFooter>
         <Button variant="free" size="lg" disabled={busy || !online || !spot} onClick={offer}>

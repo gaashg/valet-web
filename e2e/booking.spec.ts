@@ -97,7 +97,7 @@ test("home shows a booking made on another phone when the app comes back", async
 // CR-21: typing a time asks the server once, when the typing stops.
 test("search asks once for a time typed in steps", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/search");
-  const tomorrow = page.getByRole("button", { name: he.search.tomorrow });
+  const tomorrow = page.getByRole("radio", { name: he.search.tomorrow });
   const settled = page.waitForResponse(/\/api\/search\?/);
   await tomorrow.click();
   await settled;
@@ -205,14 +205,14 @@ test.describe("search left open past midnight", () => {
     await page.clock.install({ time: night });
     await loginAs(page, seed, "dana", "/search");
     await expect(page.getByLabel(he.search.from)).toHaveValue("23:50");
-    await expect(page.getByRole("button", { name: he.search.today })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("radio", { name: he.search.today })).toBeChecked();
   });
 
   test("fields nobody changed move to the new day", async ({ page }) => {
     const asked = searchFrom(page, localPeriod(today, "00:10", "03:10").start);
     await page.clock.fastForward("20:00");
     await expect(page.getByLabel(he.search.from)).toHaveValue("00:10");
-    await expect(page.getByRole("button", { name: he.search.today })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("radio", { name: he.search.today })).toBeChecked();
     await asked;
   });
 

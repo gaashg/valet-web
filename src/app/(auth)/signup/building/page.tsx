@@ -10,7 +10,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
 import { ChoiceChip } from "@/components/choice-chip";
@@ -34,6 +34,7 @@ export default function SignupBuildingPage() {
   const [building, setBuilding] = useState<Schemas["BuildingPreviewOut"] | null>(null);
   const [checkedCode, setCheckedCode] = useState("");
   const [spots, setSpots] = useState<string[]>([]);
+  const spotsLabel = useId();
   const [noSpot, setNoSpot] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -105,10 +106,13 @@ export default function SignupBuildingPage() {
       {building && (
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-[20px] font-semibold">{he.signup.building(building.building_name)}</legend>
-          <p className="text-[15px] font-semibold">{he.signup.chooseSpots}</p>
+          <p id={spotsLabel} className="text-[15px] font-semibold">
+            {he.signup.chooseSpots}
+          </p>
           <p className="-mt-2 text-[13px] text-muted-foreground">{he.signup.chooseSpotsHint}</p>
           {building.spots.length === 0 && <p className="text-[15px]">{he.signup.noSpotsListed}</p>}
-          <div className="flex flex-wrap gap-2">
+          {/* The legend names the building; this names the chips (CR-25). */}
+          <div role="group" aria-labelledby={spotsLabel} className="flex flex-wrap gap-2">
             {building.spots.map((label) => (
               <ChoiceChip key={label} selected={spots.includes(label)} onToggle={() => toggleSpot(label)}>
                 {he.spot(label)}

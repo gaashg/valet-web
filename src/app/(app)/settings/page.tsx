@@ -13,7 +13,7 @@ import { BellRingIcon, ExternalLinkIcon, SendIcon } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useCurrentMe } from "@/components/app-shell";
-import { ChoiceChip } from "@/components/choice-chip";
+import { ChipRadioGroup } from "@/components/choice-chip";
 import { DeleteAccount } from "@/components/delete-account";
 import { LogoutEverywhere } from "@/components/logout-everywhere";
 import { Field } from "@/components/field";
@@ -97,18 +97,15 @@ export default function SettingsPage() {
 
         {both && (
           <div className="flex flex-col gap-2">
-            <p className="text-[15px] font-bold">{he.settings.preferred}</p>
-            <div className="flex flex-wrap gap-2">
-              {(["push", "telegram"] as const satisfies readonly Channel[]).map((channel) => (
-                <ChoiceChip
-                  key={channel}
-                  selected={settings.preferred_channel === channel}
-                  onToggle={() => settings.preferred_channel !== channel && void update({ preferred_channel: channel })}
-                >
-                  {channel === "push" ? he.settings.push.title : he.settings.telegram.title}
-                </ChoiceChip>
-              ))}
-            </div>
+            <ChipRadioGroup
+              label={he.settings.preferred}
+              options={(["push", "telegram"] as const satisfies readonly Channel[]).map((channel) => ({
+                value: channel,
+                label: channel === "push" ? he.settings.push.title : he.settings.telegram.title,
+              }))}
+              value={settings.preferred_channel}
+              onChange={(channel) => settings.preferred_channel !== channel && void update({ preferred_channel: channel })}
+            />
             <p className="text-[13px] text-muted-foreground">{he.settings.preferredHelp}</p>
           </div>
         )}

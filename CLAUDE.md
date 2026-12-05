@@ -105,6 +105,8 @@ src/
     sw.ts               the service worker's URL; ?v=<build> names its caches (CR-11)
     paths.ts            appPath(): a server-sent link as a path in this app, or "/"
                         (CR-27); public/sw.js has a copy, tested with the same table
+    radio-keys.ts       radioStep(): where an arrow, Home or End moves a radio group's
+                        choice, right to left (CR-25)
     image.ts            prepareImage(): redraws a plan photo (EXIF off, max 2400px, <4MB)
     use-load.ts         useLoad(): load, reload, keep last data while reloading; refreshes
                         on coming back and every minute on home, "off" for forms (CR-7)
@@ -173,7 +175,9 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
   - Sheets opened from state return the focus to the control that opened them (`SheetContent` does it). Keep that when adding a sheet.
   - Never put grey text (`text-muted-foreground`) on green (`bg-free`): it's below 4.5:1. Use the ink colour.
   - A control's accessible name must contain its visible text.
-  - A new screen gets an e2e check with `expectAccessible` and `expectPhoneLayout`.
+  - A new screen gets an e2e check with `expectAccessible` and `expectPhoneLayout`, and one `<h1>` (`expectHeadings`), with its tab title in a `layout.tsx` (CR-24).
+  - One choice among several is a radio group: `ChipRadioGroup`, or `radioKeys()` for one drawn another way (the publish tabs). A `ChoiceChip` on its own is a toggle (`aria-pressed`), for picking several or one thing on and off (CR-25).
+  - A live region speaks every change. Don't put `aria-live` on text that changes on every key; say only what matters (the message counter, CR-25).
 - **Times.** Never format or parse times with `Date` methods or the browser's zone. Use `lib/time.ts`: everything is shown and picked in `Asia/Jerusalem`, and sent to the API as UTC ISO strings.
 - **Effects.** The React Compiler lint rules are on. Don't call `setState` synchronously in an effect: derive the value, or set it in a `.then` callback.
 - **Errors (CR-22).** A failed action that the person confirmed in a `ConfirmSheet` returns its message from `onConfirm`; the sheet stays open and shows it. A form shows its error in a `Notice`. A toast is for the rest: errors are announced at once and stay 8 seconds, news 4.

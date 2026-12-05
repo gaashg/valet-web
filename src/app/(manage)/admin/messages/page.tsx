@@ -12,7 +12,7 @@
 import { SendIcon } from "lucide-react";
 import { useId, useState } from "react";
 
-import { ChoiceChip } from "@/components/choice-chip";
+import { ChipRadioGroup } from "@/components/choice-chip";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { ScreenTitle, useManage } from "@/components/manage-shell";
 import { Notice } from "@/components/notice";
@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
 const MAX_LENGTH = 500; // the server's limit
+const WARN_AT = 20; // characters left when a screen reader is told
 const loadMembers = () => run(api.GET("/api/admin/members"));
 
 // Design 10.2, screen 23: a message to one resident or to the whole building. Each
@@ -85,17 +86,15 @@ export default function MessagesPage() {
         className="flex flex-col gap-4 rounded-card border-ink bg-surface p-4 shadow-hard-md"
         noValidate
       >
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[15px] font-semibold">{t.to}</legend>
-          <div className="flex flex-wrap gap-2">
-            <ChoiceChip selected={toAll} onToggle={() => setToAll(true)}>
-              {t.all}
-            </ChoiceChip>
-            <ChoiceChip selected={!toAll} onToggle={() => setToAll(false)}>
-              {t.one}
-            </ChoiceChip>
-          </div>
-        </fieldset>
+        <ChipRadioGroup
+          label={t.to}
+          options={[
+            { value: "all", label: t.all },
+            { value: "one", label: t.one },
+          ]}
+          value={toAll ? "all" : "one"}
+          onChange={(to) => setToAll(to === "all")}
+        />
 
         {!toAll &&
           (residents.length === 0 ? (
@@ -133,8 +132,13 @@ export default function MessagesPage() {
             onChange={(event) => setText(event.target.value)}
             aria-describedby={`${textId}-left`}
           />
-          <p id={`${textId}-left`} className="text-[13px] text-muted-foreground" aria-live="polite">
+          <p id={`${textId}-left`} className="text-[13px] text-muted-foreground">
             {t.left(MAX_LENGTH - text.length)}
+          </p>
+          {/* The count above changes on every key, too often to speak. This says
+              it twice: near the limit, and at it (CR-25). */}
+          <p className="sr-only" aria-live="polite">
+            {MAX_LENGTH - text.length <= 0 ? t.full : MAX_LENGTH - text.length <= WARN_AT ? t.nearlyFull(WARN_AT) : ""}
           </p>
         </div>
 

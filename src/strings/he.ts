@@ -519,7 +519,9 @@ export const he = {
   publish: {
     title: "פרסום זמינות",
     spot: "החנייה",
+    when: "מתי",
     tabs: { now: "עכשיו", date: "תאריך", recurring: "קבוע" },
+    untilWhen: "עד מתי",
     twoHours: "שעתיים",
     until: (time: string) => `עד ${time}`,
     tomorrowAt: (time: string) => `עד מחר ${time}`,
@@ -1087,6 +1089,9 @@ export const he = {
       noMembers: "אין עוד דיירים פעילים בבניין.",
       text: "ההודעה",
       left: (count: number) => `נשארו ${count} תווים.`,
+      // Spoken by a screen reader near the limit, not on every key.
+      nearlyFull: (count: number) => `נשארו ${count} תווים או פחות.`,
+      full: "ההודעה הגיעה לאורך המרבי.",
       how: "ההודעה מגיעה לכל דייר בערוץ ההתראות המועדף: התראה בטלפון או טלגרם. בלי ערוץ, היא נשלחת במייל.",
       limit: "ביממה: עד 3 הודעות לכל הבניין, ועד 10 הודעות לאותו דייר.",
       private: "ביומן הפעולות נשמר רק שנשלחה הודעה ולכמה דיירים, בלי הטקסט.",

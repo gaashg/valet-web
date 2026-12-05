@@ -9,9 +9,9 @@
 
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import { ChoiceChip } from "@/components/choice-chip";
+import { ChipRadioGroup, radioKeys } from "@/components/choice-chip";
 import { DayTimeline } from "@/components/day-timeline";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
@@ -42,7 +42,8 @@ import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
 type Availability = Schemas["AvailabilityOut"];
-type Tab = "now" | "date" | "recurring";
+const TABS = ["now", "date", "recurring"] as const;
+type Tab = (typeof TABS)[number];
 type Period = { start: Date; end: Date };
 
 // The shortest free time the server takes (WINDOW_TOO_SHORT).
@@ -130,6 +131,12 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
   const [validUntil, setValidUntil] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const weekdaysId = useId();
+
+  function pickTab(value: Tab) {
+    setTab(value);
+    setError(null);
+  }
 
   const spot = spots.find((s) => s.spot_id === spotId)!;
   const period = periodAt(now);
@@ -199,29 +206,30 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       {spots.length > 1 && (
-        <div className="flex flex-col gap-2">
-          <Label>{he.publish.spot}</Label>
-          <div className="flex flex-wrap gap-2">
-            {spots.map((s) => (
-              <ChoiceChip key={s.spot_id} selected={s.spot_id === spotId} onToggle={() => setSpotId(s.spot_id)}>
-                {he.spot(s.number)}
-              </ChoiceChip>
-            ))}
-          </div>
-        </div>
+        <ChipRadioGroup
+          label={he.publish.spot}
+          options={spots.map((s) => ({ value: s.spot_id, label: he.spot(s.number) }))}
+          value={spotId}
+          onChange={setSpotId}
+        />
       )}
 
-      <div role="tablist" aria-label={he.publish.title} className="grid grid-cols-3 gap-1 rounded-full border-ink bg-chip p-1">
-        {(["now", "date", "recurring"] as const).map((value) => (
+      {/* Drawn as tabs, but one choice among three that changes the fields below:
+          a radio group, with the arrows (CR-25). */}
+      <div
+        role="radiogroup"
+        aria-label={he.publish.when}
+        onKeyDown={radioKeys(TABS, pickTab)}
+        className="grid grid-cols-3 gap-1 rounded-full border-ink bg-chip p-1"
+      >
+        {TABS.map((value) => (
           <button
             key={value}
             type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => {
-              setTab(value);
-              setError(null);
-            }}
+            role="radio"
+            aria-checked={tab === value}
+            tabIndex={tab === value ? 0 : -1}
+            onClick={() => pickTab(value)}
             className={cn(
               "min-h-12 rounded-full text-[15px] font-semibold",
               tab === value && "border-2 border-ink bg-surface font-bold",
@@ -234,16 +242,13 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
 
       {tab === "now" && (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
-            {quick.map((q) => (
-              <ChoiceChip key={q.id} selected={quickId === q.id} onToggle={() => setQuickId(q.id)}>
-                {q.label}
-              </ChoiceChip>
-            ))}
-            <ChoiceChip selected={quickId === "custom"} onToggle={() => setQuickId("custom")}>
-              {he.publish.custom}
-            </ChoiceChip>
-          </div>
+          <ChipRadioGroup
+            label={he.publish.untilWhen}
+            hideLabel
+            options={[...quick.map((q) => ({ value: q.id, label: q.label })), { value: "custom", label: he.publish.custom }]}
+            value={quickId}
+            onChange={setQuickId}
+          />
           {quickId === "custom" && (
             <Field
               label={he.publish.customEnd}
@@ -275,8 +280,9 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
       {tab === "recurring" && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-2">
-            <Label>{he.publish.weekdays}</Label>
-            <div className="grid grid-cols-7 gap-1">
+            <Label id={weekdaysId}>{he.publish.weekdays}</Label>
+            {/* Several days can be on, so these stay toggles; the group gives them a name. */}
+            <div role="group" aria-labelledby={weekdaysId} className="grid grid-cols-7 gap-1">
               {WEEK.map((day) => (
                 <button
                   key={day}

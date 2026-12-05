@@ -12,7 +12,7 @@
 import { CopyIcon, MessageCircleIcon, Share2Icon } from "lucide-react";
 import { useState } from "react";
 
-import { ChoiceChip } from "@/components/choice-chip";
+import { ChipRadioGroup, ChoiceChip } from "@/components/choice-chip";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
@@ -176,20 +176,20 @@ export function InviteSheet({
           </div>
         ) : (
           <form onSubmit={create} className="flex flex-col gap-4" noValidate>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-[15px] font-semibold">{he.admin.invite.kind}</legend>
-              <div className="flex flex-wrap gap-2">
-                <ChoiceChip selected={kind === "add"} onToggle={() => setKind("add")}>
-                  {he.admin.invite.kindAdd}
-                </ChoiceChip>
-                <ChoiceChip selected={kind === "replace"} onToggle={() => setKind("replace")}>
-                  {he.admin.invite.kindReplace}
-                </ChoiceChip>
-              </div>
+            <div className="flex flex-col gap-2">
+              <ChipRadioGroup
+                label={he.admin.invite.kind}
+                options={[
+                  { value: "add", label: he.admin.invite.kindAdd },
+                  { value: "replace", label: he.admin.invite.kindReplace },
+                ]}
+                value={kind}
+                onChange={setKind}
+              />
               <p className="text-[13px] text-muted-foreground">
                 {kind === "add" ? he.admin.invite.kindAddHint : he.admin.invite.kindReplaceHint}
               </p>
-            </fieldset>
+            </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-[15px] font-semibold">{he.admin.invite.spots}</legend>
               {spotNumbers.length === 0 ? (
