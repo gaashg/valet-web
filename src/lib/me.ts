@@ -86,6 +86,22 @@ export async function logout(): Promise<void> {
 }
 
 /**
+ * Log out of every device (design 7.4.2, CR-9): for a lost phone, or one borrowed to
+ * log in. The server ends every session and drops every push subscription of the
+ * account; the other phones are logged out at their next request. Only a logout the
+ * server confirms ends the session here: a failed one must not look done.
+ */
+export async function logoutEverywhere(): Promise<ApiResult<unknown>> {
+  const answer = await run(api.POST("/api/auth/logout", { body: { scope: "global" } }));
+  if (answer.ok) {
+    await unsubscribeHere().catch(() => null);
+    clearSession();
+    forgetThisPerson();
+  }
+  return answer;
+}
+
+/**
  * Delete the account (design 6.6). The server ends the person's bookings, links and
  * requests and deletes everything about them; this phone then forgets the session
  * and its push subscription.

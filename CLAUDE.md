@@ -75,6 +75,7 @@ src/
     switch-row.tsx      an on/off setting row
     vacate-button.tsx   "פיניתי" with its confirmation
     delete-account.tsx  "מחיקת החשבון" with what it ends, and a confirm sheet
+    logout-everywhere.tsx "להתנתק מכל המכשירים", with a confirm sheet
     toy-car.tsx         the toy car and the road strip of the home card
     ticket.tsx          the "כרטיס חניון" notches and tear line (hidden in other themes)
     meter.tsx           the "מדחן" dial and curb stripes

@@ -9,6 +9,7 @@
 
 import { he } from "../src/strings/he";
 
+import { E2E_WEB } from "./env";
 import { expect, expectAccessible, expectPhoneLayout, lastEmail, loginAs, open, test } from "./fixtures";
 
 test("welcome: right to left, fits the phone, accessible", async ({ page, seed }) => {
@@ -47,6 +48,27 @@ test("logging out forgets the person's links and any invite on this phone", asyn
   await expect(page).toHaveURL(/\/welcome$/);
   const left = await page.evaluate(() => [window.localStorage.getItem("valet.session"), window.localStorage.getItem("valet.guestLinks")]);
   expect(left).toEqual([null, null]);
+});
+
+// CR-9: a lost phone is logged out at its next request, not when its token expires.
+test("logging out of every device logs the other phone out too", async ({ browser, page, seed }) => {
+  const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+  const lost = await other.newPage();
+  await loginAs(lost, seed, "dana", "/");
+  await expect(lost.getByText(he.header.hello("דנה"))).toBeVisible();
+
+  await loginAs(page, seed, "dana", "/settings");
+  await page.getByRole("button", { name: he.logoutEverywhere.button }).click();
+  await expect(page.getByText(he.logoutEverywhere.question)).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("dialog").getByRole("button", { name: he.logoutEverywhere.confirm }).click();
+  await expect(page).toHaveURL(/\/welcome$/);
+  expect(await page.evaluate(() => window.localStorage.getItem("valet.session"))).toBeNull();
+
+  await lost.reload();
+  await expect(lost).toHaveURL(/\/welcome$/);
+  expect(await lost.evaluate(() => window.localStorage.getItem("valet.session"))).toBeNull();
+  await other.close();
 });
 
 test("a wrong password says so", async ({ page, seed }) => {

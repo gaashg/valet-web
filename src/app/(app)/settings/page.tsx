@@ -15,6 +15,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useCurrentMe } from "@/components/app-shell";
 import { ChoiceChip } from "@/components/choice-chip";
 import { DeleteAccount } from "@/components/delete-account";
+import { LogoutEverywhere } from "@/components/logout-everywhere";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
@@ -182,6 +183,7 @@ export default function SettingsPage() {
       </Card>
 
       <Card title={he.deleteAccount.title}>
+        <LogoutEverywhere />
         <DeleteAccount />
       </Card>
     </>

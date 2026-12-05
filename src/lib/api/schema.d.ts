@@ -225,7 +225,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Logout */
+        /**
+         * Logout
+         * @description End this session ("local"), or every session of the account ("global").
+         *
+         *     A session that is already gone is a successful logout. A global logout that
+         *     Supabase Auth couldn't carry out answers 429 or 503, so nobody believes a lost
+         *     phone was logged out when it wasn't (web CR-9). One that worked also refuses
+         *     the access tokens already issued, and stops push on every device.
+         */
         post: operations["logout_api_auth_logout_post"];
         delete?: never;
         options?: never;
@@ -3755,6 +3763,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

@@ -541,6 +541,7 @@
           "auth"
         ],
         "summary": "Logout",
+        "description": "End this session (\"local\"), or every session of the account (\"global\").\n\nA session that is already gone is a successful logout. A global logout that\nSupabase Auth couldn't carry out answers 429 or 503, so nobody believes a lost\nphone was logged out when it wasn't (web CR-9). One that worked also refuses\nthe access tokens already issued, and stops push on every device.",
         "operationId": "logout_api_auth_logout_post",
         "requestBody": {
           "content": {
@@ -572,6 +573,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
