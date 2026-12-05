@@ -124,10 +124,11 @@ function Header({ me }: { me: Me }) {
   const unread = useUnread();
   const toy = useTheme() === "toy";
 
-  // Once per app start: re-send this phone's push subscription, if it has one.
+  // Once per app start, and per person: re-send this phone's push subscription, if it's theirs.
+  const userId = me.user_id;
   useEffect(() => {
-    void syncPush();
-  }, []);
+    void syncPush(userId);
+  }, [userId]);
 
   return (
     <header className="flex items-center justify-between px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-2.5">

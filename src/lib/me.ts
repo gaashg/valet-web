@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { api, type ApiResult, run, type Schemas } from "@/lib/api/client";
 import { forgetThisPerson } from "@/lib/forget";
-import { currentSubscription, disablePush } from "@/lib/push";
+import { disablePush, unsubscribeHere } from "@/lib/push";
 import { clearSession, subjectOf, useSession } from "@/lib/session";
 import { parseTheme } from "@/lib/theme";
 import { applyTheme } from "@/lib/use-theme";
@@ -93,8 +93,7 @@ export async function logout(): Promise<void> {
 export async function deleteAccount(): Promise<ApiResult<unknown>> {
   const answer = await run(api.DELETE("/api/me"));
   if (answer.ok) {
-    const subscription = await currentSubscription().catch(() => null);
-    await subscription?.unsubscribe().catch(() => false);
+    await unsubscribeHere().catch(() => null);
     clearSession();
     forgetThisPerson();
   }

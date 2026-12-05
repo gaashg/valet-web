@@ -25,7 +25,7 @@ import { toast } from "@/components/ui/toast";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { refreshUnread } from "@/lib/notifications";
-import { currentSubscription, disablePush, enablePush, pushSupport, readPushEnv } from "@/lib/push";
+import { disablePush, enablePush, pushSupport, readPushEnv, subscribedFor } from "@/lib/push";
 import { isLocalTime } from "@/lib/time";
 import { useLoad } from "@/lib/use-load";
 import { he } from "@/strings/he";
@@ -245,19 +245,21 @@ type SectionProps = {
 };
 
 function PushSection({ settings, onChange, busy, setBusy }: SectionProps) {
+  const me = useCurrentMe();
   const support = usePushSupport();
   // Whether this phone is subscribed. Checked once; the buttons below keep it current.
   const [subscribed, setSubscribed] = useState<boolean | null>(null);
 
+  const userId = me.user_id;
   useEffect(() => {
-    currentSubscription().then((found) => setSubscribed(found !== null));
-  }, []);
+    subscribedFor(userId).then(setSubscribed);
+  }, [userId]);
 
   async function enable() {
     if (!settings.vapid_public_key) return;
     setBusy(true);
     // Straight from the tap: the permission prompt needs it.
-    const answer = await enablePush(settings.vapid_public_key);
+    const answer = await enablePush(settings.vapid_public_key, me.user_id);
     setBusy(false);
     if (answer.ok) {
       onChange(answer.data);
