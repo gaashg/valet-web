@@ -881,6 +881,7 @@ export const he = {
         left: "לא בבניין",
       },
       admin: "ועד הבית",
+      adminNote: "שינויים בחברי ועד הבית נעשים דרך מנהל המערכת.",
       noName: "בלי שם",
       noSpots: "בלי חנייה",
       call: (name: string) => `חיוג אל ${name}`,

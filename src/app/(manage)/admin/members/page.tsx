@@ -36,13 +36,17 @@ const loadPage = async () => {
   return { ok: true as const, data: { members: members.data, spots: spots.data } };
 };
 
-/** What the committee can do from each status (the server checks again). */
+/**
+ * What the committee can do from each status (the server checks again). Another
+ * admin is changed only by the system admin (design 3.1), so none (CR-12).
+ */
 function actionsFor(member: Member): Action[] {
+  if (member.role === "building_admin") return [];
   switch (member.status) {
     case "pending":
       return ["approve", "reject"];
     case "active":
-      return member.role === "building_admin" ? ["suspend", "left"] : ["make_admin", "suspend", "left"];
+      return ["make_admin", "suspend", "left"];
     case "suspended":
       return ["approve", "left"];
     default:
@@ -139,6 +143,9 @@ export default function MembersPage() {
                 <p className="text-[13px]">
                   <bdi dir="ltr">{member.phone}</bdi>
                 </p>
+              )}
+              {member.user_id !== me.user_id && member.role === "building_admin" && (
+                <p className="text-[13px] text-muted-foreground">{he.admin.members.adminNote}</p>
               )}
               {member.user_id !== me.user_id && actionsFor(member).length > 0 && (
                 <div className="flex flex-wrap gap-2">

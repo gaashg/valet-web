@@ -66,6 +66,20 @@ test("a suspended resident sees why, and nothing of the building", async ({ brow
   await other.close();
 });
 
+// CR-12: only the system admin changes another admin, so the row offers nothing.
+test("another admin's row has no actions, and says who can change it", async ({ page, seed }) => {
+  await loginAsAdmin(page, seed);
+  await page.goto("/admin/members");
+  const dana = page.getByRole("listitem").filter({ hasText: "דנה" });
+  await dana.getByRole("button", { name: he.admin.members.actions.make_admin }).click();
+  await page.getByRole("button", { name: he.common.confirm }).click();
+  await expect(page.getByText(he.admin.members.done.make_admin)).toBeVisible();
+
+  await expect(dana.getByText(he.admin.members.adminNote)).toBeVisible();
+  await expect(dana.getByRole("button")).toHaveCount(0);
+  await expectAccessible(page);
+});
+
 // CR-8: suspended while the app is open, the next screen says why, not "something went wrong".
 test("a resident suspended while the app is open is sent to the inactive screen", async ({ browser, page, seed }) => {
   const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
