@@ -12,9 +12,14 @@ import type { NextConfig } from "next";
 // The browser talks only to this app's origin. /api/* is forwarded to the
 // Python server (design 4.2), so the API needs no CORS and the session header
 // never leaves the origin in the browser.
-const apiOrigin = process.env.API_ORIGIN ?? (process.env.VERCEL ? undefined : "http://127.0.0.1:8000");
+// An empty value, as a copied .env.example has it, counts as unset (CR-30).
+const configured = process.env.API_ORIGIN?.trim() || undefined;
+const apiOrigin = configured ?? (process.env.VERCEL ? undefined : "http://127.0.0.1:8000");
 if (!apiOrigin) {
-  throw new Error("API_ORIGIN is not set. Set it in the Vercel project's environment variables.");
+  throw new Error("API_ORIGIN is not set. On Vercel, set it in the project's environment variables.");
+}
+if (!URL.canParse(apiOrigin) || !/^https?:$/.test(new URL(apiOrigin).protocol)) {
+  throw new Error(`API_ORIGIN is not an http(s) URL: ${apiOrigin}`);
 }
 
 const nextConfig: NextConfig = {
