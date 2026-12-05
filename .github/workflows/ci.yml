@@ -79,7 +79,8 @@ jobs:
       - run: npm ci
       - run: npm run gen:api
       - name: Types match the server
-        run: git diff --exit-code -- src/lib/api/schema.d.ts || (echo "::error::Run 'npm run gen:api' with valet-api checked out at ../parking-api, and commit the result." && exit 1)
+        # openapi.json too, so a hand edit of the readable copy fails here (CR-35).
+        run: git diff --exit-code -- src/lib/api/schema.d.ts openapi.json || (echo "::error::Run 'npm run gen:api' with valet-api checked out at ../parking-api, and commit the result." && exit 1)
 
   # End-to-end: this app's production build on two phones (Chromium as Android, WebKit
   # as iPhone), against valet-api's main with a throwaway database. See e2e/README.md.
