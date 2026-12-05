@@ -122,6 +122,59 @@ test("offline: the banner shows, and goes when the connection is back", async ({
   await expect(banner).toHaveCount(0);
 });
 
+// CR-29: offline, what would call the server is off, and nothing waits for a timeout.
+test("offline: the settings switches and buttons are off until the connection is back", async ({ context, page, seed }) => {
+  await loginAs(page, seed, "dana", "/settings");
+  const switches = page.getByRole("switch");
+  await expect(switches.first()).toBeEnabled();
+  const count = await switches.count();
+  expect(count).toBeGreaterThan(0);
+  await context.setOffline(true);
+  for (let i = 0; i < count; i++) await expect(switches.nth(i)).toBeDisabled();
+  await context.setOffline(false);
+  await expect(switches.first()).toBeEnabled();
+});
+
+test("offline: the guest page turns its button off and says why", async ({ context, page, seed }) => {
+  void seed;
+  const view = {
+    released: false,
+    building: "בניין הבדיקות",
+    booker: "דנה",
+    instructions: "",
+    address: "",
+    spots: [
+      {
+        booking_id: "b-1",
+        number: "3",
+        floor: "-1",
+        entrance: null,
+        start: new Date().toISOString(),
+        end: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+        state: "free",
+        claimed_at: null,
+        can_vacate: false,
+      },
+    ],
+    plans: [],
+  };
+  await page.route("**/api/pass/view", (route) => route.fulfill({ json: view }));
+  await page.goto(`/g#${"a".repeat(22)}`);
+  const card = page.locator("#spot-b-1");
+  const park = card.getByRole("button", { name: he.guests.park });
+  await expect(park).toBeEnabled();
+  await expect(card.getByText(he.guests.offline)).toHaveCount(0);
+
+  await context.setOffline(true);
+  await expect(park).toBeDisabled();
+  await expect(card.getByText(he.guests.offline)).toBeVisible();
+  await expectAccessible(page);
+
+  await context.setOffline(false);
+  await expect(park).toBeEnabled();
+  await expect(card.getByText(he.guests.offline)).toHaveCount(0);
+});
+
 test("empty screens say what will appear there", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/notifications");
   await expect(page.getByText(he.notifications.empty)).toBeVisible();

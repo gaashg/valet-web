@@ -80,7 +80,7 @@ export function MfaGate({ onVerified }: { onVerified: () => void }) {
       ) : !factorId ? (
         <>
           {error && <Notice tone="error">{error}</Notice>}
-          <Button size="lg" onClick={enroll} disabled={busy}>
+          <Button size="lg" onClick={enroll} disabled={busy} needsNetwork>
             {he.mfa.start}
           </Button>
         </>

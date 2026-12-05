@@ -99,6 +99,7 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-2">
             <ChipRadioGroup
               label={he.settings.preferred}
+              needsNetwork
               options={(["push", "telegram"] as const satisfies readonly Channel[]).map((channel) => ({
                 value: channel,
                 label: channel === "push" ? he.settings.push.title : he.settings.telegram.title,
@@ -110,7 +111,7 @@ export default function SettingsPage() {
           </div>
         )}
 
-        <Button variant="surface" disabled={busy} onClick={sendTest}>
+        <Button variant="surface" disabled={busy} onClick={sendTest} needsNetwork>
           <SendIcon strokeWidth={2.6} aria-hidden />
           {he.settings.test}
         </Button>
@@ -228,7 +229,7 @@ function RequestHours({
         {valid ? he.settings.requestHoursHelp : he.settings.requestHoursOrder}
       </p>
       {changed && (
-        <Button variant="surface" disabled={busy || !valid} onClick={() => onSave(from, to)}>
+        <Button variant="surface" disabled={busy || !valid} onClick={() => onSave(from, to)} needsNetwork>
           {he.settings.requestHoursSave}
         </Button>
       )}
@@ -291,7 +292,7 @@ function PushSection({ settings, onChange, busy, setBusy }: SectionProps) {
     body = (
       <>
         <Status>{he.settings.push.on}</Status>
-        <Button variant="surface" disabled={busy} onClick={disable}>
+        <Button variant="surface" disabled={busy} onClick={disable} needsNetwork>
           {he.settings.push.disable}
         </Button>
       </>
@@ -313,7 +314,7 @@ function PushSection({ settings, onChange, busy, setBusy }: SectionProps) {
     body = <Notice tone="error">{he.settings.push.denied}</Notice>;
   } else {
     body = (
-      <Button disabled={busy} onClick={enable}>
+      <Button disabled={busy} onClick={enable} needsNetwork>
         <BellRingIcon strokeWidth={2.6} aria-hidden />
         {he.settings.push.enable}
       </Button>
@@ -369,7 +370,7 @@ function TelegramSection({ settings, onChange, reload, busy, setBusy }: SectionP
     body = (
       <>
         <Status>{he.settings.telegram.connected}</Status>
-        <Button variant="surface" disabled={busy} onClick={disconnect}>
+        <Button variant="surface" disabled={busy} onClick={disconnect} needsNetwork>
           {he.settings.telegram.disconnect}
         </Button>
       </>
@@ -390,7 +391,7 @@ function TelegramSection({ settings, onChange, reload, busy, setBusy }: SectionP
     );
   } else {
     body = (
-      <Button variant="surface" disabled={busy} onClick={connect}>
+      <Button variant="surface" disabled={busy} onClick={connect} needsNetwork>
         <SendIcon strokeWidth={2.6} aria-hidden />
         {he.settings.telegram.connect}
       </Button>

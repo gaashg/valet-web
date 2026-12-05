@@ -10,6 +10,7 @@
 import { CheckIcon } from "lucide-react";
 import { useId } from "react";
 
+import { useOnline } from "@/lib/online";
 import { radioStep } from "@/lib/radio-keys";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +26,7 @@ export function ChoiceChip({
   children,
   className,
   radio,
+  needsNetwork = false,
 }: {
   selected: boolean;
   onToggle: () => void;
@@ -32,16 +34,20 @@ export function ChoiceChip({
   className?: string;
   /** Set by ChipRadioGroup: a radio, in the Tab order only when it's the group's stop. */
   radio?: { tabStop: boolean };
+  /** A chip that saves at once: off while offline (CR-29). */
+  needsNetwork?: boolean;
 }) {
+  const online = useOnline();
   return (
     <button
       type="button"
+      disabled={needsNetwork && !online}
       {...(radio
         ? { role: "radio", "aria-checked": selected, tabIndex: radio.tabStop ? 0 : -1 }
         : { "aria-pressed": selected })}
       onClick={onToggle}
       className={cn(
-        "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-ink px-4 flat:border-2 text-[15px] font-semibold shadow-hard-sm transition-transform duration-75 active:translate-y-[3px] active:shadow-none",
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-ink px-4 flat:border-2 text-[15px] font-semibold shadow-hard-sm transition-transform duration-75 active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-55",
         selected ? "bg-free" : "bg-surface",
         className,
       )}
@@ -80,9 +86,12 @@ export function ChipRadioGroup<T extends string | number>({
   value,
   onChange,
   hideLabel = false,
+  needsNetwork = false,
   className,
 }: {
   label: React.ReactNode;
+  /** Each choice saves at once: off while offline (CR-29). */
+  needsNetwork?: boolean;
   /** The label for screen readers only, when the sheet's title already says it. */
   hideLabel?: boolean;
   options: readonly { value: T; label: React.ReactNode }[];
@@ -105,6 +114,7 @@ export function ChipRadioGroup<T extends string | number>({
             selected={option.value === value}
             onToggle={() => onChange(option.value)}
             radio={{ tabStop: option.value === stop }}
+            needsNetwork={needsNetwork}
           >
             {option.label}
           </ChoiceChip>

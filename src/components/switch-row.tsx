@@ -9,9 +9,13 @@
 
 "use client";
 
+import { useOnline } from "@/lib/online";
 import { cn } from "@/lib/utils";
 
-/** An on/off setting: a label, a line of help and a switch, as one 48px button. */
+/**
+ * An on/off setting: a label, a line of help and a switch, as one 48px button.
+ * Each one saves at once, so it's off while offline (CR-29).
+ */
 export function SwitchRow({
   label,
   help,
@@ -25,12 +29,13 @@ export function SwitchRow({
   disabled: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const online = useOnline();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      disabled={disabled}
+      disabled={disabled || !online}
       onClick={() => onChange(!checked)}
       className="flex min-h-12 items-center gap-3 text-start disabled:opacity-60"
     >

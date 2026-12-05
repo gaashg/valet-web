@@ -37,6 +37,19 @@ async function loginAsAdmin(page: Page, seed: Seed): Promise<void> {
   await expect(page).toHaveURL(/\/$/);
 }
 
+// CR-29: a confirm sheet's button calls the server, so it's off while offline.
+test("offline: the admin's confirm button is off until the connection is back", async ({ context, page, seed }) => {
+  await loginAsAdmin(page, seed);
+  await open(page, "/admin/settings");
+  await page.getByRole("button", { name: he.admin.settings.rotate }).click();
+  const confirm = page.getByRole("dialog").getByRole("button", { name: he.admin.settings.rotate });
+  await expect(confirm).toBeEnabled();
+  await context.setOffline(true);
+  await expect(confirm).toBeDisabled();
+  await context.setOffline(false);
+  await expect(confirm).toBeEnabled();
+});
+
 // CR-24: the greeting isn't a heading; each screen has one h1 and its own tab title.
 test("every resident screen has one h1 and its own title", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/");

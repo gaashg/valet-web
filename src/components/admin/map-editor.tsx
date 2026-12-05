@@ -264,7 +264,7 @@ export function MapEditor({
         </Button>
       )}
       {changes.length > 0 && <p className="text-[13px] font-semibold">{he.admin.maps.unsaved}</p>}
-      <Button size="lg" onClick={save} disabled={busy || changes.length === 0}>
+      <Button size="lg" onClick={save} disabled={busy || changes.length === 0} needsNetwork>
         {he.admin.maps.saveMarks}
       </Button>
     </div>

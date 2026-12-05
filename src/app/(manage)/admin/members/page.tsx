@@ -163,6 +163,7 @@ export default function MembersPage() {
                       key={action}
                       variant={action === "approve" ? "free" : "surface"}
                       disabled={busy}
+                      needsNetwork
                       onClick={() => (CONFIRM[action] ? setPending({ member, action }) : actNow(member, action))}
                     >
                       {he.admin.members.actions[action]}

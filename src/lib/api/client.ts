@@ -115,13 +115,21 @@ function localError(status: number, code: string): Response {
   return new Response(JSON.stringify({ code }), { status, headers: { "Content-Type": "application/json" } });
 }
 
+/** The browser knows it has no network (navigator.onLine is false). */
+export function isOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
 /**
  * fetch for the API client: adds the token, refreshes early, and retries once
  * after a 401. When a refresh fails for a passing reason, a dead token is never
  * sent: the answer is a local 503, so nothing reads it as "logged out".
+ * Offline, it fails at once, as fetch does, so run() answers NETWORK without
+ * waiting for a request that can't leave (CR-29).
  */
 export function createAuthFetch(baseUrl = "") {
   return async function authFetch(request: Request): Promise<Response> {
+    if (isOffline()) throw new TypeError("Offline");
     if (PUBLIC_PATHS.has(new URL(request.url).pathname)) return fetch(request);
     // A caller's own token (the login's two-factor step, before anything is stored).
     if (request.headers.has("Authorization")) return fetch(request);

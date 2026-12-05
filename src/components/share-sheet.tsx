@@ -181,7 +181,7 @@ export function SharePanel({
           <SheetTitle className="text-[19px] leading-snug">{he.guests.revokeQuestion}</SheetTitle>
         </SheetHeader>
         <div className="flex flex-col gap-3">
-          <Button variant="urgent" size="lg" disabled={revoking === "busy"} onClick={revoke}>
+          <Button variant="urgent" size="lg" disabled={revoking === "busy"} onClick={revoke} needsNetwork>
             {he.guests.revokeConfirm}
           </Button>
           <Button variant="surface" disabled={revoking === "busy"} onClick={() => setRevoking(null)}>
@@ -218,7 +218,7 @@ export function SharePanel({
       {mode === "invite" && plan.kind === "replace" && !link && (
         <>
           <Notice>{he.guests.replaceHelp}</Notice>
-          <Button size="lg" disabled={making} onClick={makeNew}>
+          <Button size="lg" disabled={making} onClick={makeNew} needsNetwork>
             <LinkIcon strokeWidth={2.6} aria-hidden />
             {making ? he.common.loading : he.guests.newLink}
           </Button>

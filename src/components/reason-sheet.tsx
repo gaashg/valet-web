@@ -76,7 +76,7 @@ function ReasonForm({
         className="gap-2.5"
       />
       <SheetFooter>
-        <Button variant="urgent" size="lg" disabled={!reason || busy} onClick={() => reason && onChoose(reason)}>
+        <Button variant="urgent" size="lg" disabled={!reason || busy} onClick={() => reason && onChoose(reason)} needsNetwork>
           {he.mySpot.reasonConfirm}
         </Button>
         <Button variant="surface" disabled={busy} onClick={onCancel}>

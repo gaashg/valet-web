@@ -64,7 +64,7 @@ export function ConfirmSheet({
         </SheetHeader>
         {failed && <Notice tone="error">{failed}</Notice>}
         <SheetFooter>
-          <Button variant={confirmVariant} size="lg" onClick={confirm} disabled={busy}>
+          <Button variant={confirmVariant} size="lg" onClick={confirm} disabled={busy} needsNetwork>
             {confirmLabel}
           </Button>
           <Button variant="surface" onClick={cancel} disabled={busy}>

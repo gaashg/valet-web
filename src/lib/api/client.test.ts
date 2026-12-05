@@ -9,7 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createAuthFetch, errorCode, refreshSession, run } from "@/lib/api/client";
+import { createApi, createAuthFetch, errorCode, refreshSession, run } from "@/lib/api/client";
 import { getInviteToken, saveInviteToken } from "@/lib/invite";
 import { meEpoch } from "@/lib/me-reload";
 import { getSession, setSession, type Session } from "@/lib/session";
@@ -85,6 +85,20 @@ describe("run", () => {
 
 describe("createAuthFetch", () => {
   const authFetch = createAuthFetch(BASE);
+
+  it("sends nothing offline, and run() answers NETWORK at once (CR-29)", async () => {
+    setSession(session("t1"));
+    const calls = mockFetch(() => json(200, {}));
+    vi.stubGlobal("navigator", { onLine: false });
+    const answer = await run(createApi(BASE).GET("/api/me"));
+    expect(answer).toEqual({ ok: false, status: 0, code: "NETWORK" });
+    await expect(authFetch(new Request(`${BASE}/api/auth/login`, { method: "POST", body: "{}" }))).rejects.toThrow();
+    expect(calls).toEqual([]);
+
+    vi.stubGlobal("navigator", { onLine: true });
+    await authFetch(new Request(`${BASE}/api/me`));
+    expect(calls).toHaveLength(1);
+  });
 
   it("sends no token to public routes", async () => {
     setSession(session("t1"));

@@ -164,6 +164,7 @@ export default function MapsPage() {
                     size="icon"
                     aria-label={he.admin.maps.replace}
                     disabled={uploading}
+                    needsNetwork
                     onClick={() => pickFile(current.floor)}
                   >
                     <ImageUpIcon strokeWidth={2.6} aria-hidden />
@@ -200,7 +201,7 @@ export default function MapsPage() {
           onChange={(event) => setNewFloor(event.target.value)}
           maxLength={16}
         />
-        <Button onClick={() => pickFile(newFloor.trim())} disabled={uploading || !newFloor.trim()}>
+        <Button onClick={() => pickFile(newFloor.trim())} disabled={uploading || !newFloor.trim()} needsNetwork>
           <ImageUpIcon strokeWidth={2.6} aria-hidden />
           {uploading ? he.admin.maps.uploading : he.admin.maps.upload}
         </Button>

@@ -755,6 +755,8 @@ export const he = {
     vacateQuestion: (number: string) =>
       `לשחרר עכשיו את חנייה ${number}? אחרי זה היא תהיה פנויה לאחרים.`,
     notStarted: 'אפשר לסמן "פיניתי" מתחילת ההזמנה.',
+    // Inside the spot card, by the buttons it turns off (CR-29).
+    offline: "אין חיבור. הכפתור יחזור לפעול כשהחיבור יחזור.",
     startsIn: (left: string) => `${left} להתחלה`,
     bookedBy: (name: string) => `הוזמנה על ידי ${name}`,
     instructions: "הוראות הגעה",

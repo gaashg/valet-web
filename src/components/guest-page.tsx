@@ -22,6 +22,7 @@ import { toast } from "@/components/ui/toast";
 import { svgPoints, polygonCenter, type Point } from "@/lib/admin";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
+import { useOnline } from "@/lib/online";
 import { periodLabel, placeOf } from "@/lib/bookings";
 import {
   deviceToken,
@@ -326,6 +327,7 @@ function SpotCard({
   onAsk: (kind: "park" | "vacate") => void;
 }) {
   const taken = spot.state === "taken";
+  const online = useOnline();
   return (
     <article
       id={`spot-${spot.booking_id}`}
@@ -356,19 +358,22 @@ function SpotCard({
         </div>
       </div>
       {spot.state === "free" && (
-        <Button variant="free" size="lg" onClick={() => onAsk("park")}>
+        <Button variant="free" size="lg" onClick={() => onAsk("park")} needsNetwork>
           {he.guests.park}
         </Button>
       )}
       {spot.state === "mine" && (
         <>
-          <Button variant="urgent" size="lg" disabled={!spot.can_vacate} onClick={() => onAsk("vacate")}>
+          <Button variant="urgent" size="lg" disabled={!spot.can_vacate} onClick={() => onAsk("vacate")} needsNetwork>
             {he.vacate.button}
           </Button>
           {/* Ink, not grey: the card is green here. */}
           {!spot.can_vacate && <p className="text-[13px]">{he.guests.notStarted}</p>}
         </>
       )}
+      {/* A guest may not know the app's banner: say it by the button (CR-29). Ink,
+          not grey, since the card may be green. */}
+      {!online && !taken && <p className="text-[13px] font-semibold">{he.guests.offline}</p>}
     </article>
   );
 }

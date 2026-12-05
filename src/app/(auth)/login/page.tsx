@@ -184,7 +184,7 @@ export default function LoginPage() {
           <Notice tone={message.tone}>
             <p>{message.text}</p>
             {message.resend && (
-              <Button variant="link" className="-ms-1" onClick={() => sendLink("resend")} disabled={busy}>
+              <Button variant="link" className="-ms-1" onClick={() => sendLink("resend")} disabled={busy} needsNetwork>
                 {he.login.resendConfirm}
               </Button>
             )}
@@ -195,10 +195,10 @@ export default function LoginPage() {
         </Button>
       </form>
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="surface" onClick={() => sendLink("magic-link")} disabled={busy}>
+        <Button variant="surface" onClick={() => sendLink("magic-link")} disabled={busy} needsNetwork>
           {he.login.magicLink}
         </Button>
-        <Button variant="surface" onClick={() => sendLink("recover")} disabled={busy}>
+        <Button variant="surface" onClick={() => sendLink("recover")} disabled={busy} needsNetwork>
           {he.login.forgot}
         </Button>
       </div>

@@ -7,10 +7,13 @@
 //
 // Additional terms under Section 7(b): see the NOTICE file.
 
+"use client";
+
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 
+import { useOnline } from "@/lib/online";
 import { cn } from "@/lib/utils";
 
 // Based on shadcn/ui's Button, restyled as a toy key (design 11.3): a 3px ink
@@ -45,14 +48,27 @@ function Button({
   variant = "primary",
   size = "default",
   asChild = false,
+  needsNetwork,
+  disabled,
   ...props
-}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+}: React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean;
+    /**
+     * Off while the browser is offline (design 12.4, CR-29); the offline banner
+     * says why. On by default for a form's submit button.
+     */
+    needsNetwork?: boolean;
+  }) {
+  const online = useOnline();
+  const offline = (needsNetwork ?? props.type === "submit") && !online;
   const Comp = asChild ? Slot.Root : "button";
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       className={cn(buttonVariants({ variant, size, className }))}
+      disabled={disabled || offline ? true : disabled}
       {...props}
     />
   );

@@ -89,10 +89,10 @@ export function ImportSheet({ onApplied }: { onApplied: (message: string) => voi
       )}
       {error && <Notice tone="error">{error}</Notice>}
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="surface" onClick={() => send(false)} disabled={busy || !text.trim()}>
+        <Button variant="surface" onClick={() => send(false)} disabled={busy || !text.trim()} needsNetwork>
           {he.admin.import.check}
         </Button>
-        <Button onClick={() => send(true)} disabled={busy || !ready}>
+        <Button onClick={() => send(true)} disabled={busy || !ready} needsNetwork>
           {he.admin.import.apply}
         </Button>
       </div>
