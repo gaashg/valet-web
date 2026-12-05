@@ -150,3 +150,44 @@ test("the about page is reachable without an account", async ({ page, seed }) =>
   await expect(page).toHaveURL(/\/about$/);
   await expectAccessible(page);
 });
+
+test.describe("the offline shell (CR-11)", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  /** [cache name, path] for every stored response. */
+  const stored = (page: import("@playwright/test").Page) =>
+    page.evaluate(async () => {
+      const found: [string, string][] = [];
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        for (const request of await cache.keys()) found.push([name, new URL(request.url).pathname]);
+      }
+      return found;
+    });
+
+  test("keeps the shell's pages but not a request's, and opens them offline", async ({ context, page, seed }) => {
+    const REQUEST = "/requests/00000000-0000-4000-8000-000000000000";
+    await loginAs(page, seed, "dana", "/");
+    await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+    // The worker takes over open pages once it's active.
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    // Its URL carries the build, which names the caches.
+    expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toMatch(/\/sw\.js\?v=[A-Za-z0-9]+$/);
+    await page.goto("/search");
+    await page.goto(REQUEST);
+    await expect.poll(async () => (await stored(page)).filter(([, path]) => path === "/search").length).toBe(1);
+
+    const entries = await stored(page);
+    expect(entries.filter(([, path]) => path.startsWith("/requests/"))).toEqual([]);
+    expect(entries.filter(([name]) => !/^valet-(static|pages)-[A-Za-z0-9]+$/.test(name))).toEqual([]);
+    expect(entries.filter(([, path]) => path === "/offline").map(([name]) => name.split("-")[1])).toEqual(["pages"]);
+
+    await context.setOffline(true);
+    const offlinePage = page.getByRole("heading", { name: he.offline.pageTitle, exact: true });
+    await page.goto("/search");
+    await expect(page.getByRole("status").filter({ hasText: he.offline.detail })).toBeVisible();
+    await expect(offlinePage).toHaveCount(0);
+    await page.goto(REQUEST);
+    await expect(offlinePage).toBeVisible();
+  });
+});

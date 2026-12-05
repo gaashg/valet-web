@@ -12,7 +12,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-// Registers public/sw.js, which keeps the app shell for offline use and shows push
+import { SW_OPTIONS, SW_URL } from "@/lib/sw";
+
+// Registers public/sw.js (at lib/sw.ts's URL), which keeps the app shell for offline use and shows push
 // notifications. Production only, so development always sees fresh code; enabling
 // push registers it on demand (lib/push.ts).
 // A tap on a notification can reach a window the worker doesn't control yet; the
@@ -23,7 +25,7 @@ export function ServiceWorker() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     if (process.env.NODE_ENV === "production") {
-      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {
+      navigator.serviceWorker.register(SW_URL, SW_OPTIONS).catch(() => {
         // An unregistered worker only means no offline shell. Nothing to report.
       });
     }

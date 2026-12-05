@@ -15,6 +15,7 @@
 // the click handler, with nothing awaited before it.
 
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
+import { SW_OPTIONS, SW_URL } from "@/lib/sw";
 
 /** What this device can do. "on" is known only after checking the subscription. */
 export type PushSupport = "unsupported" | "install-first" | "denied" | "off";
@@ -84,7 +85,7 @@ function sameKey(current: ArrayBuffer | null, wanted: Uint8Array): boolean {
 async function registration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration("/");
   if (existing) return existing;
-  await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+  await navigator.serviceWorker.register(SW_URL, SW_OPTIONS);
   return navigator.serviceWorker.ready;
 }
 

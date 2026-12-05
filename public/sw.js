@@ -11,21 +11,32 @@
 // Rules:
 // - /api is never cached. Personal data stays out of the cache.
 // - Hashed build files (/_next/static) are cache-first.
-// - Pages are network-first, with the last copy or /offline as the fallback.
+// - Pages are network-first, with the last copy or /offline as the fallback. Only the
+//   shell's fixed paths are stored; a request or a report needs live data anyway.
+// - The caches carry the build (?v= on the worker's URL, from lib/sw.ts), so a deploy
+//   installs the worker again and drops the previous build's files. A cap on build
+//   files is a second guard (CR-11).
 // - Push (design 10): show the notification, and tell open windows to refresh the bell.
 //   A tap opens the path it carries, inside this app only. A tap on an action button
 //   (Android shows them) opens that action's own path.
-// Bump VERSION when this file's logic changes.
-const VERSION = "v3";
-const CACHE = `valet-shell-${VERSION}`;
-const PRECACHE = ["/offline", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const BUILD = buildId();
+const STATIC = `valet-static-${BUILD}`;
+const PAGES = `valet-pages-${BUILD}`;
+const MAX_STATIC = 200;
+const PRECACHE_STATIC = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const SHELL = ["/", "/search", "/my-spot", "/history", "/settings", "/requests", "/notifications", "/offline"];
+
+function buildId() {
+  const value = new URL(self.location.href).searchParams.get("v") ?? "";
+  return /^[A-Za-z0-9]{1,40}$/.test(value) ? value : "dev";
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
+    Promise.all([
+      caches.open(STATIC).then((cache) => cache.addAll(PRECACHE_STATIC)),
+      caches.open(PAGES).then((cache) => cache.add("/offline")),
+    ]).then(() => self.skipWaiting()),
   );
 });
 
@@ -33,7 +44,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => key !== STATIC && key !== PAGES).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -45,35 +56,46 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
-    event.respondWith(cacheFirst(request));
+    event.respondWith(cacheFirst(event, request));
   } else if (request.mode === "navigate") {
-    event.respondWith(networkFirstPage(request, url));
+    event.respondWith(networkFirstPage(event, request, url));
   }
 });
 
-async function cacheFirst(request) {
+async function cacheFirst(event, request) {
   const cached = await caches.match(request);
   if (cached) return cached;
   const response = await fetch(request);
   if (response.ok) {
-    const cache = await caches.open(CACHE);
-    cache.put(request, response.clone());
+    // waitUntil keeps the worker alive until the copy is stored.
+    event.waitUntil(store(STATIC, request, response.clone()).then(() => trimStatic()));
   }
   return response;
 }
 
-async function networkFirstPage(request, url) {
+async function networkFirstPage(event, request, url) {
   try {
     const response = await fetch(request);
     // Store pages by path only: query strings can carry one-time tokens.
-    if (response.ok && !url.search) {
-      const cache = await caches.open(CACHE);
-      cache.put(url.pathname, response.clone());
+    if (response.ok && !url.search && SHELL.includes(url.pathname)) {
+      event.waitUntil(store(PAGES, url.pathname, response.clone()));
     }
     return response;
   } catch {
     return (await caches.match(url.pathname)) ?? (await caches.match("/offline")) ?? Response.error();
   }
+}
+
+async function store(cacheName, key, response) {
+  const cache = await caches.open(cacheName);
+  await cache.put(key, response);
+}
+
+/** Drops the oldest build files past MAX_STATIC. Keys come back in the order they were stored. */
+async function trimStatic() {
+  const cache = await caches.open(STATIC);
+  const keys = (await cache.keys()).filter((key) => !PRECACHE_STATIC.includes(new URL(key.url).pathname));
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_STATIC)).map((key) => cache.delete(key)));
 }
 
 // --- push -------------------------------------------------------------------------

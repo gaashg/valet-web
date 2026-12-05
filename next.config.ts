@@ -22,8 +22,13 @@ if (!URL.canParse(apiOrigin) || !/^https?:$/.test(new URL(apiOrigin).protocol)) 
   throw new Error(`API_ORIGIN is not an http(s) URL: ${apiOrigin}`);
 }
 
+// The service worker's caches carry the build, so a deploy drops the previous one's
+// files (CR-11). Letters and digits only: it goes into a URL and a cache name.
+const buildId = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || "dev";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_BUILD_ID: buildId },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin.replace(/\/$/, "")}/api/:path*` }];
   },
