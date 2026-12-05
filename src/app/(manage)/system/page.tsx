@@ -125,11 +125,10 @@ export default function SystemPage() {
       }),
     );
     setBusy(false);
+    if (!result.ok) return messageFor(result.code); // the sheet shows it (CR-22)
     setRemoving(null);
-    if (result.ok) {
-      toast(he.system.removed);
-      reload();
-    } else toast(messageFor(result.code), { tone: "error" });
+    toast(he.system.removed);
+    reload();
   }
 
   return (

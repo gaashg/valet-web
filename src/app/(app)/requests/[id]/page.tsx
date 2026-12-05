@@ -149,8 +149,8 @@ function RequesterView({ request, onChange }: { request: ParkingRequest; onChang
       api.POST("/api/requests/{request_id}/cancel", { params: { path: { request_id: request.id } } }),
     );
     setBusy(false);
+    if (!answer.ok) return messageFor(answer.code); // the sheet shows it (CR-22)
     setCancelling(false);
-    if (!answer.ok) return toast(messageFor(answer.code), { tone: "error" });
     toast(he.requests.cancelled);
     onChange(answer.data);
   }

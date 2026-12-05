@@ -9,7 +9,7 @@
 
 import { he } from "../src/strings/he";
 
-import { expect, expectAccessible, loginAs, test } from "./fixtures";
+import { expect, expectAccessible, loginAs, test, tokenFor } from "./fixtures";
 
 // Errors and empty screens (cycle 14): what a person sees when the server or the
 // network fails, and before there is anything to show.
@@ -196,4 +196,68 @@ test.describe("the offline shell (CR-11)", () => {
     await page.goto(REQUEST);
     await expect(offlinePage).toBeVisible();
   });
+});
+
+// CR-22: what a failed action says stays until it's read.
+test("a failed 'פיניתי' stays in its sheet, and trying again works", async ({ page, seed }) => {
+  const token = await tokenFor(page, seed, "dana");
+  const search = await page.request.get("/api/search", {
+    headers: { authorization: `Bearer ${token}` },
+    params: { start: new Date().toISOString(), end: new Date(Date.now() + 3_600_000).toISOString() },
+  });
+  const { start, end } = (await search.json()) as { start: string; end: string };
+  const booked = await page.request.post("/api/bookings", {
+    headers: { authorization: `Bearer ${token}` },
+    data: { spot_ids: [seed.spots["12"]], start, end },
+  });
+  expect(booked.ok(), await booked.text()).toBe(true);
+
+  const VACATE = "**/api/bookings/*/vacate";
+  await page.route(VACATE, (route) => route.abort("internetdisconnected"));
+  await page.clock.install();
+  await loginAs(page, seed, "dana", "/history");
+  await page.getByRole("button", { name: he.vacate.button }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: he.vacate.confirmButton }).click();
+  const failed = sheet.getByRole("alert");
+  await expect(failed).toHaveText(he.common.network);
+  await page.clock.fastForward("01:00");
+  await expect(failed).toBeVisible();
+
+  await page.unroute(VACATE);
+  await sheet.getByRole("button", { name: he.vacate.confirmButton }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: he.vacate.done("12") })).toBeVisible();
+});
+
+test("an error toast interrupts, and waits while it's pointed at or the app is away", async ({ page, seed }) => {
+  await page.clock.install();
+  await loginAs(page, seed, "dana", "/");
+  const occupied = page.getByRole("button", { name: he.home.occupied });
+  await expect(occupied).toBeEnabled();
+  await page.route(/\/api\/availability$/, (route) => route.abort("internetdisconnected"));
+  await occupied.click();
+  const toast = page.getByRole("alert").filter({ hasText: he.common.network });
+  await expect(toast).toBeVisible();
+  // Eight seconds for an error: still there after four.
+  await page.clock.fastForward(4000);
+  await expect(toast).toBeVisible();
+
+  await toast.hover();
+  await page.clock.fastForward(30_000);
+  await expect(toast).toBeVisible();
+  await page.mouse.move(1, 1);
+
+  const away = (state: "hidden" | "visible") =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "visibilityState", { value, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await away("hidden");
+  await page.clock.fastForward(30_000);
+  await expect(toast).toBeVisible();
+  await away("visible");
+
+  await page.clock.fastForward(4100);
+  await expect(toast).toHaveCount(0);
 });

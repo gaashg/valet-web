@@ -31,9 +31,7 @@ export function DeleteAccount() {
     const answer = await deleteAccount();
     if (!answer.ok) {
       setBusy(false);
-      setAsking(false);
-      toast(messageFor(answer.code), { tone: "error" });
-      return;
+      return messageFor(answer.code); // the sheet shows it (CR-22)
     }
     toast(he.deleteAccount.done);
     router.replace("/welcome");

@@ -80,10 +80,10 @@ export default function HistoryPage() {
       }),
     );
     setBusy(false);
-    setCancelling(null);
-    if (answer.ok) toast(he.history.cancelled);
-    else toast(messageFor(answer.code), { tone: "error" });
     reload();
+    if (!answer.ok) return messageFor(answer.code); // the sheet shows it (CR-22)
+    setCancelling(null);
+    toast(he.history.cancelled);
   }
 
   return (

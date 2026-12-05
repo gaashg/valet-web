@@ -77,14 +77,19 @@ export default function MembersPage() {
         api.POST("/api/admin/members/{user_id}/{action}", { params: { path: { user_id: member.user_id, action } } }),
       );
       setBusy(false);
+      // A confirmed action's failure stays in its sheet (CR-22).
+      if (!result.ok) return messageFor(result.code);
       setPending(null);
-      if (result.ok) {
-        toast(he.admin.members.done[action]);
-        reload();
-      } else toast(messageFor(result.code), { tone: "error" });
+      toast(he.admin.members.done[action]);
+      reload();
     },
     [reload],
   );
+  /** An action with no question: its failure is a toast. */
+  const actNow = async (member: Member, action: Action) => {
+    const failed = await act(member, action);
+    if (failed) toast(failed, { tone: "error" });
+  };
 
   if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
   if (state.status !== "ready") return <ScreenSkeleton />;
@@ -158,7 +163,7 @@ export default function MembersPage() {
                       key={action}
                       variant={action === "approve" ? "free" : "surface"}
                       disabled={busy}
-                      onClick={() => (CONFIRM[action] ? setPending({ member, action }) : act(member, action))}
+                      onClick={() => (CONFIRM[action] ? setPending({ member, action }) : actNow(member, action))}
                     >
                       {he.admin.members.actions[action]}
                     </Button>

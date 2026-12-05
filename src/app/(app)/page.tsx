@@ -17,6 +17,7 @@ import { useCallback, useState } from "react";
 import { useCurrentMe } from "@/components/app-shell";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { Curb, MeterDial } from "@/components/meter";
+import { Notice } from "@/components/notice";
 import { PublishSheet } from "@/components/publish-sheet";
 import { RequestCard } from "@/components/request-card";
 import { ErrorState, Skeleton } from "@/components/states";
@@ -291,8 +292,11 @@ function ReportOccupied() {
   const online = useOnline();
   const [spots, setSpots] = useState<Spot[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // Why a report from the list failed; the one-spot sheet shows its own (CR-22).
+  const [failed, setFailed] = useState<string | null>(null);
 
   async function start() {
+    setFailed(null);
     setBusy(true);
     const answer = await run(api.GET("/api/availability"));
     setBusy(false);
@@ -305,7 +309,7 @@ function ReportOccupied() {
     setBusy(true);
     const answer = await run(api.POST("/api/occupied", { body: { spot_id: spot.spot_id } }));
     setBusy(false);
-    if (!answer.ok) return toast(messageFor(answer.code), { tone: "error" });
+    if (!answer.ok) return messageFor(answer.code);
     setSpots(null);
     router.push(`/occupied/${answer.data.id}`);
   }
@@ -334,6 +338,7 @@ function ReportOccupied() {
             <SheetTitle>{he.occupied.pick}</SheetTitle>
             <SheetDescription>{he.occupied.pickHelp}</SheetDescription>
           </SheetHeader>
+          {failed && <Notice tone="error">{failed}</Notice>}
           <div className="flex flex-col gap-2.5">
             {spots?.map((spot) => (
               <Button
@@ -342,7 +347,7 @@ function ReportOccupied() {
                 size="lg"
                 className="justify-between"
                 disabled={busy || !online}
-                onClick={() => report(spot)}
+                onClick={async () => setFailed((await report(spot)) ?? null)}
               >
                 <span>{he.spot(spot.number)}</span>
                 <span className="text-[14px] font-semibold text-muted-foreground">{placeOf(spot)}</span>

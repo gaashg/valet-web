@@ -144,11 +144,10 @@ export default function SettingsPage() {
     setBusy(true);
     const result = await run(api.POST("/api/admin/building/join-code"));
     setBusy(false);
+    if (!result.ok) return messageFor(result.code); // the sheet shows it (CR-22)
     setConfirmRotate(false);
-    if (result.ok) {
-      set({ settings, building: result.data });
-      toast(he.admin.settings.rotated);
-    } else toast(messageFor(result.code), { tone: "error" });
+    set({ settings, building: result.data });
+    toast(he.admin.settings.rotated);
   }
 
   return (

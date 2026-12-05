@@ -52,13 +52,11 @@ export function VacateButton({
       api.POST("/api/bookings/{booking_id}/vacate", { params: { path: { booking_id: booking.id } } }),
     );
     setBusy(false);
+    // A failure stays in the sheet, to read and try again (CR-22).
+    if (!answer.ok) return messageFor(answer.code);
     setAsking(false);
-    if (answer.ok) {
-      toast(he.vacate.done(booking.number));
-      onVacated(answer.data);
-    } else {
-      toast(messageFor(answer.code), { tone: "error" });
-    }
+    toast(he.vacate.done(booking.number));
+    onVacated(answer.data);
   }
 
   return (

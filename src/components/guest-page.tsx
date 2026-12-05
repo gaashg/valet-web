@@ -137,6 +137,8 @@ export function GuestPage() {
     if (!asking || !token) return;
     const { kind, spot } = asking;
     setBusy(true);
+    // A failure to try again stays in the sheet (CR-22); a spot that's gone closes it.
+    let failed: string | null = null;
     if (kind === "park") {
       const answer = await run(
         api.POST("/api/pass/claim", { body: { token, booking_id: spot.booking_id, device: deviceToken() } }),
@@ -151,7 +153,7 @@ export function GuestPage() {
       } else if (answer.code === "PASS_INVALID") {
         setState({ status: "invalid" });
       } else {
-        toast(messageFor(answer.code), { tone: "error" });
+        failed = messageFor(answer.code);
       }
     } else {
       const device = deviceToken();
@@ -161,11 +163,12 @@ export function GuestPage() {
       if (answer.ok) apply(answer, false);
       else if (answer.code === "PASS_INVALID") setState({ status: "invalid" });
       else {
-        toast(messageFor(answer.code), { tone: "error" });
+        failed = messageFor(answer.code);
         refresh();
       }
     }
     setBusy(false);
+    if (failed) return failed;
     setAsking(null);
   }
 

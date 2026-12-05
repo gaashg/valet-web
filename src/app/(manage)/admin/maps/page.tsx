@@ -114,12 +114,11 @@ export default function MapsPage() {
     setBusy(true);
     const result = await run(api.DELETE("/api/admin/maps/{map_id}", { params: { path: { map_id: deleting.id } } }));
     setBusy(false);
+    if (!result.ok) return messageFor(result.code); // the sheet shows it (CR-22)
     setDeleting(null);
-    if (result.ok) {
-      toast(he.admin.maps.deleted);
-      setChosen(null);
-      reload();
-    } else toast(messageFor(result.code), { tone: "error" });
+    toast(he.admin.maps.deleted);
+    setChosen(null);
+    reload();
   }
 
   if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;

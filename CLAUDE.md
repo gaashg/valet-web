@@ -111,6 +111,8 @@ src/
     use-link.ts         useLink(parse): what a link's query asks (a notification's button),
                         a new object per link, then dropped from the address (CR-19).
                         Never read window.location during render
+    countdown.ts        countdown(): a timer that can be held (a toast while pointed at,
+                        focused or hidden, CR-22)
     use-now.ts          useNow(): the time, refreshed every 30 seconds and on coming back.
                         "Today" comes from it, never from when a form opened (CR-20)
     period.ts           the period fields' value (day chip, date, times) and their
@@ -171,6 +173,7 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
   - A new screen gets an e2e check with `expectAccessible` and `expectPhoneLayout`.
 - **Times.** Never format or parse times with `Date` methods or the browser's zone. Use `lib/time.ts`: everything is shown and picked in `Asia/Jerusalem`, and sent to the API as UTC ISO strings.
 - **Effects.** The React Compiler lint rules are on. Don't call `setState` synchronously in an effect: derive the value, or set it in a `.then` callback.
+- **Errors (CR-22).** A failed action that the person confirmed in a `ConfirmSheet` returns its message from `onConfirm`; the sheet stays open and shows it. A form shows its error in a `Notice`. A toast is for the rest: errors are announced at once and stay 8 seconds, news 4.
 - **No new UI packages.** Toasts are `components/ui/toast.tsx`, not Sonner. Theme switching is our own cookie (`lib/theme.ts`), not next-themes.
 - **License (AGPL-3.0-or-later, with the attribution terms in `NOTICE`).**
   - Every source file starts with the license header, in its language's comment syntax: `//` for TS, TSX, JS and MJS, a `/* */` block for CSS. It goes above `"use client"` (a comment there is allowed). `src/lib/license-headers.test.ts` fails without it; `node scripts/license-headers.mjs` adds it. `gen:api` writes it into `schema.d.ts`.

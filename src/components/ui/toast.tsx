@@ -11,11 +11,13 @@
 
 import * as React from "react";
 
+import { countdown, type Countdown } from "@/lib/countdown";
 import { cn } from "@/lib/utils";
 
 // A small toast (design 12.4: a toast with "לבטל"). Written here instead of
 // shadcn's Sonner, which would add two packages. One toast at a time; a new
-// one replaces the old. Screen readers hear it through a polite live region.
+// one replaces the old. Screen readers hear news politely and errors at once,
+// through two live regions that are always there (CR-22).
 
 export type ToastOptions = {
   action?: { label: string; onClick: () => void };
@@ -43,6 +45,14 @@ export function dismissToast() {
   emit();
 }
 
+/**
+ * How long a toast stays: longer for errors, longest with a button. The clock
+ * stops while the toast is pointed at or focused, and while the app is hidden (CR-22).
+ */
+export function toastMs(options: ToastOptions): number {
+  return options.durationMs ?? (options.action ? 10_000 : options.tone === "error" ? 8000 : 4000);
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -55,41 +65,60 @@ export function Toaster() {
     () => null,
   );
 
+  const clock = React.useRef<Countdown | null>(null);
+
   React.useEffect(() => {
     if (!state) return;
-    const timer = setTimeout(dismissToast, state.durationMs ?? (state.action ? 6000 : 4000));
-    return () => clearTimeout(timer);
+    const timer = countdown(toastMs(state), dismissToast);
+    const onVisibility = () =>
+      document.visibilityState === "hidden" ? timer.hold("hidden") : timer.release("hidden");
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    clock.current = timer;
+    return () => {
+      timer.cancel();
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (clock.current === timer) clock.current = null;
+    };
   }, [state]);
 
-  return (
+  const error = state?.tone === "error";
+  const card = state && (
     <div
-      aria-live="polite"
-      role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4"
-    >
-      {state && (
-        <div
-          key={state.id}
-          className={cn(
-            "pointer-events-auto flex w-full max-w-md animate-in items-center justify-between gap-3 rounded-small border-ink px-4 py-2 shadow-hard-md fade-in-0 slide-in-from-bottom-4",
-            state.tone === "error" ? "bg-urgent text-urgent-foreground" : "bg-ink text-surface",
-          )}
-        >
-          <span className="py-2 text-[15px]">{state.message}</span>
-          {state.action && (
-            <button
-              type="button"
-              className="min-h-12 shrink-0 px-2 font-bold underline underline-offset-4"
-              onClick={() => {
-                state.action?.onClick();
-                dismissToast();
-              }}
-            >
-              {state.action.label}
-            </button>
-          )}
-        </div>
+      key={state.id}
+      onPointerEnter={() => clock.current?.hold("pointer")}
+      onPointerLeave={() => clock.current?.release("pointer")}
+      onFocus={() => clock.current?.hold("focus")}
+      onBlur={() => clock.current?.release("focus")}
+      className={cn(
+        "pointer-events-auto flex w-full animate-in items-center justify-between gap-3 rounded-small border-ink px-4 py-2 shadow-hard-md fade-in-0 slide-in-from-bottom-4",
+        error ? "bg-urgent text-urgent-foreground" : "bg-ink text-surface",
       )}
+    >
+      <span className="py-2 text-[15px]">{state.message}</span>
+      {state.action && (
+        <button
+          type="button"
+          className="min-h-12 shrink-0 px-2 font-bold underline underline-offset-4"
+          onClick={() => {
+            state.action?.onClick();
+            dismissToast();
+          }}
+        >
+          {state.action.label}
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center px-4">
+      <div role="status" aria-live="polite" className="w-full max-w-md">
+        {!error && card}
+      </div>
+      <div role="alert" aria-live="assertive" className="w-full max-w-md">
+        {error && card}
+      </div>
     </div>
   );
 }

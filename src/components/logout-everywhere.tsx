@@ -30,11 +30,10 @@ export function LogoutEverywhere() {
     setBusy(true);
     const answer = await logoutEverywhere();
     if (!answer.ok) {
-      // Unlike logging out here, a failed one must not look done: the session stays.
+      // Unlike logging out here, a failed one must not look done: the session stays,
+      // and the sheet says why (CR-22).
       setBusy(false);
-      setAsking(false);
-      toast(messageFor(answer.code), { tone: "error" });
-      return;
+      return messageFor(answer.code);
     }
     toast(he.logoutEverywhere.done);
     router.replace("/welcome");

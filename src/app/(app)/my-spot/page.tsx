@@ -83,6 +83,11 @@ export default function MySpotPage() {
       setWithdrawing({ freeTime, needsReason: true });
       return;
     }
+    if (!answer.ok && reason === null) {
+      // From the confirm sheet, which shows it (CR-22).
+      reload();
+      return messageFor(answer.code);
+    }
     setWithdrawing(null);
     if (answer.ok) {
       const cancelled = answer.data.cancelled_bookings;
@@ -99,10 +104,10 @@ export default function MySpotPage() {
       api.DELETE("/api/availability/rules/{rule_id}", { params: { path: { rule_id: rule.id } } }),
     );
     setBusy(false);
-    setDeleting(null);
-    if (answer.ok) toast(he.mySpot.ruleDeleted);
-    else toast(messageFor(answer.code), { tone: "error" });
     reload();
+    if (!answer.ok) return messageFor(answer.code); // the sheet shows it (CR-22)
+    setDeleting(null);
+    toast(he.mySpot.ruleDeleted);
   }
 
   return (
