@@ -67,7 +67,7 @@ export function ImportSheet({ onApplied }: { onApplied: (message: string) => voi
           rows={8}
           maxLength={100_000}
           className="font-mono text-[14px]"
-          placeholder={"1, -1, צפונית\n2, -1\n3, -2"}
+          placeholder={he.admin.import.placeholder}
         />
       </div>
       {report && (

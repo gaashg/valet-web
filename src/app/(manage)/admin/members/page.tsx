@@ -22,6 +22,7 @@ import { toast } from "@/components/ui/toast";
 import { compareLabels } from "@/lib/admin";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
+import { contactLinks } from "@/lib/bookings";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
@@ -131,7 +132,7 @@ export default function MembersPage() {
                 </div>
                 {member.phone && (
                   <a
-                    href={`tel:${member.phone}`}
+                    href={contactLinks(member.phone).tel}
                     aria-label={he.admin.members.call(nameOf(member))}
                     className="flex size-12 shrink-0 items-center justify-center rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
                   >

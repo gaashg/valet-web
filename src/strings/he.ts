@@ -980,6 +980,7 @@ export const he = {
       title: "ייבוא חניות",
       hint: "שורה לכל חנייה: מספר, קומה, כניסה, הערות. רק המספר חובה. אפשר להדביק מגיליון.",
       field: "הרשימה",
+      placeholder: "1, -1, צפונית\n2, -1\n3, -2",
       check: "לבדוק",
       apply: "לייבא",
       summary: (created: number, updated: number, unchanged: number) =>

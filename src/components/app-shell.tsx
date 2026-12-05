@@ -160,12 +160,12 @@ function Header({ me }: { me: Me }) {
           (!toy ? (
             <span
               aria-hidden
-              className="absolute top-0 left-0 size-3 rounded-full border-2 border-background bg-urgent seventies:bg-primary"
+              className="absolute top-0 end-0 size-3 rounded-full border-2 border-background bg-urgent seventies:bg-primary"
             />
           ) : (
             <span
               aria-hidden
-              className="absolute -top-1.5 -left-1.5 min-w-5 rounded-full border-2 border-ink bg-urgent px-1 text-[11px] leading-4 font-bold text-urgent-foreground"
+              className="absolute -top-1.5 -end-1.5 min-w-5 rounded-full border-2 border-ink bg-urgent px-1 text-[11px] leading-4 font-bold text-urgent-foreground"
             >
               {unread > 99 ? "99+" : unread}
             </span>
