@@ -11,7 +11,23 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
 import { DEFAULT_LIMITS } from "@/lib/limits";
-import { adminBuilding, compareLabels, fitWithin, isHourMinute, polygonCenter, rectPolygon, whatsappLink } from "@/lib/admin";
+import {
+  adminBuilding,
+  arrowStep,
+  changedSpots,
+  compareLabels,
+  fitWithin,
+  isHourMinute,
+  markBox,
+  MIDDLE_MARK,
+  moveMark,
+  polygonCenter,
+  rectPolygon,
+  resizeMark,
+  unsavedDrafts,
+  whatsappLink,
+  type Point,
+} from "@/lib/admin";
 
 function me(memberships: Partial<Schemas["MembershipOut"]>[]): Schemas["MeOut"] {
   return {
@@ -106,3 +122,46 @@ describe("isHourMinute", () => {
     expect(isHourMinute("7:00")).toBe(false);
   });
 });
+
+describe("plan marks without dragging (CR-14)", () => {
+  const box = rectPolygon([0.2, 0.3], [0.3, 0.5])!;
+
+  it("steps 1% with an arrow, 5% with Shift, and ignores other keys", () => {
+    expect(arrowStep("ArrowRight", false)).toEqual([0.01, 0]);
+    expect(arrowStep("ArrowUp", true)).toEqual([0, -0.05]);
+    expect(arrowStep("Enter", false)).toBeNull();
+  });
+
+  it("moves a mark, and stops at the plan's edge", () => {
+    expect(moveMark(box, [0.01, -0.05])).toEqual(rectPolygon([0.21, 0.25], [0.31, 0.45]));
+    expect(markBox(moveMark(box, [-0.5, 0.9]))).toEqual([0, 80, 10, 20]);
+  });
+
+  it("resizes from the far corner, inside the plan and at least 1% a side", () => {
+    expect(resizeMark(box, [0.05, -0.01])).toEqual(rectPolygon([0.2, 0.3], [0.35, 0.49]));
+    expect(markBox(resizeMark(box, [-0.5, 0.9]))).toEqual([20, 30, 1, 70]);
+  });
+
+  it("starts a mark in the middle", () => {
+    expect(markBox(MIDDLE_MARK)).toEqual([45, 45, 10, 10]);
+  });
+});
+
+describe("unsaved marks (CR-15)", () => {
+  const a: Point[] = [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]];
+  const b: Point[] = [[0.5, 0.5], [0.6, 0.5], [0.6, 0.6], [0.5, 0.6]];
+  const map = (id: string, spots: { spot_id: string; polygon: Point[] }[]) =>
+    ({ id, floor: id, width: 100, height: 100, image_url: null, spots: spots.map((s) => ({ ...s, number: s.spot_id })) }) as unknown as Schemas["MapOut"];
+
+  it("lists the spots that changed, added or removed", () => {
+    expect(changedSpots({ x: a, y: b }, { x: a, y: null, z: b })).toEqual(["y", "z"]);
+    expect(changedSpots({ x: a }, { x: [...a] })).toEqual([]);
+  });
+
+  it("keeps only drafts that differ from a plan that still exists", () => {
+    const maps = [map("m1", [{ spot_id: "x", polygon: a }]), map("m2", [])];
+    const drafts = { m1: { x: a }, m2: { y: b }, gone: { x: b } };
+    expect(unsavedDrafts(drafts, maps)).toEqual({ m2: { y: b } });
+  });
+});
+

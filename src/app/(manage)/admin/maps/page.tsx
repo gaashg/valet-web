@@ -22,11 +22,12 @@ import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import { compareLabels } from "@/lib/admin";
+import { compareLabels, marksOf, unsavedDrafts, type Marks } from "@/lib/admin";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { uploadPlan } from "@/lib/api/upload";
 import { prepareImage } from "@/lib/image";
+import { useLeaveGuard } from "@/lib/leave-guard";
 import { useLoad } from "@/lib/use-load";
 import { he } from "@/strings/he";
 
@@ -61,6 +62,16 @@ export default function MapsPage() {
   // loaded link, so a reload with a new image never shows an old one.
   const [freshLinks, setFreshLinks] = useState<Record<string, string>>({});
   const refreshed = useRef(new Set<string>());
+  // Marks not saved yet, per map (CR-15): they stay when the admin switches floors,
+  // and a reload drops the ones that were saved or whose plan is gone.
+  const [drafts, setDrafts] = useState<Record<string, Marks>>({});
+  const [loadedData, setLoadedData] = useState<PageData | null>(null);
+  if (state.status === "ready" && state.data !== loadedData) {
+    setLoadedData(state.data);
+    setDrafts(unsavedDrafts(drafts, state.data.maps));
+  }
+  const unsaved = state.status === "ready" && Object.keys(unsavedDrafts(drafts, state.data.maps)).length > 0;
+  useLeaveGuard(unsaved ? he.admin.maps.leaveQuestion : null);
 
   // Once per loaded link, so an image that is really broken doesn't loop.
   async function refreshLink(mapId: string, loaded: string | null) {
@@ -169,9 +180,11 @@ export default function MapsPage() {
                 </div>
               </div>
               <MapEditor
-                key={current.id + current.image_url}
+                key={current.id}
                 map={{ ...current, image_url: (current.image_url && freshLinks[current.image_url]) || current.image_url }}
                 spots={state.data.spots}
+                marks={drafts[current.id] ?? marksOf(current)}
+                onMarks={(marks) => setDrafts((before) => ({ ...before, [current.id]: marks }))}
                 onSaved={reload}
                 onImageExpired={() => void refreshLink(current.id, current.image_url)}
               />

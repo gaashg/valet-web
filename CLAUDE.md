@@ -98,7 +98,11 @@ src/
     use-theme.tsx       useTheme(), chooseTheme() (saves to the profile), applyTheme()
     flow.ts             pathFor(me): which screen a person belongs on; input rules
     invite.ts           the invite token, kept across the email round trip
-    admin.ts            admin helpers: adminBuilding(me), plan polygons, wa.me links
+    admin.ts            admin helpers: adminBuilding(me), plan polygons and marks (move,
+                        resize, unsaved drafts), wa.me links
+    leave-guard.ts      useLeaveGuard(question): unsaved work warns on closing the tab, and
+                        ManageShell's links ask first (CR-15)
+    sw.ts               the service worker's URL; ?v=<build> names its caches (CR-11)
     image.ts            prepareImage(): redraws a plan photo (EXIF off, max 2400px, <4MB)
     use-load.ts         useLoad(): load, reload, keep last data while reloading; refreshes
                         on coming back and every minute on home, "off" for forms (CR-7)

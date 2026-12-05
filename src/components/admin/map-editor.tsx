@@ -15,7 +15,21 @@ import { ChoiceChip } from "@/components/choice-chip";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import { compareLabels, polygonCenter, rectPolygon, svgPoints, type Point } from "@/lib/admin";
+import {
+  arrowStep,
+  changedSpots,
+  compareLabels,
+  markBox,
+  marksOf,
+  MIDDLE_MARK,
+  moveMark,
+  polygonCenter,
+  rectPolygon,
+  resizeMark,
+  svgPoints,
+  type Marks,
+  type Point,
+} from "@/lib/admin";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { cn } from "@/lib/utils";
@@ -23,37 +37,39 @@ import { he } from "@/strings/he";
 
 type PlanMap = Schemas["MapOut"];
 type Spot = Schemas["AdminSpotOut"];
-type Marks = Record<string, Point[] | null>;
-
-function samePolygon(a: Point[] | null | undefined, b: Point[] | null | undefined): boolean {
-  if (!a || !b) return !a && !b;
-  return a.length === b.length && a.every(([x, y], i) => x === b[i]?.[0] && y === b[i]?.[1]);
-}
 
 /**
  * Mark spots on one floor's plan (design 7.2): pick a spot, then drag a
- * rectangle over it. Positions are fractions of the image, so they survive
- * a new image of the same plan. Mount with a key per map.
+ * rectangle over it, tap two opposite corners, or use the arrow keys (CR-14).
+ * Positions are fractions of the image, so they survive a new image of the
+ * same plan. Mount with a key per map.
+ *
+ * The page holds the marks (`marks`, `onMarks`), so switching floors or
+ * reloading keeps what isn't saved yet (CR-15).
  *
  * The image link expires after 10 minutes (design 6.2). If it no longer loads,
- * onImageExpired asks the page for a new one, without remounting: marks not
- * saved yet stay.
+ * onImageExpired asks the page for a new one.
  */
 export function MapEditor({
   map,
   spots,
+  marks,
+  onMarks,
   onSaved,
   onImageExpired,
 }: {
   map: PlanMap;
   spots: Spot[];
+  marks: Marks;
+  onMarks: (marks: Marks) => void;
   onSaved: () => void;
   onImageExpired?: () => void;
 }) {
-  const original: Marks = Object.fromEntries(map.spots.map((s) => [s.spot_id, s.polygon as Point[]]));
-  const [marks, setMarks] = useState<Marks>(original);
+  const original = marksOf(map);
   const [selected, setSelected] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ start: Point; end: Point } | null>(null);
+  // The first of two taps, waiting for the opposite corner.
+  const [corner, setCorner] = useState<Point | null>(null);
   const [busy, setBusy] = useState(false);
   const overlay = useRef<HTMLDivElement>(null);
 
@@ -66,7 +82,21 @@ export function MapEditor({
     .sort((a, b) => compareLabels(a.number, b.number));
   const numberOf = new Map(spots.map((s) => [s.id, s.number]));
   const marked = Object.entries(marks).filter((entry): entry is [string, Point[]] => entry[1] !== null);
-  const changes = Object.keys({ ...original, ...marks }).filter((id) => !samePolygon(original[id], marks[id]));
+  const changes = changedSpots(original, marks);
+  const selectedLabel = selected ? he.spot(numberOf.get(selected) ?? "?") : null;
+  const selectedMark = selected ? marks[selected] : null;
+
+  function select(id: string | null) {
+    setSelected(id);
+    setCorner(null);
+  }
+
+  /** A finished mark: store it, and move on to the next spot that isn't marked yet. */
+  function place(spotId: string, polygon: Point[]) {
+    const next = { ...marks, [spotId]: polygon };
+    onMarks(next);
+    select(offered.find((s) => !next[s.id])?.id ?? null);
+  }
 
   function at(event: React.PointerEvent): Point {
     const box = overlay.current!.getBoundingClientRect();
@@ -86,14 +116,30 @@ export function MapEditor({
 
   function onUp(event: React.PointerEvent) {
     if (!drag || !selected) return;
-    const polygon = rectPolygon(drag.start, at(event));
+    const end = at(event);
     setDrag(null);
-    if (!polygon) return;
-    const next = { ...marks, [selected]: polygon };
-    setMarks(next);
-    // Move on to the next spot that isn't marked yet.
-    const after = offered.find((s) => !next[s.id]);
-    setSelected(after?.id ?? null);
+    const dragged = rectPolygon(drag.start, end);
+    if (dragged) return place(selected, dragged);
+    // A tap: the first sets a corner, the second the opposite one.
+    if (!corner) return setCorner(end);
+    setCorner(null);
+    const tapped = rectPolygon(corner, end);
+    if (tapped) place(selected, tapped);
+  }
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (event.key === "Escape" && corner) {
+      event.preventDefault();
+      setCorner(null);
+      return;
+    }
+    const step = arrowStep(event.key, event.shiftKey);
+    if (!selected || !step) return;
+    event.preventDefault();
+    setCorner(null);
+    const current = marks[selected];
+    const next = !current ? MIDDLE_MARK : event.altKey ? resizeMark(current, step) : moveMark(current, step);
+    onMarks({ ...marks, [selected]: next });
   }
 
   async function save() {
@@ -164,18 +210,37 @@ export function MapEditor({
               </span>
             );
           })}
+          {corner && (
+            <span
+              data-testid="corner"
+              aria-hidden
+              className="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-primary"
+              style={{ left: `${corner[0] * 100}%`, top: `${corner[1] * 100}%` }}
+            />
+          )}
           <div
             ref={overlay}
-            className={cn("absolute inset-0", selected ? "cursor-crosshair touch-none" : "touch-auto")}
+            role="application"
+            tabIndex={0}
+            aria-label={selectedLabel ? he.admin.maps.overlay(selectedLabel) : he.admin.maps.overlayIdle}
+            className={cn(
+              "absolute inset-0 focus-visible:-outline-offset-4",
+              selected ? "cursor-crosshair touch-none" : "touch-auto",
+            )}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={() => setDrag(null)}
+            onKeyDown={onKeyDown}
           />
         </div>
       ) : (
         <Notice tone="error">{he.admin.maps.noImage}</Notice>
       )}
+      {/* Where the selected spot's mark is, read out as it moves. */}
+      <p aria-live="polite" className="sr-only">
+        {selectedLabel && selectedMark ? he.admin.maps.markAt(selectedLabel, ...markBox(selectedMark)) : ""}
+      </p>
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-[15px] font-semibold">{he.admin.maps.pickSpot}</legend>
@@ -185,7 +250,7 @@ export function MapEditor({
             <ChoiceChip
               key={spot.id}
               selected={spot.id === selected}
-              onToggle={() => setSelected(spot.id === selected ? null : spot.id)}
+              onToggle={() => select(spot.id === selected ? null : spot.id)}
               className={spot.id === selected ? "bg-primary" : marks[spot.id] ? "bg-free/40" : undefined}
             >
               {spot.number}
@@ -194,7 +259,7 @@ export function MapEditor({
         </div>
       </fieldset>
       {selected && marks[selected] && (
-        <Button variant="surface" onClick={() => setMarks({ ...marks, [selected]: null })}>
+        <Button variant="surface" onClick={() => onMarks({ ...marks, [selected]: null })}>
           {he.admin.maps.clear}
         </Button>
       )}

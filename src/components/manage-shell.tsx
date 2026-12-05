@@ -11,15 +11,17 @@
 
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createContext, useContext } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useState } from "react";
 
+import { ConfirmSheet } from "@/components/confirm-sheet";
 import { MfaGate } from "@/components/mfa-gate";
 import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { adminBuilding } from "@/lib/admin";
 import type { Schemas } from "@/lib/api/client";
 import { useMeOrLogin } from "@/lib/guards";
+import { leaveQuestion } from "@/lib/leave-guard";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
@@ -51,6 +53,16 @@ const BUILDING_TABS = [
  */
 export function ManageShell({ area, children }: { area: Area; children: React.ReactNode }) {
   const state = useMeOrLogin();
+  const router = useRouter();
+  // A screen with unsaved work (useLeaveGuard) asks before its links move on (CR-15).
+  const [leaving, setLeaving] = useState<{ href: string; question: string } | null>(null);
+  const guard = (href: string) => (event: { preventDefault: () => void }) => {
+    const question = leaveQuestion();
+    if (!question) return;
+    event.preventDefault();
+    setLeaving({ href, question });
+  };
+
   if (state.status === "error") return <ErrorState code={state.code} onRetry={state.reload} />;
   if (state.status !== "ready") return <ScreenSkeleton />;
 
@@ -65,7 +77,7 @@ export function ManageShell({ area, children }: { area: Area; children: React.Re
   else
     body = (
       <ManageContext.Provider value={{ me, buildingName: building?.building_name ?? null }}>
-        {area === "building" && <ManageTabs />}
+        {area === "building" && <ManageTabs guard={guard} />}
         {children}
       </ManageContext.Provider>
     );
@@ -75,6 +87,7 @@ export function ManageShell({ area, children }: { area: Area; children: React.Re
       <header className="flex items-center gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-2.5">
         <Link
           href="/"
+          onNavigate={guard("/")}
           aria-label={he.admin.backToApp}
           className="flex size-12 shrink-0 items-center justify-center rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
         >
@@ -88,11 +101,22 @@ export function ManageShell({ area, children }: { area: Area; children: React.Re
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 px-5 pt-1.5 pb-[calc(2rem+env(safe-area-inset-bottom))]">{body}</main>
+      <ConfirmSheet
+        question={leaving?.question ?? null}
+        confirmLabel={he.admin.leave}
+        onConfirm={() => {
+          if (leaving) router.push(leaving.href);
+          setLeaving(null);
+        }}
+        onCancel={() => setLeaving(null)}
+      />
     </div>
   );
 }
 
-function ManageTabs() {
+type Guard = (href: string) => (event: { preventDefault: () => void }) => void;
+
+function ManageTabs({ guard }: { guard: Guard }) {
   const pathname = usePathname();
   return (
     <nav aria-label={he.admin.nav.label} className="-mx-5 overflow-x-auto px-5 pb-1">
@@ -103,6 +127,7 @@ function ManageTabs() {
             <li key={href}>
               <Link
                 href={href}
+                onNavigate={guard(href)}
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   "flex min-h-12 items-center rounded-full border-ink px-4 text-[15px] font-semibold whitespace-nowrap no-underline",

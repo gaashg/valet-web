@@ -172,3 +172,138 @@ test("the profile sheet and the new password screen are accessible", async ({ pa
   await expect(page.getByRole("heading", { name: he.reset.title })).toBeVisible();
   await expectAccessible(page);
 });
+
+test.describe("the plan editor", () => {
+  // WebKit can't route a page's requests while a service worker is running.
+  test.use({ serviceWorkers: "block" });
+
+  type Polygon = [number, number][];
+  const image = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#ddd"/></svg>')}`;
+
+  /** Two floors with no marks. A save is stored, so the next load returns it. */
+  async function mockPlans(page: Page): Promise<{ id: string; saves: { spot_id: string; polygon: Polygon | null }[][] }[]> {
+    const maps = ["-1", "-2"].map((floor, i) => ({
+      id: `00000000-0000-4000-8000-00000000000${i + 1}`,
+      floor,
+      width: 400,
+      height: 300,
+      image_url: image,
+      spots: [] as { spot_id: string; number: string; polygon: Polygon }[],
+      saves: [] as { spot_id: string; polygon: Polygon | null }[][],
+    }));
+    await page.route(/\/api\/admin\/maps$/, (route) =>
+      route.fulfill({ json: maps.map(({ id, floor, width, height, image_url, spots }) => ({ id, floor, width, height, image_url, spots })) }),
+    );
+    await page.route(/\/api\/admin\/maps\/[^/]+\/positions$/, async (route) => {
+      const map = maps.find((m) => route.request().url().includes(m.id))!;
+      const { positions } = route.request().postDataJSON() as { positions: { spot_id: string; polygon: Polygon | null }[] };
+      map.saves.push(positions);
+      for (const { spot_id, polygon } of positions) {
+        map.spots = map.spots.filter((s) => s.spot_id !== spot_id);
+        if (polygon) map.spots.push({ spot_id, number: "?", polygon });
+      }
+      await route.fulfill({ status: 204 });
+    });
+    return maps;
+  }
+
+  /** A point on the plan, in fractions of its width and height. */
+  async function on(page: Page, x: number, y: number): Promise<[number, number]> {
+    // A tap on a spot can scroll the page, and the mouse taps where the plan is now.
+    await page.getByRole("application").scrollIntoViewIfNeeded();
+    const box = (await page.getByRole("application").boundingBox())!;
+    return [box.x + box.width * x, box.y + box.height * y];
+  }
+
+  async function drag(page: Page, from: [number, number], to: [number, number]): Promise<void> {
+    await page.mouse.move(...(await on(page, ...from)));
+    await page.mouse.down();
+    await page.mouse.move(...(await on(page, ...to)), { steps: 4 });
+    await page.mouse.up();
+  }
+
+  /** Marks the selected spot with two taps, on opposite corners. */
+  async function mark(page: Page, from: [number, number], to: [number, number]): Promise<void> {
+    await page.mouse.click(...(await on(page, ...from)));
+    await page.mouse.click(...(await on(page, ...to)));
+  }
+
+  test("unsaved marks stay when the floor changes, and leaving asks first (CR-15)", async ({ page, seed }) => {
+    await mockPlans(page);
+    await loginAsAdmin(page, seed);
+    await page.goto("/admin/maps");
+    const chips = page.getByRole("group", { name: he.admin.maps.pickSpot }).getByRole("button");
+    const unsaved = page.getByText(he.admin.maps.unsaved);
+    await expect(chips.nth(1)).toBeVisible();
+    const total = await chips.count();
+    expect(total).toBeGreaterThanOrEqual(2);
+
+    await chips.first().click();
+    await mark(page, [0.1, 0.1], [0.3, 0.4]);
+    // The next spot is picked by itself.
+    await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await drag(page, [0.5, 0.1], [0.7, 0.4]);
+    await expect(page.getByText(he.admin.maps.marked(2, total))).toBeVisible();
+    await expect(unsaved).toBeVisible();
+
+    const floors = page.getByRole("group", { name: he.admin.maps.floor });
+    await floors.getByRole("button", { name: he.admin.spots.floor("-2") }).click();
+    await expect(unsaved).toHaveCount(0);
+    await floors.getByRole("button", { name: he.admin.spots.floor("-1") }).click();
+    await expect(page.getByText(he.admin.maps.marked(2, total))).toBeVisible();
+    await expect(unsaved).toBeVisible();
+
+    const nav = page.getByRole("navigation", { name: he.admin.nav.label });
+    const question = page.getByRole("dialog").filter({ hasText: he.admin.maps.leaveQuestion });
+    await nav.getByRole("link", { name: he.admin.nav.spots }).click();
+    await expect(question).toBeVisible();
+    await question.getByRole("button", { name: he.common.cancel }).click();
+    await expect(question).toHaveCount(0);
+    await expect(page).toHaveURL(/\/admin\/maps$/);
+    await expect(unsaved).toBeVisible();
+
+    await nav.getByRole("link", { name: he.admin.nav.spots }).click();
+    await question.getByRole("button", { name: he.admin.leave }).click();
+    await expect(page).toHaveURL(/\/admin\/spots$/);
+  });
+
+  test("a spot is marked with two taps, or moved and resized with the keys (CR-14)", async ({ page, seed }) => {
+    const maps = await mockPlans(page);
+    await loginAsAdmin(page, seed);
+    await page.goto("/admin/maps");
+    const chips = page.getByRole("group", { name: he.admin.maps.pickSpot }).getByRole("button");
+    const plan = page.getByRole("application");
+
+    // Two taps: the first shows a corner, the second marks the spot.
+    await chips.first().click();
+    await page.mouse.click(...(await on(page, 0.2, 0.2)));
+    await expect(page.getByTestId("corner")).toBeVisible();
+    await page.mouse.click(...(await on(page, 0.4, 0.5)));
+    await expect(page.getByTestId("corner")).toHaveCount(0);
+    await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
+
+    // The keyboard: the first arrow puts a mark in the middle, then it moves and grows.
+    const second = he.spot((await chips.nth(1).textContent())!.trim());
+    await expect(plan).toHaveAccessibleName(he.admin.maps.overlay(second));
+    await plan.focus();
+    await page.keyboard.press("ArrowRight");
+    const where = page.locator("[aria-live=polite]").filter({ hasText: second });
+    await expect(where).toHaveText(he.admin.maps.markAt(second, 45, 45, 10, 10));
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(where).toHaveText(he.admin.maps.markAt(second, 50, 46, 10, 11));
+    await expect(page).toHaveURL(/\/admin\/maps$/);
+    await expectAccessible(page);
+
+    await page.getByRole("button", { name: he.admin.maps.saveMarks }).click();
+    await expect(page.getByText(he.admin.maps.unsaved)).toHaveCount(0);
+    const [saved] = maps[0]!.saves;
+    expect(saved).toHaveLength(2);
+    const box = (polygon: Polygon) => [polygon[0]![0], polygon[0]![1], polygon[2]![0], polygon[2]![1]].map((v) => Math.round(v * 100));
+    expect(saved!.map(({ polygon }) => box(polygon!))).toEqual([
+      [20, 20, 40, 50],
+      [50, 46, 60, 57],
+    ]);
+  });
+});
