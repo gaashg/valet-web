@@ -99,6 +99,14 @@ describe("createAuthFetch", () => {
     expect(authOf(calls[0]!)).toBe("Bearer t1");
   });
 
+  it("leaves a caller's own token alone", async () => {
+    setSession(session("stored"));
+    const calls = mockFetch(() => json(200, {}));
+    const headers = { Authorization: "Bearer pending" };
+    await authFetch(new Request(`${BASE}/api/auth/mfa/verify`, { method: "POST", body: "{}", headers }));
+    expect(calls.map(authOf)).toEqual(["Bearer pending"]);
+  });
+
   it("sends no token when logged out", async () => {
     const calls = mockFetch(() => json(401, { code: "UNAUTHENTICATED" }));
     const response = await authFetch(new Request(`${BASE}/api/me`));

@@ -54,13 +54,25 @@ export async function open(page: Page, path: string): Promise<void> {
   });
 }
 
-/** Log in through the API, and put the session where the app keeps it (lib/session.ts). */
+/**
+ * Log in through the API, with the second factor for someone who has one (CR-5),
+ * and put the session where the app keeps it (lib/session.ts).
+ */
 export async function loginAs(page: Page, seed: Seed, who: Person, path = "/"): Promise<void> {
   const response = await page.request.post("/api/auth/login", {
     data: { email: seed.people[who], password: seed.password },
   });
   expect(response.ok()).toBe(true);
-  const session = JSON.stringify(await response.json());
+  let answer = (await response.json()) as { access_token: string; aal: string; mfa_factor_id: string | null };
+  if (answer.aal === "aal1" && answer.mfa_factor_id) {
+    const verified = await page.request.post("/api/auth/mfa/verify", {
+      headers: { authorization: `Bearer ${answer.access_token}` },
+      data: { factor_id: answer.mfa_factor_id, code: seed.totp },
+    });
+    expect(verified.ok()).toBe(true);
+    answer = await verified.json();
+  }
+  const session = JSON.stringify(answer);
   await page.goto("/about");
   await page.evaluate((value) => window.localStorage.setItem("valet.session", value), session);
   await page.goto(path);

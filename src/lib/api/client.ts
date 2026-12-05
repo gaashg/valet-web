@@ -118,6 +118,8 @@ function localError(status: number, code: string): Response {
 export function createAuthFetch(baseUrl = "") {
   return async function authFetch(request: Request): Promise<Response> {
     if (PUBLIC_PATHS.has(new URL(request.url).pathname)) return fetch(request);
+    // A caller's own token (the login's two-factor step, before anything is stored).
+    if (request.headers.has("Authorization")) return fetch(request);
     let session = getSession();
     if (!session) return fetch(request);
     const retry = request.clone();

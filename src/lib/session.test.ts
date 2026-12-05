@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parseSession, secondsLeft, subjectOf, type Session } from "@/lib/session";
+import { needsSecondFactor, parseSession, secondsLeft, subjectOf, type Session } from "@/lib/session";
 
 function jwt(payload: object): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -57,5 +57,18 @@ describe("subjectOf", () => {
   it("gives an empty string for a token it cannot read", () => {
     expect(subjectOf({ ...SESSION, access_token: "not-a-jwt" })).toBe("");
     expect(subjectOf({ ...SESSION, access_token: jwt({ sub: 5 }) })).toBe("");
+  });
+});
+
+describe("needsSecondFactor", () => {
+  it("holds a one-factor session of someone with a factor", () => {
+    expect(needsSecondFactor({ ...SESSION, aal: "aal1", mfa_factor_id: "f1" })).toBe(true);
+  });
+
+  it("lets the rest through", () => {
+    expect(needsSecondFactor({ ...SESSION, aal: "aal2", mfa_factor_id: "f1" })).toBe(false);
+    expect(needsSecondFactor({ ...SESSION, aal: "aal1", mfa_factor_id: null })).toBe(false);
+    expect(needsSecondFactor(null)).toBe(false);
+    expect(needsSecondFactor(undefined)).toBe(false);
   });
 });

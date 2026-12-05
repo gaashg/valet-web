@@ -25,6 +25,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect } from "react";
 
 import { LogoutButton } from "@/components/logout-button";
+import { MfaGate } from "@/components/mfa-gate";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,6 +44,7 @@ import { getInviteToken } from "@/lib/invite";
 import { useMe } from "@/lib/me";
 import { useUnread } from "@/lib/notifications";
 import { syncPush } from "@/lib/push";
+import { needsSecondFactor, useSession } from "@/lib/session";
 import { useTheme } from "@/lib/use-theme";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
@@ -63,6 +65,7 @@ export function useCurrentMe(): Me {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const state = useMe();
+  const session = useSession();
   const target =
     state.status === "anonymous" ? "/welcome" : state.status === "ready" ? pathFor(state.me, getInviteToken() !== null) : null;
 
@@ -70,6 +73,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (target && target !== "/") router.replace(target);
   }, [target, router]);
 
+  // An email link logged in someone with a second factor: the code comes first (CR-5).
+  if (needsSecondFactor(session)) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 p-5">
+        <MfaGate onVerified={state.reload} />
+        <LogoutButton className="self-center" />
+      </main>
+    );
+  }
   if (state.status === "error") return <ErrorState code={state.code} onRetry={state.reload} />;
   if (state.status !== "ready" || target !== "/") return <ScreenSkeleton />;
 

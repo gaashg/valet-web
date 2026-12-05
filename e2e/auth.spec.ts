@@ -115,3 +115,36 @@ test("signup confirmed with the code from the email", async ({ page }) => {
   await page.getByRole("button", { name: he.emailCode.submit }).click();
   await expect(page.getByText(he.signup.buildingTitle)).toBeVisible();
 });
+
+// CR-5: the second factor can't be skipped by a reload or by an email link.
+test("with a second factor, the password alone opens nothing", async ({ page, seed }) => {
+  await open(page, "/login");
+  await page.getByLabel(he.fields.email).fill(seed.people.avi);
+  await page.getByLabel(he.fields.password).fill(seed.password);
+  await page.getByRole("button", { name: he.login.submit }).click();
+  await expect(page.getByLabel(he.fields.mfaCode)).toBeVisible();
+  expect(await page.evaluate(() => window.localStorage.getItem("valet.session"))).toBeNull();
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: he.login.submit })).toBeVisible();
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/welcome$/);
+});
+
+test("with a second factor, an email code stops at the code step", async ({ page, seed }) => {
+  await open(page, "/login");
+  await page.getByLabel(he.fields.email).fill(seed.people.avi);
+  await page.getByRole("button", { name: he.login.magicLink }).click();
+  await expect(page.getByText(he.login.linkSent)).toBeVisible();
+  const { code } = await lastEmail(page, seed.people.avi);
+  await page.getByLabel(he.fields.emailCode).fill(code);
+  await page.getByRole("button", { name: he.emailCode.submit }).click();
+
+  await expect(page.getByRole("heading", { name: he.mfa.title })).toBeVisible();
+  await expect(page.getByText(he.header.hello("אבי"))).toHaveCount(0);
+  await expectAccessible(page);
+  await page.reload();
+  await page.getByLabel(he.fields.mfaCode).fill(seed.totp);
+  await page.getByRole("button", { name: he.mfa.verify }).click();
+  await expect(page.getByText(he.header.hello("אבי"))).toBeVisible();
+});

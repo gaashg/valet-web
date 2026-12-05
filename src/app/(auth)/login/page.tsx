@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { api, run } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { nextPathAfterAuth } from "@/lib/continue";
-import { setSession } from "@/lib/session";
+import { needsSecondFactor, type Session, setSession } from "@/lib/session";
 import { he } from "@/strings/he";
 
 type Message = { tone: "info" | "success" | "error"; text: string; resend?: boolean };
@@ -40,7 +40,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
-  const [mfaFactor, setMfaFactor] = useState<string | null>(null);
+  // A password session that still needs the code: in memory only, so a reload or
+  // another tab can't use it (CR-5).
+  const [pending, setPending] = useState<Session | null>(null);
   const [code, setCode] = useState("");
   const [sent, setSent] = useState<SendKind | null>(null);
 
@@ -54,12 +56,12 @@ export default function LoginPage() {
     setMessage(null);
     const result = await run(api.POST("/api/auth/login", { body: { email: email.trim(), password } }));
     if (result.ok) {
-      setSession(result.data);
-      if (result.data.aal === "aal1" && result.data.mfa_factor_id) {
-        setMfaFactor(result.data.mfa_factor_id);
+      if (needsSecondFactor(result.data)) {
+        setPending(result.data);
         setBusy(false);
         return;
       }
+      setSession(result.data);
       await finish();
       return;
     }
@@ -97,11 +99,14 @@ export default function LoginPage() {
 
   async function onMfa(event: React.FormEvent) {
     event.preventDefault();
-    if (!mfaFactor) return;
+    if (!pending?.mfa_factor_id) return;
     setBusy(true);
     setMessage(null);
     const result = await run(
-      api.POST("/api/auth/mfa/verify", { body: { factor_id: mfaFactor, code: code.trim() } }),
+      api.POST("/api/auth/mfa/verify", {
+        body: { factor_id: pending.mfa_factor_id, code: code.trim() },
+        headers: { Authorization: `Bearer ${pending.access_token}` },
+      }),
     );
     if (result.ok) {
       setSession(result.data);
@@ -115,7 +120,7 @@ export default function LoginPage() {
     });
   }
 
-  if (mfaFactor) {
+  if (pending) {
     return (
       <AuthScreen title={he.login.mfaTitle}>
         <form onSubmit={onMfa} className="flex flex-col gap-4" noValidate>

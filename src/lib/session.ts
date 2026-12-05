@@ -78,6 +78,15 @@ export function subjectOf(session: Session): string {
   }
 }
 
+/**
+ * A password or email-link session of someone who has a second factor: it still
+ * needs the code (design 6.2, CR-5). Login keeps such a session in memory only;
+ * one stored by an email link is held at the code step by the app shell.
+ */
+export function needsSecondFactor(session: Session | null | undefined): boolean {
+  return !!session && session.aal === "aal1" && !!session.mfa_factor_id;
+}
+
 /** Seconds left before the access token expires. Negative once it has. */
 export function secondsLeft(session: Session, nowMs: number = Date.now()): number {
   return session.expires_at - Math.floor(nowMs / 1000);
