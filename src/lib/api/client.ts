@@ -9,6 +9,7 @@
 
 import createClient from "openapi-fetch";
 
+import { forgetThisPerson } from "@/lib/forget";
 import { clearSession, getSession, secondsLeft, setSession, type Session } from "@/lib/session";
 
 import type { components, paths } from "./schema";
@@ -76,7 +77,10 @@ async function refreshOnce(baseUrl: string, started: Session): Promise<RefreshOu
     }
     if (response.status !== 401) return FAILED;
     // Don't clear a session someone logged in to meanwhile.
-    if (getSession()?.refresh_token === current.refresh_token) clearSession();
+    if (getSession()?.refresh_token === current.refresh_token) {
+      clearSession();
+      forgetThisPerson({ keepInvite: true });
+    }
     return INVALID;
   } catch {
     return FAILED; // Offline: keep the session and try again later.

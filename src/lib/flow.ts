@@ -65,5 +65,9 @@ export function getJoinDraft(): JoinDraft | null {
 }
 
 export function clearJoinDraft(): void {
-  sessionStorage.removeItem(JOIN_KEY);
+  try {
+    sessionStorage.removeItem(JOIN_KEY);
+  } catch {
+    // Blocked storage held nothing.
+  }
 }

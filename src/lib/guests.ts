@@ -49,6 +49,15 @@ export function linkToken(passId: string, now: Date = new Date()): string | null
   return entry.token;
 }
 
+/** Forget every link token this browser kept: the person logged out (CR-10). */
+export function forgetLinkTokens(): void {
+  try {
+    storage()?.removeItem(TOKENS_KEY);
+  } catch {
+    // Blocked storage held nothing.
+  }
+}
+
 /** Keep a new link's token. Expired ones are dropped on the way. */
 export function keepLinkToken(passId: string, token: string, expires: string, now: Date = new Date()): void {
   const kept = Object.fromEntries(Object.entries(readTokens()).filter(([, e]) => new Date(e.expires) > now));

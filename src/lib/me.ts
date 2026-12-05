@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { api, type ApiResult, run, type Schemas } from "@/lib/api/client";
+import { forgetThisPerson } from "@/lib/forget";
 import { currentSubscription, disablePush } from "@/lib/push";
 import { clearSession, subjectOf, useSession } from "@/lib/session";
 import { parseTheme } from "@/lib/theme";
@@ -81,6 +82,7 @@ export async function logout(): Promise<void> {
   await disablePush().catch(() => null);
   await run(api.POST("/api/auth/logout", { body: { scope: "local" } }));
   clearSession();
+  forgetThisPerson();
 }
 
 /**
@@ -94,6 +96,7 @@ export async function deleteAccount(): Promise<ApiResult<unknown>> {
     const subscription = await currentSubscription().catch(() => null);
     await subscription?.unsubscribe().catch(() => false);
     clearSession();
+    forgetThisPerson();
   }
   return answer;
 }

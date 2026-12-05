@@ -9,7 +9,7 @@
 
 import { he } from "../src/strings/he";
 
-import { expect, expectAccessible, expectPhoneLayout, lastEmail, open, test } from "./fixtures";
+import { expect, expectAccessible, expectPhoneLayout, lastEmail, loginAs, open, test } from "./fixtures";
 
 test("welcome: right to left, fits the phone, accessible", async ({ page, seed }) => {
   void seed;
@@ -28,6 +28,25 @@ test("login with a password lands on home", async ({ page, seed }) => {
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText(he.header.hello("דנה"))).toBeVisible();
   await expectPhoneLayout(page);
+});
+
+test("logging out forgets the person's links and any invite on this phone", async ({ page, seed }) => {
+  // An invite opened here before logging in is no use to an active resident (CR-10).
+  await page.goto("/about");
+  await page.evaluate(() =>
+    window.localStorage.setItem("valet.invite", JSON.stringify({ token: "x".repeat(22), savedAt: Date.now() })),
+  );
+  await loginAs(page, seed, "dana", "/");
+  await expect(page.getByText(he.header.hello("דנה"))).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("valet.invite"))).toBeNull();
+
+  const links = JSON.stringify({ p1: { token: "y".repeat(22), expires: "2099-01-01T00:00:00Z" } });
+  await page.evaluate((value) => window.localStorage.setItem("valet.guestLinks", value), links);
+  await page.getByRole("button", { name: he.header.profile }).click();
+  await page.getByRole("dialog").getByRole("button", { name: he.common.logout }).click();
+  await expect(page).toHaveURL(/\/welcome$/);
+  const left = await page.evaluate(() => [window.localStorage.getItem("valet.session"), window.localStorage.getItem("valet.guestLinks")]);
+  expect(left).toEqual([null, null]);
 });
 
 test("a wrong password says so", async ({ page, seed }) => {

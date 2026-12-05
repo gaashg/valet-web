@@ -10,6 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthFetch, errorCode, refreshSession, run } from "@/lib/api/client";
+import { getInviteToken, saveInviteToken } from "@/lib/invite";
 import { getSession, setSession, type Session } from "@/lib/session";
 import { installBrowserStorage } from "@/test/storage";
 
@@ -144,6 +145,24 @@ describe("createAuthFetch", () => {
     const response = await authFetch(new Request(`${BASE}/api/me`));
     expect(response.status).toBe(401);
     expect(getSession()).toBeNull();
+  });
+
+  it("forgets the person's guest links when the session ends, but keeps an invite", async () => {
+    setSession(session("old"));
+    localStorage.setItem("valet.guestLinks", JSON.stringify({ p1: { token: "t", expires: "2099-01-01T00:00:00Z" } }));
+    saveInviteToken("tok");
+    mockFetch(() => json(401, { code: "UNAUTHENTICATED" }));
+    await authFetch(new Request(`${BASE}/api/me`));
+    expect(localStorage.getItem("valet.guestLinks")).toBeNull();
+    expect(getInviteToken()).toBe("tok");
+  });
+
+  it("keeps the person's guest links when the refresh fails for now", async () => {
+    setSession(session("old", -10));
+    localStorage.setItem("valet.guestLinks", "{}");
+    mockFetch(() => json(503, { code: "UNAVAILABLE" }));
+    await authFetch(new Request(`${BASE}/api/me`));
+    expect(localStorage.getItem("valet.guestLinks")).toBe("{}");
   });
 
   it("keeps the session when offline", async () => {

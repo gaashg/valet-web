@@ -40,7 +40,7 @@ import {
 import { adminBuilding } from "@/lib/admin";
 import type { Schemas } from "@/lib/api/client";
 import { firstName, initialOf, pathFor } from "@/lib/flow";
-import { getInviteToken } from "@/lib/invite";
+import { clearInviteToken, getInviteToken } from "@/lib/invite";
 import { useMe } from "@/lib/me";
 import { useUnread } from "@/lib/notifications";
 import { syncPush } from "@/lib/push";
@@ -71,6 +71,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (target && target !== "/") router.replace(target);
+    // An active resident has no use for an invite kept here: the next signup on this
+    // browser mustn't accept it (CR-10).
+    if (target === "/") clearInviteToken();
   }, [target, router]);
 
   // An email link logged in someone with a second factor: the code comes first (CR-5).
