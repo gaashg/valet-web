@@ -156,7 +156,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refresh */
+        /**
+         * Refresh
+         * @description Only an answer that the refresh token is bad is 401: the app logs out on it.
+         *
+         *     A rate limit is 429 and an outage is 503, so a passing failure keeps the session (web CR-3).
+         */
         post: operations["refresh_api_auth_refresh_post"];
         delete?: never;
         options?: never;
@@ -1721,6 +1726,18 @@ export interface components {
             /** Spot Ids */
             spot_ids: string[];
         };
+        /**
+         * BookingLimitsOut
+         * @description The building's booking limits (design 7.1), so the app's default windows fit them.
+         */
+        BookingLimitsOut: {
+            /** Max Booking Minutes */
+            max_booking_minutes: number;
+            /** Max Days Ahead */
+            max_days_ahead: number;
+            /** Max Future Bookings */
+            max_future_bookings: number;
+        };
         /** BookingOut */
         BookingOut: {
             /**
@@ -2265,6 +2282,7 @@ export interface components {
             status: components["schemas"]["MemberStatus"];
             /** Spots */
             spots: string[];
+            limits: components["schemas"]["BookingLimitsOut"];
         };
         /** MessageIn */
         MessageIn: {
@@ -3561,6 +3579,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Service Unavailable */

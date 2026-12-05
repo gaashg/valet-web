@@ -319,6 +319,7 @@
           "auth"
         ],
         "summary": "Refresh",
+        "description": "Only an answer that the refresh token is bad is 401: the app logs out on it.\n\nA rate limit is 429 and an outage is 503, so a passing failure keeps the session (web CR-3).",
         "operationId": "refresh_api_auth_refresh_post",
         "requestBody": {
           "content": {
@@ -357,6 +358,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -7639,6 +7650,30 @@
         ],
         "title": "BookPublishedIn"
       },
+      "BookingLimitsOut": {
+        "properties": {
+          "max_booking_minutes": {
+            "type": "integer",
+            "title": "Max Booking Minutes"
+          },
+          "max_days_ahead": {
+            "type": "integer",
+            "title": "Max Days Ahead"
+          },
+          "max_future_bookings": {
+            "type": "integer",
+            "title": "Max Future Bookings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_booking_minutes",
+          "max_days_ahead",
+          "max_future_bookings"
+        ],
+        "title": "BookingLimitsOut",
+        "description": "The building's booking limits (design 7.1), so the app's default windows fit them."
+      },
       "BookingOut": {
         "properties": {
           "id": {
@@ -8925,6 +8960,9 @@
             },
             "type": "array",
             "title": "Spots"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/BookingLimitsOut"
           }
         },
         "type": "object",
@@ -8933,7 +8971,8 @@
           "building_name",
           "role",
           "status",
-          "spots"
+          "spots",
+          "limits"
         ],
         "title": "MembershipOut"
       },

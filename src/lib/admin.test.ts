@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
+import { DEFAULT_LIMITS } from "@/lib/limits";
 import { adminBuilding, compareLabels, fitWithin, isHourMinute, polygonCenter, rectPolygon, whatsappLink } from "@/lib/admin";
 
 function me(memberships: Partial<Schemas["MembershipOut"]>[]): Schemas["MeOut"] {
@@ -27,6 +28,7 @@ function me(memberships: Partial<Schemas["MembershipOut"]>[]): Schemas["MeOut"] 
       role: "resident",
       status: "active",
       spots: [],
+      limits: DEFAULT_LIMITS,
       ...m,
     })),
   };

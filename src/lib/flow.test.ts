@@ -10,6 +10,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
+import { DEFAULT_LIMITS } from "@/lib/limits";
 import {
   clearJoinDraft,
   firstName,
@@ -39,6 +40,7 @@ function me(...statuses: Status[]): Schemas["MeOut"] {
       role: "resident",
       status,
       spots: [],
+      limits: DEFAULT_LIMITS,
     })),
   };
 }
