@@ -141,8 +141,93 @@ describe("createAuthFetch", () => {
   it("keeps the session when offline", async () => {
     setSession(session("old"));
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
-    await expect(refreshSession(BASE)).resolves.toBeNull();
+    await expect(refreshSession(BASE)).resolves.toEqual({ kind: "failed" });
     expect(getSession()?.access_token).toBe("old");
+  });
+
+  // CR-3: a refresh that fails for a passing reason must never log out.
+  const refreshFailures: [string, Handler][] = [
+    ["503", () => json(503, { code: "UNAVAILABLE" })],
+    ["502 without a body", () => new Response("<html>", { status: 502 })],
+    ["429", () => json(429, { code: "RATE_LIMITED" })],
+    [
+      "a thrown fetch",
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ],
+  ];
+
+  it.each(refreshFailures)("keeps an expired session when the refresh answers %s", async (_name, failure) => {
+    setSession(session("old", -10));
+    const calls = mockFetch((request) => (request.url.endsWith("/api/auth/refresh") ? failure(request) : json(200, {})));
+    const response = await authFetch(new Request(`${BASE}/api/me`));
+    // The dead token is never sent, and the answer reads as an outage, not a logout.
+    expect(calls.map((call) => new URL(call.url).pathname)).toEqual(["/api/auth/refresh"]);
+    expect(response.status).toBe(503);
+    expect(await run(Promise.resolve({ error: await response.json(), response }))).toMatchObject({ code: "UNAVAILABLE" });
+    expect(getSession()?.access_token).toBe("old");
+  });
+
+  it("still sends a token that hasn't expired when the early refresh fails", async () => {
+    setSession(session("old", 30));
+    const calls = mockFetch((request) =>
+      request.url.endsWith("/api/auth/refresh") ? json(503, { code: "UNAVAILABLE" }) : json(200, {}),
+    );
+    const response = await authFetch(new Request(`${BASE}/api/me`));
+    expect(response.status).toBe(200);
+    expect(authOf(calls[1]!)).toBe("Bearer old");
+  });
+
+  it("answers an outage when the server's 401 can't be refreshed for now", async () => {
+    setSession(session("old"));
+    mockFetch((request) =>
+      request.url.endsWith("/api/auth/refresh") ? json(429, { code: "RATE_LIMITED" }) : json(401, {}),
+    );
+    const response = await authFetch(new Request(`${BASE}/api/me`));
+    expect(response.status).toBe(503);
+    expect(getSession()?.access_token).toBe("old");
+  });
+
+  it("logs out an expired session whose refresh token is rejected", async () => {
+    setSession(session("old", -10));
+    const calls = mockFetch(() => json(401, { code: "UNAUTHENTICATED" }));
+    const response = await authFetch(new Request(`${BASE}/api/me`));
+    expect(response.status).toBe(401);
+    expect(calls).toHaveLength(1);
+    expect(getSession()).toBeNull();
+  });
+
+  it("uses the session another tab refreshed while this one waited", async () => {
+    setSession(session("old", -10));
+    const calls = mockFetch(() => json(200, session("mine")));
+    let release = () => {};
+    let granted = () => {};
+    const held = new Promise<void>((resolve) => (granted = resolve));
+    // The other tab holds the lock and refreshes.
+    const other = navigator.locks.request("valet-refresh", () => {
+      granted();
+      return new Promise<void>((resolve) => (release = resolve));
+    });
+    await held;
+    const pending = refreshSession(BASE);
+    setSession(session("theirs"));
+    release();
+    await other;
+    const outcome = await pending;
+    expect(outcome.kind === "session" && outcome.session.access_token).toBe("theirs");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("refreshes without Web Locks", async () => {
+    vi.stubGlobal("navigator", undefined);
+    setSession(session("old", -10));
+    const calls = mockFetch((request) =>
+      request.url.endsWith("/api/auth/refresh") ? json(200, session("new")) : json(200, {}),
+    );
+    await Promise.all([authFetch(new Request(`${BASE}/api/me`)), authFetch(new Request(`${BASE}/api/me`))]);
+    expect(calls.filter((call) => call.url.endsWith("/api/auth/refresh"))).toHaveLength(1);
+    expect(getSession()?.access_token).toBe("new");
   });
 
   it("shares one refresh between parallel requests", async () => {

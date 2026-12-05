@@ -51,7 +51,8 @@ export function useMe(): MeState & { reload: () => void } {
         applyTheme(parseTheme(answer.data.theme));
         setResult({ key, state: { status: "ready", me: answer.data } });
       }
-      else if (answer.status === 401) clearSession(); // phase becomes "out"
+      // A rejected refresh token already cleared the session (phase becomes "out").
+      // Anything else, a 401 included, is shown as an error: never a logout (CR-3).
       else setResult({ key, state: { status: "error", code: answer.code } });
     });
     return () => {

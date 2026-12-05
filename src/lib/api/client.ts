@@ -34,36 +34,68 @@ const PUBLIC_PATHS = new Set([
 ]);
 
 const REFRESH_EARLY_SECONDS = 60;
-
-let refreshing: Promise<Session | null> | null = null;
+const REFRESH_LOCK = "valet-refresh";
 
 /**
- * Trade the refresh token for a new session. Concurrent callers share one
- * request. A 401 means the session is over, so it is cleared.
+ * What a refresh ended in. Only "invalid" ends the session: the server rejected
+ * the refresh token. "failed" is passing (offline, rate-limited, the server is
+ * waking up), so the session is kept for the next try (CR-3).
  */
-export function refreshSession(baseUrl = ""): Promise<Session | null> {
-  const session = getSession();
-  if (!session) return Promise.resolve(null);
-  refreshing ??= (async () => {
-    try {
-      const response = await fetch(`${baseUrl}/api/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: session.refresh_token }),
-      });
-      if (response.ok) {
-        const next = (await response.json()) as Session;
-        setSession(next);
-        return next;
-      }
-      if (response.status === 401) clearSession();
-      return null;
-    } catch {
-      return null; // Offline: keep the session and try again later.
-    } finally {
-      refreshing = null;
+export type RefreshOutcome = { kind: "session"; session: Session } | { kind: "invalid" } | { kind: "failed" };
+
+const INVALID: RefreshOutcome = { kind: "invalid" };
+const FAILED: RefreshOutcome = { kind: "failed" };
+
+let refreshing: Promise<RefreshOutcome> | null = null;
+
+/**
+ * Run fn holding a lock that every tab of this app shares (and, on Android, the
+ * installed app with the browser), so two of them never spend the same refresh
+ * token. Without Web Locks, fn just runs.
+ */
+async function withRefreshLock(fn: () => Promise<RefreshOutcome>): Promise<RefreshOutcome> {
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  return locks ? await locks.request(REFRESH_LOCK, fn) : fn();
+}
+
+async function refreshOnce(baseUrl: string, started: Session): Promise<RefreshOutcome> {
+  // Another tab may have refreshed, or logged out, while this one waited for the lock.
+  const current = getSession();
+  if (!current) return INVALID;
+  if (current.refresh_token !== started.refresh_token) return { kind: "session", session: current };
+  try {
+    const response = await fetch(`${baseUrl}/api/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: current.refresh_token }),
+    });
+    if (response.ok) {
+      const next = (await response.json()) as Session;
+      setSession(next);
+      return { kind: "session", session: next };
     }
-  })();
+    if (response.status !== 401) return FAILED;
+    // Don't clear a session someone logged in to meanwhile.
+    if (getSession()?.refresh_token === current.refresh_token) clearSession();
+    return INVALID;
+  } catch {
+    return FAILED; // Offline: keep the session and try again later.
+  }
+}
+
+/**
+ * Trade the refresh token for a new session. Concurrent callers in this tab share
+ * one request, and other tabs wait for it (Web Locks). Only the server's 401
+ * clears the session.
+ */
+export function refreshSession(baseUrl = ""): Promise<RefreshOutcome> {
+  const started = getSession();
+  if (!started) return Promise.resolve(INVALID);
+  refreshing ??= withRefreshLock(() => refreshOnce(baseUrl, started))
+    .catch(() => FAILED)
+    .finally(() => {
+      refreshing = null;
+    });
   return refreshing;
 }
 
@@ -73,7 +105,16 @@ function withToken(request: Request, session: Session): Request {
   return next;
 }
 
-/** fetch for the API client: adds the token, refreshes early, and retries once after a 401. */
+/** An answer made here, shaped like the server's errors. */
+function localError(status: number, code: string): Response {
+  return new Response(JSON.stringify({ code }), { status, headers: { "Content-Type": "application/json" } });
+}
+
+/**
+ * fetch for the API client: adds the token, refreshes early, and retries once
+ * after a 401. When a refresh fails for a passing reason, a dead token is never
+ * sent: the answer is a local 503, so nothing reads it as "logged out".
+ */
 export function createAuthFetch(baseUrl = "") {
   return async function authFetch(request: Request): Promise<Response> {
     if (PUBLIC_PATHS.has(new URL(request.url).pathname)) return fetch(request);
@@ -81,13 +122,16 @@ export function createAuthFetch(baseUrl = "") {
     if (!session) return fetch(request);
     const retry = request.clone();
     if (secondsLeft(session) < REFRESH_EARLY_SECONDS) {
-      session = (await refreshSession(baseUrl)) ?? getSession();
-      if (!session) return fetch(request);
+      const outcome = await refreshSession(baseUrl);
+      if (outcome.kind === "session") session = outcome.session;
+      else if (outcome.kind === "invalid") return localError(401, "UNAUTHENTICATED");
+      else if (secondsLeft(session) <= 0) return localError(503, "UNAVAILABLE");
     }
     const response = await fetch(withToken(request, session));
     if (response.status !== 401) return response;
-    const fresh = await refreshSession(baseUrl);
-    return fresh ? fetch(withToken(retry, fresh)) : response;
+    const outcome = await refreshSession(baseUrl);
+    if (outcome.kind === "session") return fetch(withToken(retry, outcome.session));
+    return outcome.kind === "invalid" ? response : localError(503, "UNAVAILABLE");
   };
 }
 
