@@ -939,6 +939,7 @@ export const he = {
       title: "חניות",
       add: "להוסיף חנייה",
       import: "ייבוא מרשימה",
+      residentsFailed: "פרטי החנייה נשמרו, אבל הדיירים לא שויכו.",
       empty: "אין עדיין חניות. אפשר להוסיף אחת אחת, או לייבא רשימה.",
       inactive: "לא פעילה",
       floor: (floor: string) => `קומה ${floor}`,

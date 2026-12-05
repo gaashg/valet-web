@@ -81,6 +81,38 @@ test("the admin logs in with the second step and approves a pending resident", a
   await expect(ron.getByText(he.admin.members.status.active)).toBeVisible();
 });
 
+test.describe("a new spot whose residents fail to save", () => {
+  // WebKit can't route a page's requests while a service worker is running.
+  test.use({ serviceWorkers: "block" });
+
+  // CR-13: saving again edits the spot it made, not "the number is taken".
+  test("saving again assigns them, and the spot is there once", async ({ page, seed }) => {
+    await loginAs(page, seed, "avi", "/admin/spots");
+    let failures = 1;
+    await page.route(/\/api\/admin\/spots\/[^/]+\/residents$/, async (route) => {
+      if (failures-- > 0) {
+        await route.fulfill({ status: 503, contentType: "application/json", body: '{"code":"UNAVAILABLE"}' });
+      } else {
+        await route.continue();
+      }
+    });
+
+    await page.getByRole("button", { name: he.admin.spots.add }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel(he.admin.spots.number).fill("30");
+    await sheet.getByRole("button", { name: /דנה/ }).click();
+    await sheet.getByRole("button", { name: he.common.save }).click();
+    await expect(sheet.getByText(he.admin.spots.residentsFailed)).toBeVisible();
+
+    await sheet.getByRole("button", { name: he.common.save }).click();
+    await expect(page.getByText(he.admin.spots.created)).toBeVisible();
+    await expect(sheet).toHaveCount(0);
+    const spot = page.getByRole("listitem").filter({ hasText: he.spot("30") });
+    await expect(spot).toHaveCount(1);
+    await expect(spot).toContainText("דנה");
+  });
+});
+
 test("a resident who isn't an admin is kept out of the admin screens", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/admin");
   await expect(page.getByText(he.admin.notAdmin)).toBeVisible();

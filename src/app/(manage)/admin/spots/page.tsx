@@ -120,6 +120,7 @@ export default function SpotsPage() {
             spot={open === "new" ? null : open}
             members={members}
             onSaved={done}
+            onCreated={reload}
           />
         ) : null}
       </Sheet>

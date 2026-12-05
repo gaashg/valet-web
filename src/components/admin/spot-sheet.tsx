@@ -28,15 +28,19 @@ type Member = Schemas["MemberOut"];
 /**
  * Add a spot, or edit one: its details, whether it is active, and its
  * residents (design 7.2). Mount it with a key per spot, so it starts fresh.
+ * `onCreated` tells the list that a new spot exists, while the sheet stays open
+ * because its residents failed to save.
  */
 export function SpotSheet({
   spot,
   members,
   onSaved,
+  onCreated,
 }: {
   spot: Spot | null;
   members: Member[];
   onSaved: (message: string) => void;
+  onCreated?: () => void;
 }) {
   const [number, setNumber] = useState(spot?.number ?? "");
   const [floor, setFloor] = useState(spot?.floor ?? "");
@@ -47,6 +51,10 @@ export function SpotSheet({
   const [residents, setResidents] = useState<string[]>(initialResidents);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiFailure | null>(null);
+  // The spot once it exists: saving again after its residents failed edits it,
+  // rather than adding it again and hearing that its number is taken (CR-13).
+  const [savedId, setSavedId] = useState<string | null>(spot?.id ?? null);
+  const [residentsFailed, setResidentsFailed] = useState(false);
   // The server refused to turn the spot off: bookings were added since the list loaded.
   const [refused, setRefused] = useState(false);
   const turningOff = spot !== null && spot.is_active && !active;
@@ -60,11 +68,12 @@ export function SpotSheet({
     event.preventDefault();
     setBusy(true);
     setError(null);
+    setResidentsFailed(false);
     const details = { number: number.trim(), floor: floor.trim(), entrance: entrance.trim(), notes: notes.trim() };
-    const saved = spot
+    const saved = savedId
       ? await run(
           api.PATCH("/api/admin/spots/{spot_id}", {
-            params: { path: { spot_id: spot.id } },
+            params: { path: { spot_id: savedId } },
             body: { ...details, is_active: active, cancel_bookings: cancels },
           }),
         )
@@ -90,6 +99,9 @@ export function SpotSheet({
       if (!assigned.ok) {
         setBusy(false);
         setError(assigned);
+        setResidentsFailed(true);
+        if (!savedId) onCreated?.();
+        setSavedId(saved.data.id);
         return;
       }
     }
@@ -175,7 +187,12 @@ export function SpotSheet({
             </>
           )}
         </fieldset>
-        {error && !numberError && <Notice tone="error">{messageFor(error.code)}</Notice>}
+        {error && !numberError && (
+          <Notice tone="error">
+            {residentsFailed && <>{he.admin.spots.residentsFailed} </>}
+            {messageFor(error.code)}
+          </Notice>
+        )}
         <Button type="submit" size="lg" variant={cancels ? "urgent" : undefined} disabled={busy || !number.trim()}>
           {cancels ? he.admin.spots.deactivateAndCancel : he.common.save}
         </Button>
