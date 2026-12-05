@@ -12,6 +12,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { appPath } from "@/lib/paths";
 import { SW_OPTIONS, SW_URL } from "@/lib/sw";
 
 // Registers public/sw.js (at lib/sw.ts's URL), which keeps the app shell for offline use and shows push
@@ -30,10 +31,7 @@ export function ServiceWorker() {
       });
     }
     const onMessage = (event: MessageEvent) => {
-      const url: unknown = event.data?.url;
-      if (event.data?.type === "open" && typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) {
-        router.push(url);
-      }
+      if (event.data?.type === "open") router.push(appPath(event.data.url));
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     return () => navigator.serviceWorker.removeEventListener("message", onMessage);

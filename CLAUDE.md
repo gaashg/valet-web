@@ -103,6 +103,8 @@ src/
     leave-guard.ts      useLeaveGuard(question): unsaved work warns on closing the tab, and
                         ManageShell's links ask first (CR-15)
     sw.ts               the service worker's URL; ?v=<build> names its caches (CR-11)
+    paths.ts            appPath(): a server-sent link as a path in this app, or "/"
+                        (CR-27); public/sw.js has a copy, tested with the same table
     image.ts            prepareImage(): redraws a plan photo (EXIF off, max 2400px, <4MB)
     use-load.ts         useLoad(): load, reload, keep last data while reloading; refreshes
                         on coming back and every minute on home, "off" for forms (CR-7)

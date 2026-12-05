@@ -18,6 +18,7 @@ import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { setUnread, splitByDay, whenLabel } from "@/lib/notifications";
+import { appPath } from "@/lib/paths";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -99,7 +100,7 @@ export default function NotificationsPage() {
 function NotificationRow({ item, now }: { item: Item; now: Date }) {
   return (
     <Link
-      href={item.url}
+      href={appPath(item.url)}
       className={cn(
         "flex min-h-12 items-center gap-3 rounded-card border-ink p-3.5 text-foreground no-underline shadow-hard-sm active:translate-y-[3px] active:shadow-none",
         item.read ? "bg-surface" : "bg-chip",

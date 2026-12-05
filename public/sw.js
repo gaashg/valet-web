@@ -136,11 +136,19 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(openApp(appPath(chosen ?? data.url)));
 });
 
-/** Only a path inside this app; anything else opens the home screen. */
+/**
+ * Only a path inside this app; anything else opens the home screen. The same as
+ * src/lib/paths.ts (a worker can't import it); paths.test.ts checks both.
+ */
 function appPath(value) {
   if (typeof value !== "string" || !value.startsWith("/")) return "/";
   // The URL parser reads "//x" and "/\x" as another site: keep same-origin paths only.
-  const url = new URL(value, self.location.origin);
+  let url;
+  try {
+    url = new URL(value, self.location.origin);
+  } catch {
+    return "/";
+  }
   return url.origin === self.location.origin ? url.pathname + url.search + url.hash : "/";
 }
 
