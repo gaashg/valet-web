@@ -57,6 +57,19 @@ export default function MapsPage() {
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadFloor = useRef("");
+  // A new link for each loaded image link that expired (CR-18). Keyed by the
+  // loaded link, so a reload with a new image never shows an old one.
+  const [freshLinks, setFreshLinks] = useState<Record<string, string>>({});
+  const refreshed = useRef(new Set<string>());
+
+  // Once per loaded link, so an image that is really broken doesn't loop.
+  async function refreshLink(mapId: string, loaded: string | null) {
+    if (!loaded || refreshed.current.has(loaded)) return;
+    refreshed.current.add(loaded);
+    const result = await run(api.GET("/api/admin/maps"));
+    const fresh = result.ok ? result.data.find((m) => m.id === mapId)?.image_url : null;
+    if (fresh) setFreshLinks((before) => ({ ...before, [loaded]: fresh }));
+  }
 
   function pickFile(floor: string) {
     uploadFloor.current = floor;
@@ -155,7 +168,13 @@ export default function MapsPage() {
                   </Button>
                 </div>
               </div>
-              <MapEditor key={current.id + current.image_url} map={current} spots={state.data.spots} onSaved={reload} />
+              <MapEditor
+                key={current.id + current.image_url}
+                map={{ ...current, image_url: (current.image_url && freshLinks[current.image_url]) || current.image_url }}
+                spots={state.data.spots}
+                onSaved={reload}
+                onImageExpired={() => void refreshLink(current.id, current.image_url)}
+              />
             </section>
           )}
         </>

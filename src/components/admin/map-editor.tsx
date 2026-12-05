@@ -34,8 +34,22 @@ function samePolygon(a: Point[] | null | undefined, b: Point[] | null | undefine
  * Mark spots on one floor's plan (design 7.2): pick a spot, then drag a
  * rectangle over it. Positions are fractions of the image, so they survive
  * a new image of the same plan. Mount with a key per map.
+ *
+ * The image link expires after 10 minutes (design 6.2). If it no longer loads,
+ * onImageExpired asks the page for a new one, without remounting: marks not
+ * saved yet stay.
  */
-export function MapEditor({ map, spots, onSaved }: { map: PlanMap; spots: Spot[]; onSaved: () => void }) {
+export function MapEditor({
+  map,
+  spots,
+  onSaved,
+  onImageExpired,
+}: {
+  map: PlanMap;
+  spots: Spot[];
+  onSaved: () => void;
+  onImageExpired?: () => void;
+}) {
   const original: Marks = Object.fromEntries(map.spots.map((s) => [s.spot_id, s.polygon as Point[]]));
   const [marks, setMarks] = useState<Marks>(original);
   const [selected, setSelected] = useState<string | null>(null);
@@ -113,7 +127,13 @@ export function MapEditor({ map, spots, onSaved }: { map: PlanMap; spots: Spot[]
         >
           {/* A signed URL from storage; next/image would need the storage host configured. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={map.image_url} alt="" className="absolute inset-0 size-full select-none" draggable={false} />
+          <img
+            src={map.image_url}
+            alt=""
+            className="absolute inset-0 size-full select-none"
+            draggable={false}
+            onError={onImageExpired}
+          />
           <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
             {marked.map(([id, polygon]) => (
               <polygon
