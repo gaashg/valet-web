@@ -9,7 +9,8 @@
 
 "use client";
 
-import { MegaphoneIcon } from "lucide-react";
+import { MegaphoneIcon, SearchIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -58,6 +59,8 @@ export default function NewRequestPage() {
   const [forGuests, setForGuests] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Search and the request disagreed twice about free spots: send the person to search.
+  const [toSearch, setToSearch] = useState(false);
   const [freeFirst, setFreeFirst] = useState<FreeFirst | null>(null);
 
   const date = chosenDate(when, today);
@@ -68,9 +71,14 @@ export default function NewRequestPage() {
     next();
     setFreeFirst(null);
     setError(null);
+    setToSearch(false);
   }
 
-  async function sendRequest(start: string, end: string, count: number): Promise<boolean> {
+  /**
+   * Send the request. If a spot was published meanwhile, search once more; if search
+   * and the request disagree again, say so rather than ask again forever (CR-17).
+   */
+  async function sendRequest(start: string, end: string, count: number, retried = false): Promise<boolean> {
     const answer = await run(
       api.POST("/api/requests", {
         body: { start, end, quantity: count, note: note.trim() || null, for_guests: forGuests },
@@ -81,13 +89,17 @@ export default function NewRequestPage() {
       router.replace(`/requests/${answer.data.id}`);
       return true;
     }
-    if (answer.code === "SPOTS_AVAILABLE") await check(); // a spot was published meanwhile
-    else setError(messageFor(answer.code));
+    if (answer.code === "SPOTS_AVAILABLE" && !retried) {
+      await check(true);
+      return false;
+    }
+    setError(messageFor(answer.code));
+    setToSearch(answer.code === "SPOTS_AVAILABLE");
     return false;
   }
 
   /** Search the period; ask right away if nothing is free, or offer the free spots first. */
-  async function check() {
+  async function check(retried = false) {
     if (!period) return setError(he.common.required);
     const answer = await run(
       api.GET("/api/search", { params: { query: { start: period.start.toISOString(), end: period.end.toISOString() } } }),
@@ -95,7 +107,7 @@ export default function NewRequestPage() {
     if (!answer.ok) return setError(messageFor(answer.code));
     const full = answer.data.spots.filter((spot) => spot.full);
     if (full.length === 0) {
-      await sendRequest(answer.data.start, answer.data.end, quantity);
+      await sendRequest(answer.data.start, answer.data.end, quantity, retried);
       return;
     }
     setFreeFirst({ start: answer.data.start, end: answer.data.end, spots: full.slice(0, quantity) });
@@ -105,6 +117,7 @@ export default function NewRequestPage() {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    setToSearch(false);
     await check();
     setBusy(false);
   }
@@ -178,6 +191,14 @@ export default function NewRequestPage() {
       </section>
 
       {error && <Notice tone="error">{error}</Notice>}
+      {toSearch && (
+        <Button asChild variant="surface" size="lg" className="gap-2.5">
+          <Link href="/search">
+            <SearchIcon className="size-6" strokeWidth={2.6} aria-hidden />
+            {he.requests.toSearch}
+          </Link>
+        </Button>
+      )}
 
       {freeFirst ? (
         <section className="flex flex-col gap-3 rounded-card border-ink bg-chip p-4 shadow-hard-md">

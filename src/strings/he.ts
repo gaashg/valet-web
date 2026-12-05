@@ -591,6 +591,7 @@ export const he = {
   // Building requests (module 8, design 7.9; screens 5, 12 and 24).
   requests: {
     title: "בקשות מהבניין",
+    toSearch: "לחיפוש החניות הפנויות",
     fromBuilding: "בקשה מהבניין",
     // Position as a word and total as a digit, as in the home mockup.
     cardLabel: (position: string, total: number) =>

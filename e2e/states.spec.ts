@@ -57,6 +57,32 @@ test("the server is down: says so, and the retry works", async ({ page, seed }) 
   await expect(page.getByText(he.history.empty)).toBeVisible();
 });
 
+// CR-17: search finds nothing free, but the request says there is. Once is a spot
+// published meanwhile; twice, the form stops and sends the person to search.
+test("a request that search and the server disagree on stops after one retry", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana", "/requests/new");
+  await expect(page.getByRole("heading", { name: he.requests.newTitle })).toBeVisible();
+  let searches = 0;
+  let requests = 0;
+  await page.route("**/api/search**", async (route) => {
+    searches += 1;
+    const answer = await route.fetch();
+    route.fulfill({ response: answer, json: { ...(await answer.json()), spots: [] } });
+  });
+  await page.route(/\/api\/requests$/, (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    requests += 1;
+    return route.fulfill({ status: 409, contentType: "application/json", body: '{"code":"SPOTS_AVAILABLE"}' });
+  });
+
+  await page.getByRole("button", { name: he.requests.send }).click();
+  await expect(page.getByText(he.errors.SPOTS_AVAILABLE)).toBeVisible();
+  await expect(page.getByRole("link", { name: he.requests.toSearch })).toBeVisible();
+  await expect(page.getByRole("button", { name: he.requests.send })).toBeEnabled();
+  expect([searches, requests]).toEqual([2, 2]);
+  await expectAccessible(page);
+});
+
 // CR-7: a reload that fails keeps the screen, says it may be old, and retries.
 test("a failed refresh keeps the screen and offers to try again", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/history");
