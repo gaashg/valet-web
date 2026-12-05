@@ -2344,6 +2344,7 @@
           "admin"
         ],
         "summary": "Edit Spot",
+        "description": "Turning a spot off cancels its bookings that haven't started, tells the bookers\nand the spot's residents, and withdraws its future free time (CR-17).",
         "operationId": "edit_spot_api_admin_spots__spot_id__patch",
         "security": [
           {
@@ -7373,6 +7374,10 @@
               }
             ],
             "title": "Map Id"
+          },
+          "future_bookings": {
+            "type": "integer",
+            "title": "Future Bookings"
           }
         },
         "type": "object",
@@ -7384,7 +7389,8 @@
           "notes",
           "is_active",
           "residents",
-          "map_id"
+          "map_id",
+          "future_bookings"
         ],
         "title": "AdminSpotOut"
       },
@@ -11056,6 +11062,11 @@
               }
             ],
             "title": "Is Active"
+          },
+          "cancel_bookings": {
+            "type": "boolean",
+            "title": "Cancel Bookings",
+            "default": false
           }
         },
         "type": "object",

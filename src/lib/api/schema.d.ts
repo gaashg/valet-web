@@ -600,7 +600,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit Spot */
+        /**
+         * Edit Spot
+         * @description Turning a spot off cancels its bookings that haven't started, tells the bookers
+         *     and the spot's residents, and withdraws its future free time (CR-17).
+         */
         patch: operations["edit_spot_api_admin_spots__spot_id__patch"];
         trace?: never;
     };
@@ -1607,6 +1611,8 @@ export interface components {
             residents: components["schemas"]["SpotResidentOut"][];
             /** Map Id */
             map_id: string | null;
+            /** Future Bookings */
+            future_bookings: number;
         };
         /**
          * Answer
@@ -3009,6 +3015,11 @@ export interface components {
             notes?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+            /**
+             * Cancel Bookings
+             * @default false
+             */
+            cancel_bookings: boolean;
         };
         /** SpotResidentOut */
         SpotResidentOut: {

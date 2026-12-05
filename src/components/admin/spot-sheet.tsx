@@ -47,6 +47,10 @@ export function SpotSheet({
   const [residents, setResidents] = useState<string[]>(initialResidents);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiFailure | null>(null);
+  // The server refused to turn the spot off: bookings were added since the list loaded.
+  const [refused, setRefused] = useState(false);
+  const turningOff = spot !== null && spot.is_active && !active;
+  const cancels = turningOff && (refused || spot.future_bookings > 0);
 
   function toggle(userId: string) {
     setResidents((current) => (current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId]));
@@ -61,12 +65,16 @@ export function SpotSheet({
       ? await run(
           api.PATCH("/api/admin/spots/{spot_id}", {
             params: { path: { spot_id: spot.id } },
-            body: { ...details, is_active: active },
+            body: { ...details, is_active: active, cancel_bookings: cancels },
           }),
         )
       : await run(api.POST("/api/admin/spots", { body: details }));
     if (!saved.ok) {
       setBusy(false);
+      if (saved.code === "SPOT_HAS_BOOKINGS") {
+        setRefused(true); // the warning below asks again; saving now confirms
+        return;
+      }
       setError(saved);
       return;
     }
@@ -139,6 +147,11 @@ export function SpotSheet({
               {he.admin.spots.active}
             </ChoiceChip>
             <p className="text-[13px] text-muted-foreground">{he.admin.spots.activeHint}</p>
+            {cancels && (
+              <Notice tone="error">
+                {he.admin.spots.deactivateWarning(refused ? null : spot.future_bookings)}
+              </Notice>
+            )}
           </div>
         )}
         <fieldset className="flex flex-col gap-2">
@@ -163,8 +176,8 @@ export function SpotSheet({
           )}
         </fieldset>
         {error && !numberError && <Notice tone="error">{messageFor(error.code)}</Notice>}
-        <Button type="submit" size="lg" disabled={busy || !number.trim()}>
-          {he.common.save}
+        <Button type="submit" size="lg" variant={cancels ? "urgent" : undefined} disabled={busy || !number.trim()}>
+          {cancels ? he.admin.spots.deactivateAndCancel : he.common.save}
         </Button>
       </form>
     </SheetContent>
