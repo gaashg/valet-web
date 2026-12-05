@@ -11,7 +11,7 @@
 
 import { MegaphoneIcon, SearchIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { useCurrentMe } from "@/components/app-shell";
@@ -51,7 +51,9 @@ export default function NewRequestPage() {
   const limits = limitsOf(useCurrentMe());
   const maxQuantity = quantityMax(MAX_QUANTITY, limits);
   const [opened] = useState(() => new Date());
-  const [draft] = useState(() => (typeof window === "undefined" ? {} : draftFromSearch(window.location.search)));
+  // Search's link fills the form when it opens. No link leads here from this form.
+  const params = useSearchParams();
+  const [draft] = useState(() => draftFromSearch(`?${params}`));
   const today = localDate(opened);
   const [when, setWhen] = useState<PeriodValue>(() => initialPeriod(opened, draft, limits));
   const [quantity, setQuantity] = useState(() => Math.min(draft.quantity ?? 1, maxQuantity));

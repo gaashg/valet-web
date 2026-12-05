@@ -27,9 +27,10 @@ import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { groupByPhase, isOpen, periodLabel, placeOf, type Phase } from "@/lib/bookings";
 import { shareGroup } from "@/lib/guests";
-import { bookingLinkFromSearch, type BookingLink } from "@/lib/occupied";
+import { bookingLinkFromSearch } from "@/lib/occupied";
 import { useOnline } from "@/lib/online";
 import { formatTime } from "@/lib/time";
+import { useLink } from "@/lib/use-link";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -50,14 +51,9 @@ export default function HistoryPage() {
   // The bookings of one link, fixed when the sheet opens: a reload must not regroup them.
   const [sharing, setSharing] = useState<Booking[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [link, setLink] = useState<BookingLink | null>(() =>
-    typeof window === "undefined" ? null : bookingLinkFromSearch(window.location.search),
-  );
+  // A new link opens its sheet again, even on this screen (CR-19).
+  const [link, setLink] = useLink(bookingLinkFromSearch);
   const ready = state.status === "ready";
-
-  useEffect(() => {
-    if (link) window.history.replaceState(null, "", "/history");
-  }, [link]);
 
   useEffect(() => {
     if (ready && link) document.getElementById(`booking-${link.booking}`)?.scrollIntoView({ block: "center" });
@@ -140,7 +136,7 @@ export default function HistoryPage() {
                     <div className="flex flex-wrap gap-2">
                       <VacateButton
                         booking={booking}
-                        askFirst={booking.id === linked?.id && link?.action === "vacate" && online}
+                        askFor={booking.id === linked?.id && link?.action === "vacate" && online ? link : null}
                         onVacated={() => {
                           setLink(null);
                           reload();

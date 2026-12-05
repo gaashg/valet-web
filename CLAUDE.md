@@ -108,6 +108,9 @@ src/
                         on coming back and every minute on home, "off" for forms (CR-7)
     stale.ts            loaders whose reload failed; the banner retries them all
     use-debounced.ts    useDebounced(): a value once it stops changing (search times)
+    use-link.ts         useLink(parse): what a link's query asks (a notification's button),
+                        a new object per link, then dropped from the address (CR-19).
+                        Never read window.location during render
     use-now.ts          useNow(): the time, refreshed every 30 seconds
     time.ts             times in Asia/Jerusalem through Intl: local date and time,
                         10-minute slots, day bounds, DST-safe conversions

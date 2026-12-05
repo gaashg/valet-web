@@ -24,8 +24,15 @@ import { placeOf } from "@/lib/bookings";
 import { answerFromSearch, POLL_MS, timelineText, type Answer, type Report } from "@/lib/occupied";
 import { useOnline } from "@/lib/online";
 import { formatTime } from "@/lib/time";
+import { useLink } from "@/lib/use-link";
 import { useLoad } from "@/lib/use-load";
 import { he } from "@/strings/he";
+
+/** A notification's answer, as a new object per link. */
+function answerLink(search: string): { answer: Answer } | null {
+  const answer = answerFromSearch(search);
+  return answer && { answer };
+}
 
 function sendAnswer(id: string, answer: Answer) {
   return run(api.POST("/api/occupied/{report_id}/answer", { params: { path: { report_id: id } }, body: { answer } }));
@@ -41,25 +48,20 @@ export default function OccupiedPage() {
     [id],
   );
   const { state, reload, set } = useLoad(load);
-  const [fromLink] = useState<Answer | null>(() =>
-    typeof window === "undefined" ? null : answerFromSearch(window.location.search),
-  );
-  const sentFromLink = useRef(false);
+  const [link] = useLink(answerLink);
+  // The link last answered: each link answers once, strict mode or not (CR-19).
+  const answered = useRef<object | null>(null);
   const ready = state.status === "ready" ? state.data : null;
   const open = ready?.status === "open";
 
   useEffect(() => {
-    if (fromLink) window.history.replaceState(null, "", `/occupied/${id}`);
-  }, [fromLink, id]);
-
-  useEffect(() => {
-    if (!fromLink || !ready?.can_answer || sentFromLink.current) return;
-    sentFromLink.current = true; // strict mode runs effects twice
-    sendAnswer(id, fromLink).then((answer) => {
+    if (!link || !ready?.can_answer || answered.current === link) return;
+    answered.current = link;
+    sendAnswer(id, link.answer).then((answer) => {
       if (answer.ok) set(answer.data);
       else toast(messageFor(answer.code), { tone: "error" });
     });
-  }, [fromLink, ready, id, set]);
+  }, [link, ready, id, set]);
 
   // Answers arrive while the report is open.
   useEffect(() => {

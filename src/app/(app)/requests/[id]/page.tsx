@@ -35,6 +35,7 @@ import {
   type ParkingRequest,
   type RequestSpot,
 } from "@/lib/requests";
+import { useLink } from "@/lib/use-link";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,9 @@ import { he } from "@/strings/he";
 // progress here, books spots published meanwhile, or cancels. Whoever it reached
 // answers "החנייה שלי פנויה". The notification's button opens this page with
 // ?do=offer, which opens the confirmation: nothing is booked without it.
+/** The notification's button, as a new object per link. */
+const offerLink = (search: string) => (offerFromSearch(search) ? { offer: true } : null);
+
 export default function RequestPage() {
   const { id } = useParams<{ id: string }>();
   const load = useCallback(
@@ -51,12 +55,8 @@ export default function RequestPage() {
     [id],
   );
   const { state, reload, set } = useLoad(load);
-  const [fromLink] = useState(() => typeof window !== "undefined" && offerFromSearch(window.location.search));
+  const [link] = useLink(offerLink);
   const open = state.status === "ready" && state.data.status === "open";
-
-  useEffect(() => {
-    if (fromLink) window.history.replaceState(null, "", `/requests/${id}`);
-  }, [fromLink, id]);
 
   // Offers arrive while the request is open.
   useEffect(() => {
@@ -72,7 +72,7 @@ export default function RequestPage() {
   return state.data.role === "requester" ? (
     <RequesterView request={state.data} onChange={set} />
   ) : (
-    <RecipientView request={state.data} offerNow={fromLink} onChange={set} reload={reload} />
+    <RecipientView request={state.data} offerLink={link} onChange={set} reload={reload} />
   );
 }
 
@@ -233,21 +233,23 @@ function RequesterView({ request, onChange }: { request: ParkingRequest; onChang
 
 function RecipientView({
   request,
-  offerNow,
+  offerLink,
   onChange,
   reload,
 }: {
   request: ParkingRequest;
-  offerNow: boolean;
+  offerLink: object | null;
   onChange: (r: ParkingRequest) => void;
   reload: () => void;
 }) {
   const online = useOnline();
-  // The notification's "החנייה שלי פנויה" opens the confirmation right away. This
-  // view mounts with the first answer, so the check runs once.
-  const [offering, setOffering] = useState<ParkingRequest | null>(() =>
-    offerNow && request.can_offer && !request.offered ? request : null,
-  );
+  // Each notification's "החנייה שלי פנויה" opens the confirmation right away (CR-19).
+  const [offering, setOffering] = useState<ParkingRequest | null>(null);
+  const [seenLink, setSeenLink] = useState<object | null>(null);
+  if (offerLink !== seenLink) {
+    setSeenLink(offerLink);
+    if (offerLink && request.can_offer && !request.offered) setOffering(request);
+  }
 
   return (
     <>

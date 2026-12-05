@@ -23,6 +23,7 @@ import { compareLabels } from "@/lib/admin";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { contactLinks } from "@/lib/bookings";
+import { useLink } from "@/lib/use-link";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
@@ -55,15 +56,17 @@ function actionsFor(member: Member): Action[] {
   }
 }
 
+/** The dashboard's "invite a resident" link (`?invite=1`). */
+const inviteFromSearch = (search: string) => (new URLSearchParams(search).has("invite") ? { invite: true } : null);
+
 const CONFIRM: Partial<Record<Action, (name: string) => string>> = he.admin.members.confirm;
 
 // Design 7.2 and 12.6: residents, approvals and invites.
 export default function MembersPage() {
   const { me, buildingName } = useManage();
   const { state, reload } = useLoad(loadPage);
-  const [inviteOpen, setInviteOpen] = useState(
-    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("invite"),
-  );
+  const [inviteLink, setInviteLink] = useLink(inviteFromSearch);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [pending, setPending] = useState<{ member: Member; action: Action } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -168,10 +171,13 @@ export default function MembersPage() {
       )}
 
       <InviteSheet
-        open={inviteOpen}
+        open={inviteOpen || inviteLink !== null}
         onOpenChange={(open) => {
           setInviteOpen(open);
-          if (!open) reload();
+          if (!open) {
+            setInviteLink(null);
+            reload();
+          }
         }}
         buildingName={buildingName ?? ""}
         spotNumbers={spotNumbers}

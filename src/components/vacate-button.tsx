@@ -24,21 +24,26 @@ type Booking = Schemas["MyBookingOut"];
 
 /**
  * "פיניתי" with its confirmation (design 12.3): ends a running booking now.
- * `askFirst` opens the confirmation at once, for a notification's button.
+ * `askFor` is a notification's link: each new one opens the confirmation at once.
  */
 export function VacateButton({
   booking,
   onVacated,
-  askFirst = false,
+  askFor = null,
   className,
 }: {
   booking: Pick<Booking, "id" | "number">;
   onVacated: (booking: Booking) => void;
-  askFirst?: boolean;
+  askFor?: object | null;
   className?: string;
 }) {
   const online = useOnline();
-  const [asking, setAsking] = useState(askFirst);
+  const [asking, setAsking] = useState(false);
+  const [askedFor, setAskedFor] = useState<object | null>(null);
+  if (askFor && askFor !== askedFor) {
+    setAskedFor(askFor);
+    setAsking(true);
+  }
   const [busy, setBusy] = useState(false);
 
   async function vacate() {

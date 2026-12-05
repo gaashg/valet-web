@@ -154,3 +154,34 @@ test.describe("nothing free", () => {
     await expectAccessible(page);
   });
 });
+
+// CR-19: a notification's button can reach a screen that is already open, through
+// the worker's "open" message; the same link twice opens it twice.
+test("a notification's link works on the screen already open, and again", async ({ page, seed }) => {
+  const token = await tokenFor(page, seed, "dana");
+  const search = await page.request.get("/api/search", {
+    headers: { authorization: `Bearer ${token}` },
+    params: { start: new Date().toISOString(), end: new Date(Date.now() + 3_600_000).toISOString() },
+  });
+  const { start, end } = (await search.json()) as { start: string; end: string };
+  const booked = await page.request.post("/api/bookings", {
+    headers: { authorization: `Bearer ${token}` },
+    data: { spot_ids: [seed.spots["12"]], start, end },
+  });
+  expect(booked.ok(), await booked.text()).toBe(true);
+  const { bookings } = (await booked.json()) as { bookings: [{ id: string }] };
+
+  await loginAs(page, seed, "dana", "/history");
+  await expect(page.getByRole("button", { name: he.vacate.button })).toBeVisible();
+  const sheet = page.getByRole("dialog");
+  for (let time = 0; time < 2; time++) {
+    await page.evaluate(
+      (url) => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "open", url } })),
+      `/history?booking=${bookings[0].id}&do=vacate`,
+    );
+    await expect(sheet.getByText(he.vacate.confirm("12"))).toBeVisible();
+    await expect(page).toHaveURL(/\/history$/);
+    await sheet.getByRole("button", { name: he.common.cancel }).click();
+    await expect(sheet).toHaveCount(0);
+  }
+});
