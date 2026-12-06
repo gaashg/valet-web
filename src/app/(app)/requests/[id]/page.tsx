@@ -21,6 +21,7 @@ import { ShareSheet, type Shareable } from "@/components/share-sheet";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { createAttempts } from "@/lib/api/attempt";
 import { api, run } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { isOpen, periodLabel, placeOf } from "@/lib/bookings";
@@ -112,6 +113,7 @@ function RequesterView({ request, onChange }: { request: ParkingRequest; onChang
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [sharing, setSharing] = useState<Shareable[] | null>(null);
+  const [keyFor] = useState(() => createAttempts()); // CR-4
   const open = request.status === "open";
   const missing = Math.max(0, request.quantity - request.found);
   const toBook = request.published.slice(0, missing);
@@ -120,7 +122,10 @@ function RequesterView({ request, onChange }: { request: ParkingRequest; onChang
     setBusy(true);
     const answer = await run(
       api.POST("/api/requests/{request_id}/book", {
-        params: { path: { request_id: request.id } },
+        params: {
+          path: { request_id: request.id },
+          header: { "idempotency-key": keyFor({ request: request.id, spots: toBook.map((spot) => spot.spot_id) }) },
+        },
         body: { spot_ids: toBook.map((spot) => spot.spot_id) },
       }),
     );

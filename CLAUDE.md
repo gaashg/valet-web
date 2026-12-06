@@ -88,6 +88,7 @@ src/
     api/schema.d.ts     GENERATED from the API's OpenAPI. Never edit by hand.
     api/client.ts       `api` (openapi-fetch) with Bearer token, refresh, retry; `run()`
     api/messages.ts     error code -> Hebrew message
+    api/attempt.ts      idempotency keys for the calls that book or ask (CR-4)
     session.ts          the session in localStorage; useSession()
     csp.ts              the page Content-Security-Policy, built per request
     me.ts               useMe(): /api/me as loading | anonymous | error | ready; applies
@@ -181,6 +182,7 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
 - **Times.** Never format or parse times with `Date` methods or the browser's zone. Use `lib/time.ts`: everything is shown and picked in `Asia/Jerusalem`, and sent to the API as UTC ISO strings.
 - **Effects.** The React Compiler lint rules are on. Don't call `setState` synchronously in an effect: derive the value, or set it in a `.then` callback.
 - **Errors (CR-22).** A failed action that the person confirmed in a `ConfirmSheet` returns its message from `onConfirm`; the sheet stays open and shows it. A form shows its error in a `Notice`. A toast is for the rest: errors are announced at once and stay 8 seconds, news 4.
+- **Retries (CR-4).** A call that books or sends a request (`POST /api/bookings`, `/api/requests`, `/offer`, `/requests/{id}/book`) sends an `Idempotency-Key`, from `createAttempts()` in `lib/api/attempt.ts`, made once per sheet or form. Key it on what makes the attempt (the period and the spots), so a retry after a lost answer repeats it and the server answers with the first result. After a `NETWORK` answer, keep what the retry needs to send the same attempt.
 - **Offline (CR-29).** The API client fails at once while `navigator.onLine` is false, so `run()` answers `NETWORK` without waiting. What calls the server is off while offline: a submit `Button` by default, any other `Button` with `needsNetwork`, a `ConfirmSheet`'s confirm button, every `SwitchRow`, and chips that save at once (`needsNetwork`). The banner says why; the guest page says it in the spot card too.
 - **No new UI packages.** Toasts are `components/ui/toast.tsx`, not Sonner. Theme switching is our own cookie (`lib/theme.ts`), not next-themes.
 - **License (AGPL-3.0-or-later, with the attribution terms in `NOTICE`).**

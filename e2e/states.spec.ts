@@ -7,6 +7,8 @@
 //
 // Additional terms under Section 7(b): see the NOTICE file.
 
+import type { Page, Route } from "@playwright/test";
+
 import { he } from "../src/strings/he";
 
 import { expect, expectAccessible, loginAs, test, tokenFor } from "./fixtures";
@@ -81,6 +83,72 @@ test("a request that search and the server disagree on stops after one retry", a
   await expect(page.getByRole("button", { name: he.requests.send })).toBeEnabled();
   expect([searches, requests]).toEqual([2, 2]);
   await expectAccessible(page);
+});
+
+/** Let a call reach the server, then lose its answer on the way back, as a weak signal can. */
+async function loseTheAnswer(route: Route): Promise<void> {
+  await route.fetch();
+  await route.abort("internetdisconnected");
+}
+
+/** Lose the answer to the first POST that matches, and record every POST's idempotency key. */
+async function loseFirstAnswer(page: Page, url: RegExp): Promise<(string | undefined)[]> {
+  const keys: (string | undefined)[] = [];
+  await page.route(url, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    keys.push(route.request().headers()["idempotency-key"]);
+    return keys.length === 1 ? loseTheAnswer(route) : route.fallback();
+  });
+  return keys;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+// CR-4: the booking reached the server, but its answer was lost. The retry sends the
+// same key, and the server answers with the first booking instead of booking spot 15.
+test("a booking whose answer was lost is booked once", async ({ page, seed }) => {
+  const keys = await loseFirstAnswer(page, BOOKINGS);
+  await loginAs(page, seed, "dana", "/search");
+  await page.getByRole("button", { name: new RegExp(he.spot("12")) }).click();
+  await page.getByRole("button", { name: he.search.book(1) }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: he.book.confirm }).click();
+  await expect(sheet.getByText(he.common.network)).toBeVisible();
+
+  await sheet.getByRole("button", { name: he.book.confirm }).click();
+  await expect(sheet.getByText(he.book.doneTitle)).toBeVisible();
+  await expect(sheet.getByText("נועה")).toBeVisible();
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toMatch(UUID);
+  expect(keys[1]).toBe(keys[0]);
+
+  const token = await tokenFor(page, seed, "dana");
+  const mine = await page.request.get("/api/bookings", { headers: { authorization: `Bearer ${token}` } });
+  const { bookings } = (await mine.json()) as { bookings: { number: string }[] };
+  expect(bookings.map((b) => b.number)).toEqual(["12"]);
+});
+
+test.describe("nothing free", () => {
+  test.use({ freeMinutes: 0 });
+
+  // CR-4: a request whose answer was lost is sent again, and nobody is asked twice.
+  test("a request whose answer was lost is sent once", async ({ page, seed }) => {
+    const keys = await loseFirstAnswer(page, /\/api\/requests$/);
+    await loginAs(page, seed, "dana", "/requests/new");
+    await page.getByRole("button", { name: he.requests.send }).click();
+    await expect(page.getByText(he.common.network)).toBeVisible();
+
+    await page.getByRole("button", { name: he.requests.send }).click();
+    await expect(page).toHaveURL(/\/requests\/[0-9a-f-]{36}$/);
+
+    const token = await tokenFor(page, seed, "dana");
+    const overview = await page.request.get("/api/requests", { headers: { authorization: `Bearer ${token}` } });
+    const { mine } = (await overview.json()) as { mine: { id: string }[] };
+    expect(mine.map((r) => r.id)).toEqual([page.url().split("/").pop()]);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toMatch(UUID);
+    expect(keys[1]).toBe(keys[0]);
+  });
 });
 
 // CR-7: a reload that fails keeps the screen, says it may be old, and retries.

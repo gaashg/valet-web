@@ -22,7 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { api, run, type Schemas } from "@/lib/api/client";
+import { createAttempts } from "@/lib/api/attempt";
+import { api, NETWORK_ERROR, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { periodLabel, SEARCH_WINDOW_MINUTES } from "@/lib/bookings";
 import { limitsOf, quantityMax, windowMinutes } from "@/lib/limits";
@@ -56,6 +57,9 @@ export default function NewRequestPage() {
   // Search and the request disagreed twice about free spots: send the person to search.
   const [toSearch, setToSearch] = useState(false);
   const [freeFirst, setFreeFirst] = useState<FreeFirst | null>(null);
+  // A retry after a lost answer repeats the attempt: no second booking, and nobody asked twice (CR-4).
+  const [bookingKey] = useState(() => createAttempts());
+  const [requestKey] = useState(() => createAttempts());
 
   const date = chosenDate(when, today);
   const period =
@@ -75,6 +79,7 @@ export default function NewRequestPage() {
   async function sendRequest(start: string, end: string, count: number, retried = false): Promise<boolean> {
     const answer = await run(
       api.POST("/api/requests", {
+        params: { header: { "idempotency-key": requestKey({ start, end, count }) } },
         body: { start, end, quantity: count, note: note.trim() || null, for_guests: forGuests },
       }),
     );
@@ -122,6 +127,7 @@ export default function NewRequestPage() {
     setError(null);
     const answer = await run(
       api.POST("/api/bookings", {
+        params: { header: { "idempotency-key": bookingKey(plan) } },
         body: {
           start: plan.start,
           end: plan.end,
@@ -133,7 +139,8 @@ export default function NewRequestPage() {
     );
     if (!answer.ok) {
       setBusy(false);
-      setFreeFirst(null);
+      // Lost on the way back, it may have booked: keep the plan, so the retry repeats it.
+      if (answer.code !== NETWORK_ERROR) setFreeFirst(null);
       return setError(messageFor(answer.code));
     }
     const booked = answer.data.bookings.length;

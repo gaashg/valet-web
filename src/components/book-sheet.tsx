@@ -17,6 +17,7 @@ import { Notice } from "@/components/notice";
 import { SharePanel } from "@/components/share-sheet";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { createAttempts } from "@/lib/api/attempt";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { periodLabel, placeOf } from "@/lib/bookings";
@@ -61,6 +62,8 @@ function BookFlow({ plan, onClose, onBooked }: { plan: BookPlan; onClose: () => 
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Booked | null>(null);
   const [sharing, setSharing] = useState(false);
+  // A retry after a lost answer repeats the attempt, so it can't book a second spot (CR-4).
+  const [keyFor] = useState(() => createAttempts());
   const now = useNow();
   const numbers = plan.spots.map((s) => s.number);
 
@@ -69,6 +72,7 @@ function BookFlow({ plan, onClose, onBooked }: { plan: BookPlan; onClose: () => 
     setError(null);
     const answer = await run(
       api.POST("/api/bookings", {
+        params: { header: { "idempotency-key": keyFor(plan) } },
         body: {
           start: plan.start,
           end: plan.end,

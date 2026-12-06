@@ -23,6 +23,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
+import { randomKey } from "@/lib/api/attempt";
 import { api, run } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { periodLabel, placeOf } from "@/lib/bookings";
@@ -73,6 +74,9 @@ function OfferFlow({
   const now = useNow();
   const [spotId, setSpotId] = useState<string | null>(request.my_spots[0]?.spot_id ?? null);
   const [busy, setBusy] = useState(false);
+  // One offer per sheet: a retry after a lost answer, even with another spot picked,
+  // answers with the first offer and gives no second spot (CR-4).
+  const [key] = useState(randomKey);
   const when = periodLabel(request.start, request.end, now);
   const several = request.my_spots.length > 1;
   const spot = request.my_spots.find((s) => s.spot_id === spotId) ?? null;
@@ -82,7 +86,7 @@ function OfferFlow({
     setBusy(true);
     const answer = await run(
       api.POST("/api/requests/{request_id}/offer", {
-        params: { path: { request_id: request.id } },
+        params: { path: { request_id: request.id }, header: { "idempotency-key": key } },
         body: { spot_id: spot.spot_id },
       }),
     );
