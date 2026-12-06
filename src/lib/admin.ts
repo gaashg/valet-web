@@ -149,3 +149,13 @@ export function whatsappLink(text: string): string {
 export function isHourMinute(value: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
+
+/**
+ * Whether arrival instructions look like they hold a gate code (design review DR-17).
+ * They show on the guest page, which anyone with the link can open. A soft warning
+ * only, never a block: 4 or more digits in a row, "#", or one of `words`
+ * (he.admin.settings.codeWords).
+ */
+export function looksLikeCode(text: string, words: readonly string[]): boolean {
+  return /\d{4,}/.test(text) || text.includes("#") || words.some((word) => text.includes(word));
+}

@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { isHourMinute } from "@/lib/admin";
+import { isHourMinute, looksLikeCode } from "@/lib/admin";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { useLoad } from "@/lib/use-load";
@@ -198,12 +198,16 @@ export default function SettingsPage() {
                     : spec.kind === "number" && !spec.hours
                     ? he.admin.settings.defaultAndRange(shown(spec, settings.defaults[spec.key]), spec.min, spec.max)
                     : he.admin.settings.default(shown(spec, settings.defaults[spec.key]));
+              // DR-17: the instructions show on a page anyone with the link can open.
+              const codeWarning =
+                spec.key === "guest_arrival_instructions" &&
+                looksLikeCode(textOf(spec), he.admin.settings.codeWords);
               const common = {
                 id,
                 value: textOf(spec),
                 disabled: isLocked,
                 "aria-invalid": isInvalid || undefined,
-                "aria-describedby": `${id}-hint`,
+                "aria-describedby": codeWarning ? `${id}-hint ${id}-code` : `${id}-hint`,
               };
               const update = (value: string) => setEdits((current) => ({ ...current, [spec.key]: value }));
               return (
@@ -252,6 +256,12 @@ export default function SettingsPage() {
                   <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
                     {hint}
                   </p>
+                  {spec.key === "guest_arrival_instructions" && (
+                    // Always there, so the warning is spoken once when it appears, not on every key.
+                    <p id={`${id}-code`} role="status" className="text-[13px] font-bold text-danger empty:hidden">
+                      {codeWarning ? he.admin.settings.codeWarning : ""}
+                    </p>
+                  )}
                 </div>
               );
             })}

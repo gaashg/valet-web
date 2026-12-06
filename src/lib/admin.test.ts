@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
 import { DEFAULT_LIMITS } from "@/lib/limits";
+import { he } from "@/strings/he";
 import {
   adminBuilding,
   arrowStep,
@@ -18,6 +19,7 @@ import {
   compareLabels,
   fitWithin,
   isHourMinute,
+  looksLikeCode,
   markBox,
   MIDDLE_MARK,
   moveMark,
@@ -165,3 +167,18 @@ describe("unsaved marks (CR-15)", () => {
   });
 });
 
+describe("looksLikeCode", () => {
+  const words = he.admin.settings.codeWords;
+  it("warns on 4 digits in a row, a #, or a code word", () => {
+    expect(looksLikeCode("הקוד לשער 1234", words)).toBe(true);
+    expect(looksLikeCode("לחייג 4567# בשער", words)).toBe(true);
+    expect(looksLikeCode("2580", words)).toBe(true);
+    expect(looksLikeCode("#", words)).toBe(true);
+    expect(looksLikeCode("הקוד נשלח בנפרד", words)).toBe(true);
+  });
+  it("stays quiet on plain directions", () => {
+    expect(looksLikeCode("הכניסה מרחוב הגפן 5, קומה 1-", words)).toBe(false);
+    expect(looksLikeCode("", words)).toBe(false);
+    expect(looksLikeCode("חניה 123", words)).toBe(false);
+  });
+});

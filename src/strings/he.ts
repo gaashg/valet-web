@@ -1080,6 +1080,9 @@ export const he = {
         retention_audit_log_months: "יומן פעולות (חודשים)",
       },
       guestHint: "כתובת, כניסה לחניון וכדומה. לא לכתוב כאן קוד שער.",
+      // DR-17: a soft warning while the instructions look like they hold a gate code.
+      codeWarning: "נראה שיש כאן קוד. הדף הזה פתוח לכל מי שיש לו את הקישור.",
+      codeWords: ["קוד", "שער"],
       addressHint:
         "הכתובת שנפתחת בוויז ובמפות גוגל מדף האורח. כשהשדה ריק, הכפתורים לא מופיעים.",
       hoursOrder: "שעת הסיום צריכה להיות אחרי שעת ההתחלה.",
