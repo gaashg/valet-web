@@ -1889,11 +1889,6 @@ export interface components {
              * @default 7
              */
             retention_guest_passes_days: number;
-            /**
-             * Retention Audit Log Months
-             * @default 12
-             */
-            retention_audit_log_months: number;
         };
         /** CancelIn */
         CancelIn: {
@@ -2927,8 +2922,6 @@ export interface components {
             retention_notifications_days?: number | null;
             /** Retention Guest Passes Days */
             retention_guest_passes_days?: number | null;
-            /** Retention Audit Log Months */
-            retention_audit_log_months?: number | null;
         };
         /** SignupIn */
         SignupIn: {

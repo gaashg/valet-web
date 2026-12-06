@@ -26,6 +26,7 @@ import { isHourMinute } from "@/lib/admin";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
 type Settings = Schemas["BuildingSettings"];
@@ -44,7 +45,16 @@ const loadPage = async (): Promise<ApiResult<PageData>> => {
 
 // How each setting is edited. Bounds match the server's, to catch typos early.
 type NumberField = { key: Key; kind: "number"; min: number; max: number; hours?: true };
-type FieldSpec = NumberField | { key: Key; kind: "time" } | { key: Key; kind: "text" } | { key: Key; kind: "line" };
+// Minutes the 5-minute tick can keep (design review DR-18).
+type ChoiceField = { key: Key; kind: "choice"; choices: readonly number[] };
+type FieldSpec =
+  | NumberField
+  | ChoiceField
+  | { key: Key; kind: "time" }
+  | { key: Key; kind: "text" }
+  | { key: Key; kind: "line" };
+
+const MINUTES = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120] as const;
 
 const GROUPS: { title: string; fields: FieldSpec[] }[] = [
   {
@@ -53,8 +63,8 @@ const GROUPS: { title: string; fields: FieldSpec[] }[] = [
       { key: "max_booking_minutes", kind: "number", min: 0.5, max: 168, hours: true },
       { key: "max_days_ahead", kind: "number", min: 1, max: 90 },
       { key: "max_future_bookings", kind: "number", min: 1, max: 50 },
-      { key: "reminder_minutes_before_end", kind: "number", min: 0, max: 120 },
-      { key: "overstay_grace_minutes", kind: "number", min: 0, max: 120 },
+      { key: "reminder_minutes_before_end", kind: "choice", choices: MINUTES },
+      { key: "overstay_grace_minutes", kind: "choice", choices: MINUTES },
     ],
   },
   {
@@ -75,11 +85,11 @@ const GROUPS: { title: string; fields: FieldSpec[] }[] = [
   {
     title: he.admin.settings.groups.retention,
     fields: [
-      { key: "retention_bookings_days", kind: "number", min: 1, max: 3650 },
-      { key: "retention_requests_days", kind: "number", min: 1, max: 3650 },
-      { key: "retention_notifications_days", kind: "number", min: 1, max: 3650 },
-      { key: "retention_guest_passes_days", kind: "number", min: 1, max: 3650 },
-      { key: "retention_audit_log_months", kind: "number", min: 1, max: 120 },
+      // Design review DR-4. The audit log's is the system admin's alone.
+      { key: "retention_bookings_days", kind: "number", min: 30, max: 180 },
+      { key: "retention_requests_days", kind: "number", min: 7, max: 90 },
+      { key: "retention_notifications_days", kind: "number", min: 7, max: 30 },
+      { key: "retention_guest_passes_days", kind: "number", min: 1, max: 30 },
     ],
   },
 ];
@@ -95,6 +105,7 @@ function shown(spec: FieldSpec, value: Settings[Key]): string {
 function parsed(spec: FieldSpec, text: string): Settings[Key] | null {
   if (spec.kind === "text" || spec.kind === "line") return text.trim();
   if (spec.kind === "time") return isHourMinute(text) ? text : null;
+  if (spec.kind === "choice") return spec.choices.includes(Number(text)) ? Number(text) : null;
   const number = Number(text);
   if (text.trim() === "" || !Number.isFinite(number) || number < spec.min || number > spec.max) return null;
   return spec.hours ? Math.round((number * 60) / 10) * 10 : Math.round(number);
@@ -184,6 +195,8 @@ export default function SettingsPage() {
                     ? he.admin.settings.addressHint
                     : isLocked
                     ? he.admin.settings.locked
+                    : spec.kind === "number" && !spec.hours
+                    ? he.admin.settings.defaultAndRange(shown(spec, settings.defaults[spec.key]), spec.min, spec.max)
                     : he.admin.settings.default(shown(spec, settings.defaults[spec.key]));
               const common = {
                 id,
@@ -203,6 +216,26 @@ export default function SettingsPage() {
                     <Textarea {...common} maxLength={1000} onChange={(event) => update(event.target.value)} />
                   ) : spec.kind === "line" ? (
                     <Input {...common} maxLength={300} onChange={(event) => update(event.target.value)} />
+                  ) : spec.kind === "choice" ? (
+                    <select
+                      {...common}
+                      onChange={(event) => update(event.target.value)}
+                      className={cn(
+                        "h-12 w-full rounded-small border-ink bg-surface px-4 flat:border-2 text-base text-foreground",
+                        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        "disabled:opacity-60",
+                      )}
+                    >
+                      {/* A value from before the 5-minute steps stays visible until it's changed. */}
+                      {!spec.choices.includes(Number(common.value)) && (
+                        <option value={common.value}>{common.value}</option>
+                      )}
+                      {spec.choices.map((minutes) => (
+                        <option key={minutes} value={String(minutes)}>
+                          {he.admin.settings.minutes(minutes)}
+                        </option>
+                      ))}
+                    </select>
                   ) : (
                     <Input
                       {...common}

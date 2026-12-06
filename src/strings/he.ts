@@ -1051,6 +1051,9 @@ export const he = {
       rotated: "נוצר קוד חדש.",
       locked: "נקבע לכל הבניינים",
       default: (value: string) => `ברירת המחדל: ${value}`,
+      defaultAndRange: (value: string, min: number, max: number) =>
+        `ברירת המחדל: ${value}. אפשר מ-${min} עד ${max}.`,
+      minutes: (value: number) => (value === 0 ? "בלי" : `${value} דקות`),
       saved: "ההגדרות נשמרו.",
       groups: {
         bookings: "הזמנות",
@@ -1192,6 +1195,9 @@ export const he = {
       "ערך שנקבע כאן גובר על ההגדרה של כל בניין. שדה ריק משאיר את ההחלטה לבניין.",
     notSet: "לא נקבע",
     buildingDefault: (value: number) => `ברירת המחדל של בניין: ${value}`,
+    // The audit log's retention has no building value (design review DR-4).
+    auditDefault: (value: number) => `שדה ריק: ${value} חודשים, בכל הבניינים. הוועד לא יכול לשנות.`,
+    range: (min: number, max: number) => `אפשר מ-${min} עד ${max}.`,
     saved: "זמני השמירה נשמרו.",
     buildings: "בניינים",
     noBuildings: "אין עדיין בניינים.",

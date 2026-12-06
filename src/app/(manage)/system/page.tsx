@@ -37,13 +37,15 @@ type PageData = {
 };
 
 const NOT_SET = -1;
-const KEYS: { key: Key; max: number }[] = [
-  { key: "retention_bookings_days", max: 3650 },
-  { key: "retention_requests_days", max: 3650 },
-  { key: "retention_notifications_days", max: 3650 },
-  { key: "retention_guest_passes_days", max: 3650 },
-  { key: "retention_audit_log_months", max: 120 },
+// The server's ranges (design review DR-4).
+const KEYS: { key: Key; min: number; max: number }[] = [
+  { key: "retention_bookings_days", min: 30, max: 180 },
+  { key: "retention_requests_days", min: 7, max: 90 },
+  { key: "retention_notifications_days", min: 7, max: 30 },
+  { key: "retention_guest_passes_days", min: 1, max: 30 },
+  { key: "retention_audit_log_months", min: 12, max: 24 },
 ];
+const AUDIT: Key = "retention_audit_log_months";
 
 const loadPage = async (): Promise<ApiResult<PageData>> => {
   const [settings, buildings] = await Promise.all([
@@ -59,10 +61,10 @@ const loadPage = async (): Promise<ApiResult<PageData>> => {
 };
 
 /** An empty field means "not set": each building decides. */
-function parsed(text: string, max: number): number | null {
+function parsed(text: string, min: number, max: number): number | null {
   if (text.trim() === "") return NOT_SET;
   const number = Number(text);
-  return Number.isInteger(number) && number >= 1 && number <= max
+  return Number.isInteger(number) && number >= min && number <= max
     ? number
     : null;
 }
@@ -89,10 +91,10 @@ export default function SystemPage() {
     edits[key] ??
     (settings.values[key] === NOT_SET ? "" : String(settings.values[key]));
   const invalid = KEYS.filter(
-    ({ key, max }) => parsed(textOf(key), max) === null,
+    ({ key, min, max }) => parsed(textOf(key), min, max) === null,
   ).map((k) => k.key);
   const changes = Object.fromEntries(
-    KEYS.map(({ key, max }) => [key, parsed(textOf(key), max)] as const).filter(
+    KEYS.map(({ key, min, max }) => [key, parsed(textOf(key), min, max)] as const).filter(
       ([key, value]) => value !== null && value !== settings.values[key],
     ),
   ) as Partial<Values>;
@@ -144,11 +146,15 @@ export default function SystemPage() {
         <p className="text-[13px] text-muted-foreground">
           {he.system.retentionHint}
         </p>
-        {KEYS.map(({ key, max }) => (
+        {KEYS.map(({ key, min, max }) => (
           <Field
             key={key}
             label={he.admin.settings.fields[key]}
-            hint={he.system.buildingDefault(settings.building_defaults[key])}
+            hint={`${
+              key === AUDIT
+                ? he.system.auditDefault(settings.building_defaults[key])
+                : he.system.buildingDefault(settings.building_defaults[key])
+            } ${he.system.range(min, max)}`}
             placeholder={he.system.notSet}
             value={textOf(key)}
             onChange={(event) =>
@@ -156,7 +162,7 @@ export default function SystemPage() {
             }
             type="number"
             inputMode="numeric"
-            min={1}
+            min={min}
             max={max}
             dir="ltr"
             className="text-end placeholder:text-start"

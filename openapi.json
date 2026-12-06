@@ -7940,6 +7940,7 @@
           },
           "reminder_minutes_before_end": {
             "type": "integer",
+            "multipleOf": 5,
             "maximum": 120,
             "minimum": 0,
             "title": "Reminder Minutes Before End",
@@ -7947,6 +7948,7 @@
           },
           "overstay_grace_minutes": {
             "type": "integer",
+            "multipleOf": 5,
             "maximum": 120,
             "minimum": 0,
             "title": "Overstay Grace Minutes",
@@ -7985,38 +7987,31 @@
           },
           "retention_bookings_days": {
             "type": "integer",
-            "maximum": 3650,
-            "minimum": 1,
+            "maximum": 180,
+            "minimum": 30,
             "title": "Retention Bookings Days",
             "default": 90
           },
           "retention_requests_days": {
             "type": "integer",
-            "maximum": 3650,
-            "minimum": 1,
+            "maximum": 90,
+            "minimum": 7,
             "title": "Retention Requests Days",
             "default": 30
           },
           "retention_notifications_days": {
             "type": "integer",
-            "maximum": 3650,
-            "minimum": 1,
+            "maximum": 30,
+            "minimum": 7,
             "title": "Retention Notifications Days",
             "default": 14
           },
           "retention_guest_passes_days": {
             "type": "integer",
-            "maximum": 3650,
+            "maximum": 30,
             "minimum": 1,
             "title": "Retention Guest Passes Days",
             "default": 7
-          },
-          "retention_audit_log_months": {
-            "type": "integer",
-            "maximum": 120,
-            "minimum": 1,
-            "title": "Retention Audit Log Months",
-            "default": 12
           }
         },
         "type": "object",
@@ -10722,6 +10717,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "multipleOf": 5,
                 "maximum": 120,
                 "minimum": 0
               },
@@ -10735,6 +10731,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "multipleOf": 5,
                 "maximum": 120,
                 "minimum": 0
               },
@@ -10809,8 +10806,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3650,
-                "minimum": 1
+                "maximum": 180,
+                "minimum": 30
               },
               {
                 "type": "null"
@@ -10822,8 +10819,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3650,
-                "minimum": 1
+                "maximum": 90,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -10835,8 +10832,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3650,
-                "minimum": 1
+                "maximum": 30,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -10848,7 +10845,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3650,
+                "maximum": 30,
                 "minimum": 1
               },
               {
@@ -10856,19 +10853,6 @@
               }
             ],
             "title": "Retention Guest Passes Days"
-          },
-          "retention_audit_log_months": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 120,
-                "minimum": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Retention Audit Log Months"
           }
         },
         "type": "object",
@@ -11286,8 +11270,8 @@
               },
               {
                 "type": "integer",
-                "maximum": 3650,
-                "minimum": 1
+                "maximum": 180,
+                "minimum": 30
               },
               {
                 "type": "null"
@@ -11303,8 +11287,8 @@
               },
               {
                 "type": "integer",
-                "maximum": 3650,
-                "minimum": 1
+                "maximum": 90,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -11320,8 +11304,8 @@
               },
               {
                 "type": "integer",
-                "maximum": 3650,
-                "minimum": 1
+                "maximum": 30,
+                "minimum": 7
               },
               {
                 "type": "null"
@@ -11337,7 +11321,7 @@
               },
               {
                 "type": "integer",
-                "maximum": 3650,
+                "maximum": 30,
                 "minimum": 1
               },
               {
@@ -11354,8 +11338,8 @@
               },
               {
                 "type": "integer",
-                "maximum": 120,
-                "minimum": 1
+                "maximum": 24,
+                "minimum": 12
               },
               {
                 "type": "null"
