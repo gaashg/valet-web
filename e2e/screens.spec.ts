@@ -330,6 +330,44 @@ test.describe("the plan editor", () => {
     await expect(page).toHaveURL(/\/admin\/spots$/);
   });
 
+  test("a plan link that fails is renewed each time, at most once a minute (CR-15)", async ({ page, seed }) => {
+    const maps = (await mockPlans(page)).map(({ id }, i) => ({ id, floor: `-${i + 1}`, width: 400, height: 300, spots: [] }));
+    // Every answer signs new links, as storage does. Floor -1's first three links fail.
+    let answers = 0;
+    await page.route(/\/api\/admin\/maps$/, (route) => {
+      answers += 1;
+      const link = answers <= 3 ? `/e2e-plan-${answers}.png` : image;
+      return route.fulfill({ json: maps.map((map) => ({ ...map, image_url: map.floor === "-1" ? link : image })) });
+    });
+    await page.route(/\/e2e-plan-\d\.png$/, (route) => route.fulfill({ status: 404 }));
+    await page.clock.install();
+    await loginAsAdmin(page, seed);
+    await page.goto("/admin/maps");
+    const plan = page.locator("main img");
+    const floors = page.getByRole("radiogroup", { name: he.admin.maps.floor });
+    async function switchFloorsAndBack(): Promise<void> {
+      await floors.getByRole("radio", { name: he.admin.spots.floor("-2") }).click();
+      await floors.getByRole("radio", { name: he.admin.spots.floor("-1") }).click();
+    }
+
+    // The page's link fails, and a new one comes. It fails too: within the minute, nothing more.
+    await expect(plan).toHaveAttribute("src", "/e2e-plan-2.png");
+    await page.waitForLoadState("networkidle");
+    await switchFloorsAndBack();
+    await page.waitForLoadState("networkidle");
+    expect(answers).toBe(2);
+
+    // A minute on, the next failure brings a new link, until one works.
+    await page.clock.fastForward("01:01");
+    await switchFloorsAndBack();
+    await expect(plan).toHaveAttribute("src", "/e2e-plan-3.png");
+    await page.clock.fastForward("01:01");
+    await switchFloorsAndBack();
+    await expect(plan).toHaveAttribute("src", image);
+    await expect.poll(() => plan.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(400);
+    expect(answers).toBe(4);
+  });
+
   test("a spot is marked with two taps, or moved and resized with the keys (CR-14)", async ({ page, seed }) => {
     const maps = await mockPlans(page);
     await loginAsAdmin(page, seed);

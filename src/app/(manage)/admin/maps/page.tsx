@@ -41,6 +41,14 @@ const loadPage = async (): Promise<ApiResult<PageData>> => {
   return { ok: true, data: { maps: maps.data as Schemas["MapOut"][], spots: spots.data } };
 };
 
+/** The least time between two new links for one map's image. */
+const LINK_REFRESH_GAP_MS = 60_000;
+
+/** The map's image link: the fresh one, if it was fetched for the link the page has now. */
+function newestLink(map: { image_url: string | null }, fresh: { loaded: string; url: string } | undefined) {
+  return fresh && fresh.loaded === map.image_url ? fresh.url : map.image_url;
+}
+
 const PROBLEMS = {
   unreadable: he.admin.maps.unreadable,
   too_small: he.admin.maps.tooSmall,
@@ -58,10 +66,10 @@ export default function MapsPage() {
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadFloor = useRef("");
-  // A new link for each loaded image link that expired (CR-18). Keyed by the
-  // loaded link, so a reload with a new image never shows an old one.
-  const [freshLinks, setFreshLinks] = useState<Record<string, string>>({});
-  const refreshed = useRef(new Set<string>());
+  // The newest image link per map (CR-18), kept with the link the page loaded, so a
+  // reload with a new image never shows an old one.
+  const [freshLinks, setFreshLinks] = useState<Record<string, { loaded: string; url: string }>>({});
+  const lastRefresh = useRef(new Map<string, number>());
   // Marks not saved yet, per map (CR-15): they stay when the admin switches floors,
   // and a reload drops the ones that were saved or whose plan is gone.
   const [drafts, setDrafts] = useState<Record<string, Marks>>({});
@@ -73,13 +81,19 @@ export default function MapsPage() {
   const unsaved = state.status === "ready" && Object.keys(unsavedDrafts(drafts, state.data.maps)).length > 0;
   useLeaveGuard(unsaved ? he.admin.maps.leaveQuestion : null);
 
-  // Once per loaded link, so an image that is really broken doesn't loop.
+  /**
+   * A new link after the image failed, each time it fails (a fresh link expires too),
+   * but at most once a minute per map (CR-15). Every answer signs a new link, so an
+   * image that is really broken would otherwise ask again and again.
+   */
   async function refreshLink(mapId: string, loaded: string | null) {
-    if (!loaded || refreshed.current.has(loaded)) return;
-    refreshed.current.add(loaded);
+    const now = Date.now();
+    const last = lastRefresh.current.get(mapId);
+    if (!loaded || (last !== undefined && now - last < LINK_REFRESH_GAP_MS)) return;
+    lastRefresh.current.set(mapId, now);
     const result = await run(api.GET("/api/admin/maps"));
     const fresh = result.ok ? result.data.find((m) => m.id === mapId)?.image_url : null;
-    if (fresh) setFreshLinks((before) => ({ ...before, [loaded]: fresh }));
+    if (fresh) setFreshLinks((before) => ({ ...before, [mapId]: { loaded, url: fresh } }));
   }
 
   function pickFile(floor: string) {
@@ -181,7 +195,7 @@ export default function MapsPage() {
               </div>
               <MapEditor
                 key={current.id}
-                map={{ ...current, image_url: (current.image_url && freshLinks[current.image_url]) || current.image_url }}
+                map={{ ...current, image_url: newestLink(current, freshLinks[current.id]) }}
                 spots={state.data.spots}
                 marks={drafts[current.id] ?? marksOf(current)}
                 onMarks={(marks) => setDrafts((before) => ({ ...before, [current.id]: marks }))}
