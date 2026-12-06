@@ -17,6 +17,8 @@ describe("messageFor", () => {
   it("gives the screen text for codes the server sends", () => {
     expect(messageFor("SPOT_NUMBER_TAKEN")).toBe(he.errors.SPOT_NUMBER_TAKEN);
     expect(messageFor("SETTING_LOCKED")).toBe(he.errors.SETTING_LOCKED);
+    // While the database is behind the server (design review DR-9).
+    expect(messageFor("MAINTENANCE")).toBe("המערכת בעדכון. אפשר לנסות שוב בעוד כמה דקות.");
     expect(messageFor(NETWORK_ERROR)).toBe(he.common.network);
   });
 

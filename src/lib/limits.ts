@@ -14,7 +14,7 @@ export type Limits = Schemas["BookingLimitsOut"];
 /** Design 7.1's defaults: what a building has until its admin changes them. */
 export const DEFAULT_LIMITS: Limits = {
   max_booking_minutes: 12 * 60,
-  max_days_ahead: 14,
+  max_days_ahead: 3,
   max_future_bookings: 4,
 };
 
