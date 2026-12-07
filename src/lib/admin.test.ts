@@ -40,6 +40,8 @@ function me(memberships: Partial<Schemas["MembershipOut"]>[]): Schemas["MeOut"] 
     is_system_admin: false,
     aal: "aal2",
     theme: "toy",
+    privacy_version: 1,
+    adult_confirmed: true,
     memberships: memberships.map((m, i) => ({
       building_id: `b${i}`,
       building_name: "הבניין",

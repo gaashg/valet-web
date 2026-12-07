@@ -737,6 +737,9 @@ export const he = {
     invalid: "הקישור כבר לא בתוקף",
     invalidHelp: "אם צריך, אפשר לבקש קישור חדש ממי ששלח אותו.",
     released: "החנייה שוחררה. תודה ונסיעה טובה!",
+    // Every spot is taken, from another browser: the page shows nothing more (DR-17).
+    inUse: "החנייה כבר בשימוש",
+    inUseHelp: 'מי שחנה כאן ממשיך מהדפדפן שבו סימן "חניתי כאן".',
     plan: "שרטוט החניון",
     planOf: (floor: string) => `שרטוט החניון, ${floor}`,
     noPlanImage: "השרטוט לא נטען כרגע. הוא יופיע ברענון הבא.",

@@ -43,6 +43,16 @@ test("a guest opens the link without an account, parks and vacates", async ({ br
   await guest.getByRole("button", { name: he.guests.park }).click();
   await guest.getByRole("button", { name: he.guests.parkConfirm }).click();
   await expect(guest.getByText(he.guests.parked("12"))).toBeVisible();
+
+  // The same link on another phone, once the spot is in use: no spot, plan or name (DR-17).
+  const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId });
+  const stranger = await other.newPage();
+  await stranger.goto(link!);
+  await expect(stranger.getByText(he.guests.inUse)).toBeVisible();
+  await expect(stranger.getByText(he.guests.bookedBy("דנה"))).toHaveCount(0);
+  await expectAccessible(stranger);
+  await other.close();
+
   await guest.getByRole("button", { name: he.vacate.button }).click();
   await guest.getByRole("button", { name: he.vacate.confirmButton }).click();
   await expect(guest.getByText(he.guests.released)).toBeVisible();

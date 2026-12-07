@@ -19,7 +19,8 @@ export interface paths {
         };
         /**
          * Health
-         * @description Liveness only. It does not touch the database or reveal configuration.
+         * @description Liveness. It does not touch the database or reveal configuration: it only says
+         *     whether the last schema check (``app/api/schema_gate.py``) found the database behind.
          */
         get: operations["health_api_health_get"];
         put?: never;
@@ -304,7 +305,12 @@ export interface paths {
         delete: operations["delete_me_api_me_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Me
+         * @description Change my name or phone (design review DR-12). Allowed in every status. A name
+         *     change tells the admins of each building where I'm active.
+         */
+        patch: operations["update_me_api_me_patch"];
         trace?: never;
     };
     "/api/me/theme": {
@@ -321,6 +327,50 @@ export interface paths {
          *     keeps it in a cookie, so its first page load already has the right theme.
          */
         put: operations["set_theme_api_me_theme_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Consent
+         * @description Agree to the privacy policy (design review DR-16): signup step 3, and again after
+         *     a material change. Allowed in every status. 422 ADULT_REQUIRED if the person never
+         *     confirmed being 18 or older and doesn't now.
+         */
+        put: operations["consent_api_me_consent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Me
+         * @description Download my data (design review DR-12, design 6.6): what the system keeps about me,
+         *     as JSON. Three a day. Each one is a security event, and I'm told on my channels, so
+         *     someone who didn't ask for it notices.
+         */
+        get: operations["export_me_api_me_export_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -843,6 +893,27 @@ export interface paths {
          * @description Free time = availability minus bookings, per spot. The caller's own spots are left out.
          */
         get: operations["search_api_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count
+         * @description Only how many spots are free for the whole period: "פנויות עכשיו" on the home
+         *     screen. It has its own limit and doesn't count toward the search limit (DR-1).
+         */
+        get: operations["count_api_search_count_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1553,6 +1624,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/system/security-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Security Event List
+         * @description The newest security events first, of one kind if given (DR-8).
+         */
+        get: operations["security_event_list_api_system_security_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1826,7 +1917,7 @@ export interface components {
             max_booking_minutes: number;
             /**
              * Max Days Ahead
-             * @default 14
+             * @default 3
              */
             max_days_ahead: number;
             /**
@@ -1913,12 +2004,27 @@ export interface components {
             device: string;
             view: components["schemas"]["GuestViewOut"];
         };
+        /**
+         * ConsentIn
+         * @description The policy version shown, and the "18 or older" box (required the first time).
+         */
+        ConsentIn: {
+            /** Privacy Version */
+            privacy_version: number;
+            /** Adult */
+            adult: boolean;
+        };
         /** ContactOut */
         ContactOut: {
             /** First Name */
             first_name: string | null;
             /** Phone */
             phone: string | null;
+        };
+        /** CountOut */
+        CountOut: {
+            /** Full Count */
+            full_count: number;
         };
         /** DashboardOut */
         DashboardOut: {
@@ -1935,6 +2041,29 @@ export interface components {
             /** Booked Today */
             booked_today: number;
         };
+        /** DataExport */
+        DataExport: {
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            profile: components["schemas"]["ExportProfile"];
+            /** Memberships */
+            memberships: components["schemas"]["ExportMembership"][];
+            /** Bookings */
+            bookings: components["schemas"]["ExportBooking"][];
+            /** Windows */
+            windows: components["schemas"]["ExportWindow"][];
+            /** Rules */
+            rules: components["schemas"]["ExportRule"][];
+            /** Requests */
+            requests: components["schemas"]["ExportRequest"][];
+            /** Notifications */
+            notifications: components["schemas"]["ExportEntry"][];
+            /** Audit */
+            audit: components["schemas"]["ExportEntry"][];
+        };
         /** EmailIn */
         EmailIn: {
             /** Email */
@@ -1946,6 +2075,177 @@ export interface components {
             code: string;
             /** Message */
             message: string;
+        };
+        /** ExportBooking */
+        ExportBooking: {
+            /** Building */
+            building: string;
+            /** Spot */
+            spot: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Status */
+            status: string;
+            /** For Guest */
+            for_guest: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ExportEntry
+         * @description A notification's kind, or an audit entry's action, and when.
+         */
+        ExportEntry: {
+            /** What */
+            what: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /** ExportMembership */
+        ExportMembership: {
+            /** Building */
+            building: string;
+            role: components["schemas"]["MemberRole"];
+            status: components["schemas"]["MemberStatus"];
+            /** Spots */
+            spots: string[];
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /**
+             * Status Changed At
+             * Format: date-time
+             */
+            status_changed_at: string;
+        };
+        /** ExportProfile */
+        ExportProfile: {
+            /** Full Name */
+            full_name: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Email */
+            email: string;
+            /** Theme */
+            theme: string;
+            /** Preferred Channel */
+            preferred_channel: string;
+            /** Notification Prefs */
+            notification_prefs: {
+                [key: string]: boolean;
+            };
+            /** Push Devices */
+            push_devices: number;
+            /** Telegram Connected */
+            telegram_connected: boolean;
+            /** Is System Admin */
+            is_system_admin: boolean;
+            /** Privacy Version */
+            privacy_version: number | null;
+            /** Privacy Accepted At */
+            privacy_accepted_at: string | null;
+            /** Adult Confirmed At */
+            adult_confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExportRequest */
+        ExportRequest: {
+            /** Building */
+            building: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Quantity */
+            quantity: number | null;
+            /** Start */
+            start: string | null;
+            /** End */
+            end: string | null;
+            /** For Guests */
+            for_guests: boolean;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExportRule */
+        ExportRule: {
+            /** Building */
+            building: string;
+            /** Spot */
+            spot: string;
+            /** Weekdays */
+            weekdays: number[];
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /** Valid Until */
+            valid_until: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExportWindow */
+        ExportWindow: {
+            /** Building */
+            building: string;
+            /** Spot */
+            spot: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** From Rule */
+            from_rule: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ExtendIn */
         ExtendIn: {
@@ -2024,6 +2324,11 @@ export interface components {
         GuestViewOut: {
             /** Released */
             released: boolean;
+            /**
+             * In Use
+             * @default false
+             */
+            in_use: boolean;
             /** Building */
             building: string | null;
             /** Booker */
@@ -2046,9 +2351,9 @@ export interface components {
         HealthResponse: {
             /**
              * Status
-             * @constant
+             * @enum {string}
              */
-            status: "ok";
+            status: "ok" | "maintenance";
         };
         /** ImportIn */
         ImportIn: {
@@ -2236,6 +2541,10 @@ export interface components {
             /** Memberships */
             memberships: components["schemas"]["MembershipOut"][];
             theme: components["schemas"]["Theme"];
+            /** Privacy Version */
+            privacy_version: number | null;
+            /** Adult Confirmed */
+            adult_confirmed: boolean;
         };
         /**
          * MemberAction
@@ -2590,6 +2899,16 @@ export interface components {
             /** Positions */
             positions: components["schemas"]["PositionIn"][];
         };
+        /**
+         * ProfileIn
+         * @description What to change; a field left out keeps its value.
+         */
+        ProfileIn: {
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
         /** PushEndpointIn */
         PushEndpointIn: {
             /** Endpoint */
@@ -2869,6 +3188,24 @@ export interface components {
             free_minutes: number;
             /** Free */
             free: components["schemas"]["FreeOut"][];
+        };
+        /** SecurityEventOut */
+        SecurityEventOut: {
+            /** Kind */
+            kind: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Building Id */
+            building_id: string | null;
+            /** User Id */
+            user_id: string | null;
+            /** Detail */
+            detail: {
+                [key: string]: string | number | null;
+            } | null;
         };
         /** SessionOut */
         SessionOut: {
@@ -3972,6 +4309,46 @@ export interface operations {
             };
         };
     };
+    update_me_api_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     set_theme_api_me_theme_put: {
         parameters: {
             query?: never;
@@ -4003,6 +4380,84 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    consent_api_me_consent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    export_me_api_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5919,6 +6374,77 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    count_api_search_count_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: {
+                /** @description Needed only with 2+ buildings */
+                "x-building-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8215,6 +8741,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    security_event_list_api_system_security_events_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityEventOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

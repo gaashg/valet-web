@@ -15,7 +15,7 @@
           "health"
         ],
         "summary": "Health",
-        "description": "Liveness only. It does not touch the database or reveal configuration.",
+        "description": "Liveness. It does not touch the database or reveal configuration: it only says\nwhether the last schema check (``app/api/schema_gate.py``) found the database behind.",
         "operationId": "health_api_health_get",
         "responses": {
           "200": {
@@ -832,6 +832,54 @@
             "HTTPBearer": []
           }
         ]
+      },
+      "patch": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Update Me",
+        "description": "Change my name or phone (design review DR-12). Allowed in every status. A name\nchange tells the admins of each building where I'm active.",
+        "operationId": "update_me_api_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/me/theme": {
@@ -868,6 +916,103 @@
           },
           "422": {
             "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/consent": {
+      "put": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Consent",
+        "description": "Agree to the privacy policy (design review DR-16): signup step 3, and again after\na material change. Allowed in every status. 422 ADULT_REQUIRED if the person never\nconfirmed being 18 or older and doesn't now.",
+        "operationId": "consent_api_me_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/export": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Export Me",
+        "description": "Download my data (design review DR-12, design 6.6): what the system keeps about me,\nas JSON. Three a day. Each one is a security event, and I'm told on my channels, so\nsomeone who didn't ask for it notices.",
+        "operationId": "export_me_api_me_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -3886,6 +4031,124 @@
               }
             },
             "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/search/count": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Count",
+        "description": "Only how many spots are free for the whole period: \"פנויות עכשיו\" on the home\nscreen. It has its own limit and doesn't count toward the search limit (DR-1).",
+        "operationId": "count_api_search_count_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "End"
+            }
+          },
+          {
+            "name": "x-building-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Needed only with 2+ buildings",
+              "title": "X-Building-Id"
+            },
+            "description": "Needed only with 2+ buildings"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         }
       }
@@ -7274,6 +7537,98 @@
           }
         ]
       }
+    },
+    "/api/system/security-events": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Security Event List",
+        "description": "The newest security events first, of one kind if given (DR-8).",
+        "operationId": "security_event_list_api_system_security_events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SecurityEventOut"
+                  },
+                  "title": "Response Security Event List Api System Security Events Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7929,7 +8284,7 @@
             "maximum": 90,
             "minimum": 1,
             "title": "Max Days Ahead",
-            "default": 14
+            "default": 3
           },
           "max_future_bookings": {
             "type": "integer",
@@ -8090,6 +8445,27 @@
         ],
         "title": "ClaimOut"
       },
+      "ConsentIn": {
+        "properties": {
+          "privacy_version": {
+            "type": "integer",
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Privacy Version"
+          },
+          "adult": {
+            "type": "boolean",
+            "title": "Adult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "privacy_version",
+          "adult"
+        ],
+        "title": "ConsentIn",
+        "description": "The policy version shown, and the \"18 or older\" box (required the first time)."
+      },
       "ContactOut": {
         "properties": {
           "first_name": {
@@ -8121,6 +8497,19 @@
           "phone"
         ],
         "title": "ContactOut"
+      },
+      "CountOut": {
+        "properties": {
+          "full_count": {
+            "type": "integer",
+            "title": "Full Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_count"
+        ],
+        "title": "CountOut"
       },
       "DashboardOut": {
         "properties": {
@@ -8160,6 +8549,80 @@
         ],
         "title": "DashboardOut"
       },
+      "DataExport": {
+        "properties": {
+          "exported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exported At"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ExportProfile"
+          },
+          "memberships": {
+            "items": {
+              "$ref": "#/components/schemas/ExportMembership"
+            },
+            "type": "array",
+            "title": "Memberships"
+          },
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/ExportBooking"
+            },
+            "type": "array",
+            "title": "Bookings"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/ExportWindow"
+            },
+            "type": "array",
+            "title": "Windows"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/ExportRule"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/ExportRequest"
+            },
+            "type": "array",
+            "title": "Requests"
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/ExportEntry"
+            },
+            "type": "array",
+            "title": "Notifications"
+          },
+          "audit": {
+            "items": {
+              "$ref": "#/components/schemas/ExportEntry"
+            },
+            "type": "array",
+            "title": "Audit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exported_at",
+          "profile",
+          "memberships",
+          "bookings",
+          "windows",
+          "rules",
+          "requests",
+          "notifications",
+          "audit"
+        ],
+        "title": "DataExport"
+      },
       "EmailIn": {
         "properties": {
           "email": {
@@ -8191,6 +8654,415 @@
           "message"
         ],
         "title": "ErrorBody"
+      },
+      "ExportBooking": {
+        "properties": {
+          "building": {
+            "type": "string",
+            "title": "Building"
+          },
+          "spot": {
+            "type": "string",
+            "title": "Spot"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "for_guest": {
+            "type": "boolean",
+            "title": "For Guest"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "building",
+          "spot",
+          "start",
+          "end",
+          "status",
+          "for_guest",
+          "created_at"
+        ],
+        "title": "ExportBooking"
+      },
+      "ExportEntry": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "at"
+        ],
+        "title": "ExportEntry",
+        "description": "A notification's kind, or an audit entry's action, and when."
+      },
+      "ExportMembership": {
+        "properties": {
+          "building": {
+            "type": "string",
+            "title": "Building"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MemberStatus"
+          },
+          "spots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Spots"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At"
+          },
+          "status_changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Status Changed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "building",
+          "role",
+          "status",
+          "spots",
+          "joined_at",
+          "status_changed_at"
+        ],
+        "title": "ExportMembership"
+      },
+      "ExportProfile": {
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "theme": {
+            "type": "string",
+            "title": "Theme"
+          },
+          "preferred_channel": {
+            "type": "string",
+            "title": "Preferred Channel"
+          },
+          "notification_prefs": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Notification Prefs"
+          },
+          "push_devices": {
+            "type": "integer",
+            "title": "Push Devices"
+          },
+          "telegram_connected": {
+            "type": "boolean",
+            "title": "Telegram Connected"
+          },
+          "is_system_admin": {
+            "type": "boolean",
+            "title": "Is System Admin"
+          },
+          "privacy_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Version"
+          },
+          "privacy_accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Accepted At"
+          },
+          "adult_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adult Confirmed At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name",
+          "phone",
+          "email",
+          "theme",
+          "preferred_channel",
+          "notification_prefs",
+          "push_devices",
+          "telegram_connected",
+          "is_system_admin",
+          "privacy_version",
+          "privacy_accepted_at",
+          "adult_confirmed_at",
+          "created_at"
+        ],
+        "title": "ExportProfile"
+      },
+      "ExportRequest": {
+        "properties": {
+          "building": {
+            "type": "string",
+            "title": "Building"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "for_guests": {
+            "type": "boolean",
+            "title": "For Guests"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "building",
+          "kind",
+          "status",
+          "quantity",
+          "start",
+          "end",
+          "for_guests",
+          "note",
+          "created_at"
+        ],
+        "title": "ExportRequest"
+      },
+      "ExportRule": {
+        "properties": {
+          "building": {
+            "type": "string",
+            "title": "Building"
+          },
+          "spot": {
+            "type": "string",
+            "title": "Spot"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "start_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Start Time"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "time",
+            "title": "End Time"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "building",
+          "spot",
+          "weekdays",
+          "start_time",
+          "end_time",
+          "valid_from",
+          "valid_until",
+          "created_at"
+        ],
+        "title": "ExportRule"
+      },
+      "ExportWindow": {
+        "properties": {
+          "building": {
+            "type": "string",
+            "title": "Building"
+          },
+          "spot": {
+            "type": "string",
+            "title": "Spot"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "from_rule": {
+            "type": "boolean",
+            "title": "From Rule"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "building",
+          "spot",
+          "start",
+          "end",
+          "from_rule",
+          "created_at"
+        ],
+        "title": "ExportWindow"
       },
       "ExtendIn": {
         "properties": {
@@ -8360,6 +9232,11 @@
             "type": "boolean",
             "title": "Released"
           },
+          "in_use": {
+            "type": "boolean",
+            "title": "In Use",
+            "default": false
+          },
           "building": {
             "anyOf": [
               {
@@ -8434,7 +9311,10 @@
         "properties": {
           "status": {
             "type": "string",
-            "const": "ok",
+            "enum": [
+              "ok",
+              "maintenance"
+            ],
             "title": "Status"
           }
         },
@@ -8924,6 +9804,21 @@
           },
           "theme": {
             "$ref": "#/components/schemas/Theme"
+          },
+          "privacy_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Version"
+          },
+          "adult_confirmed": {
+            "type": "boolean",
+            "title": "Adult Confirmed"
           }
         },
         "type": "object",
@@ -8935,7 +9830,9 @@
           "is_system_admin",
           "aal",
           "memberships",
-          "theme"
+          "theme",
+          "privacy_version",
+          "adult_confirmed"
         ],
         "title": "MeOut"
       },
@@ -9921,6 +10818,38 @@
         ],
         "title": "PositionsIn"
       },
+      "ProfileIn": {
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "title": "ProfileIn",
+        "description": "What to change; a field left out keeps its value."
+      },
       "PushEndpointIn": {
         "properties": {
           "endpoint": {
@@ -10624,6 +11553,76 @@
           "free"
         ],
         "title": "SearchSpotOut"
+      },
+      "SecurityEventOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "building_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Building Id"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "created_at",
+          "building_id",
+          "user_id",
+          "detail"
+        ],
+        "title": "SecurityEventOut"
       },
       "SessionOut": {
         "properties": {

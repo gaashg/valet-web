@@ -9,7 +9,7 @@
 
 "use client";
 
-import { CheckIcon, CircleCheckBigIcon, LinkIcon, NavigationIcon } from "lucide-react";
+import { CarIcon, CheckIcon, CircleCheckBigIcon, LinkIcon, NavigationIcon } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
@@ -48,6 +48,7 @@ type PageState =
   | { status: "loading" }
   | { status: "invalid" }
   | { status: "released" }
+  | { status: "in_use" }
   | { status: "error"; code: string }
   | { status: "ready"; view: View };
 
@@ -93,6 +94,11 @@ export function GuestPage() {
     if (answer.ok) {
       if (answer.data.released) {
         setState({ status: "released" });
+        return;
+      }
+      // Every spot is taken, and none from this browser: nothing more to show (DR-17).
+      if (answer.data.in_use) {
+        setState({ status: "in_use" });
         return;
       }
       setState({ status: "ready", view: answer.data });
@@ -185,6 +191,13 @@ export function GuestPage() {
     return (
       <GuestFrame>
         <Message title={he.guests.released} icon={<CircleCheckBigIcon className="size-12" strokeWidth={2.4} aria-hidden />} />
+      </GuestFrame>
+    );
+  }
+  if (state.status === "in_use") {
+    return (
+      <GuestFrame>
+        <Message title={he.guests.inUse} detail={he.guests.inUseHelp} icon={<CarIcon className="size-12" strokeWidth={2.4} aria-hidden />} />
       </GuestFrame>
     );
   }
