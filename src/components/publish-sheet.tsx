@@ -323,6 +323,9 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
 
       {error && <Notice tone="error">{error}</Notice>}
 
+      {/* What neighbours can learn from a published window (design review DR-1). */}
+      <p className="text-[13px] text-muted-foreground">{he.publish.visibility}</p>
+
       <SheetFooter>
         <Button type="submit" variant="free" size="lg" disabled={busy || !online}>
           {he.publish.submit}

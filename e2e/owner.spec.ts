@@ -25,6 +25,8 @@ test.describe("an owner with nothing published", () => {
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByRole("heading", { name: he.publish.title })).toBeVisible();
     await sheet.getByRole("radio", { name: he.publish.twoHours }).click();
+    // DR-1: the sheet says what neighbours can learn before anything is published.
+    await expect(sheet.getByText(he.publish.visibility)).toBeVisible();
     await expectAccessible(page);
     await sheet.getByRole("button", { name: he.publish.submit, exact: true }).click();
     await expect(page.getByText(he.publish.published("12"))).toBeVisible();

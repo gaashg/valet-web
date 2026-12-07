@@ -557,6 +557,9 @@ export const he = {
     preview: (day: string) => `ציר היום: ${day}`,
     newWindow: "הזמן החדש",
     submit: "לפרסם",
+    // Design review DR-1, word for word; privacy policy section 4 has the same sentence.
+    visibility:
+      "דיירי הבניין רואים מתי החנייה פנויה. השם שלך לא מוצג, אבל מי שיודע שזו החנייה שלך יכול להסיק מתי הרכב לא כאן.",
     published: (label: string) => `חנייה ${label} פורסמה כפנויה.`,
     ruleAdded: "הזמן הקבוע נשמר.",
   },
