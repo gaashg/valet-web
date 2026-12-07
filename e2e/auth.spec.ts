@@ -9,8 +9,17 @@
 
 import { he } from "../src/strings/he";
 
-import { E2E_WEB } from "./env";
-import { expect, expectAccessible, expectPhoneLayout, lastEmail, loginAs, open, test } from "./fixtures";
+import { E2E_API, E2E_WEB } from "./env";
+import {
+  expect,
+  expectAccessible,
+  expectHeadings,
+  expectPhoneLayout,
+  lastEmail,
+  loginAs,
+  open,
+  test,
+} from "./fixtures";
 
 test("welcome: right to left, fits the phone, accessible", async ({ page, seed }) => {
   void seed;
@@ -29,6 +38,32 @@ test("login with a password lands on home", async ({ page, seed }) => {
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText(he.header.hello("דנה"))).toBeVisible();
   await expectPhoneLayout(page);
+});
+
+// DR-16: a member who joined before the consent step agrees once, then goes on.
+test("a member who never agreed to the privacy policy is asked first", async ({ page, seed }) => {
+  const forgot = await page.request.post(`${E2E_API}/__e2e/forget-consent`, { params: { person: "dana" } });
+  expect(forgot.ok()).toBe(true);
+  await loginAs(page, seed, "dana", "/search");
+  await expect(page).toHaveURL(/\/consent$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(he.consent.title);
+  await expect(page.getByText(he.consent.first)).toBeVisible();
+  await expect(page).toHaveTitle(`${he.consent.title} · ${he.appName}`);
+  await expectHeadings(page);
+  await expectPhoneLayout(page);
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: he.consent.agree }).click();
+  await expect(page.getByText(he.signup.mustAgree)).toBeVisible();
+  await page.getByLabel(he.signup.adult).check();
+  await page.getByLabel(he.signup.consent).check();
+  await page.getByRole("button", { name: he.consent.agree }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText(he.header.hello("דנה"))).toBeVisible();
+
+  // Agreed: the next visit goes straight in.
+  await page.goto("/consent");
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("logging out forgets the person's links and any invite on this phone", async ({ page, seed }) => {
@@ -111,8 +146,14 @@ test("signup, confirm the email, join with the building code, then wait for appr
 
   await expect(page.getByText(he.signup.detailsTitle)).toBeVisible();
   await page.getByLabel(he.fields.fullName).fill("שיר אברהם");
-  await page.getByLabel(he.fields.phone).fill("050-1234567");
+  await page.getByLabel(he.fields.phone, { exact: true }).fill("050-1234567");
   await expectAccessible(page);
+  // DR-16: both boxes are required.
+  await page.getByRole("button", { name: he.signup.finish }).click();
+  await expect(page.getByText(he.signup.mustAgree)).toBeVisible();
+  await page.getByLabel(he.signup.adult).check();
+  await page.getByLabel(he.signup.consent).check();
+  await expect(page.getByText(he.signup.mustAgree)).toBeHidden();
   await page.getByRole("button", { name: he.signup.finish }).click();
 
   await expect(page.getByText(he.pending.title)).toBeVisible();

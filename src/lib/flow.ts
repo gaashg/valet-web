@@ -8,16 +8,21 @@
 // Additional terms under Section 7(b): see the NOTICE file.
 
 import type { Schemas } from "@/lib/api/client";
+import { needsConsent } from "@/lib/privacy";
 
 type Me = Schemas["MeOut"];
 
 /**
  * Where a logged-in person belongs, from /api/me:
+ * a member who hasn't agreed to the current privacy policy → /consent (DR-16);
  * no building yet → signup steps; pending → the waiting screen;
  * active anywhere → home; otherwise (suspended or left) → no access.
  */
 export function pathFor(me: Me, hasInvite: boolean): string {
   const statuses = me.memberships.map((membership) => membership.status);
+  // A member agrees to the current privacy policy before anything else (DR-16).
+  const member = statuses.includes("active") || statuses.includes("pending");
+  if (member && needsConsent(me.privacy_version)) return "/consent";
   if (statuses.includes("active")) return "/";
   if (statuses.includes("pending")) return "/pending";
   if (statuses.length > 0) return "/inactive";

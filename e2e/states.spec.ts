@@ -11,7 +11,7 @@ import type { Page, Route } from "@playwright/test";
 
 import { he } from "../src/strings/he";
 
-import { expect, expectAccessible, loginAs, test, tokenFor } from "./fixtures";
+import { expect, expectAccessible, expectHeadings, expectPhoneLayout, loginAs, test, tokenFor } from "./fixtures";
 
 // Errors and empty screens (cycle 14): what a person sees when the server or the
 // network fails, and before there is anything to show.
@@ -269,6 +269,15 @@ test("the about page is reachable without an account", async ({ page, seed }) =>
   await page.goto("/welcome");
   await page.getByRole("link", { name: he.about.link }).click();
   await expect(page).toHaveURL(/\/about$/);
+  await expectAccessible(page);
+
+  // The privacy policy, from the about page (DR-16).
+  await page.getByRole("link", { name: he.privacy.link }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(he.privacy.title);
+  await expect(page).toHaveTitle(`${he.privacy.title} · ${he.appName}`);
+  await expectHeadings(page);
+  await expectPhoneLayout(page);
   await expectAccessible(page);
 });
 

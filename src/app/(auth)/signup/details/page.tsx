@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
+import { type Consent, ConsentBoxes, consentGiven } from "@/components/consent-boxes";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
@@ -24,12 +25,14 @@ import { nextPathAfterAuth } from "@/lib/continue";
 import { clearJoinDraft, getJoinDraft, isPhone, pathFor, type JoinDraft } from "@/lib/flow";
 import { useMeOrLogin } from "@/lib/guards";
 import { clearInviteToken, getInviteToken } from "@/lib/invite";
+import { PRIVACY_VERSION } from "@/lib/privacy";
 import { he } from "@/strings/he";
 
 type Source = { kind: "invite"; token: string } | { kind: "code"; draft: JoinDraft };
 
-// Signup step 3: name, phone and the privacy note. Then join with the
-// building code from step 2, or accept the invite.
+// Signup step 3: name, phone, the privacy note and the consent boxes (DR-16). The
+// consent is recorded first, then the person joins with the building code from step 2,
+// or accepts the invite.
 export default function SignupDetailsPage() {
   const router = useRouter();
   const me = useMeOrLogin();
@@ -38,6 +41,8 @@ export default function SignupDetailsPage() {
   const [phone, setPhone] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [consent, setConsent] = useState<Consent>({ adult: false, policy: false });
+  const [consentError, setConsentError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -72,12 +77,20 @@ export default function SignupDetailsPage() {
     const name = nameValue.trim();
     const badName = name.length < 2 ? he.common.required : null;
     const badPhone = !phoneValue.trim() ? he.common.required : !isPhone(phoneValue) ? he.signup.invalidPhone : null;
+    const badConsent = consentGiven(consent) ? null : he.signup.mustAgree;
     setNameError(badName);
     setPhoneError(badPhone);
+    setConsentError(badConsent);
     setError(null);
-    if (badName || badPhone) return;
+    if (badName || badPhone || badConsent) return;
 
     setBusy(true);
+    const agreed = await run(api.PUT("/api/me/consent", { body: { privacy_version: PRIVACY_VERSION, adult: true } }));
+    if (!agreed.ok) {
+      setBusy(false);
+      setError(messageFor(agreed.code));
+      return;
+    }
     const contact = { full_name: name, phone: phoneValue.trim() };
     const result =
       source.kind === "invite"
@@ -145,6 +158,14 @@ export default function SignupDetailsPage() {
             ))}
           </ul>
         </section>
+        <ConsentBoxes
+          value={consent}
+          onChange={(value) => {
+            setConsent(value);
+            if (consentGiven(value)) setConsentError(null);
+          }}
+          error={consentError}
+        />
         {error && <Notice tone="error">{error}</Notice>}
         <Button type="submit" size="lg" disabled={busy}>
           {he.signup.finish}

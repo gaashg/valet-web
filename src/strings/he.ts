@@ -150,6 +150,12 @@ export const he = {
       "דיירים אחרים רואים את השם והטלפון רק אחרי הזמנה משותפת. ועד הבית רואה אותם תמיד.",
       "אפשר למחוק את החשבון בכל רגע, בלחיצה בפרופיל.",
     ],
+    // Design review DR-16: both boxes are required, and the policy version is recorded.
+    adult: "הגיל שלי 18 ומעלה",
+    consent:
+      "קראתי את מדיניות הפרטיות, וידוע לי שהשם והטלפון שלי יוצגו לשכנים שמזמינים את החנייה שלי, ולשכנים שאת החנייה שלהם אזמין.",
+    readPolicy: "לקריאת מדיניות הפרטיות",
+    mustAgree: "כדי להמשיך, צריך לסמן את שתי התיבות.",
     finish: "לסיים",
     alreadyMember: "החשבון כבר שייך לבניין הזה.",
   },
@@ -222,6 +228,20 @@ export const he = {
     appSource: "קוד האפליקציה",
     serverSource: "קוד השרת",
     creditsTitle: "קרדיט",
+  },
+
+  // The policy's text is generated into strings/privacy.he.ts (npm run gen:privacy).
+  privacy: {
+    title: "מדיניות פרטיות",
+    link: "מדיניות פרטיות",
+  },
+
+  // Asked before anything else, when the person never agreed or the policy changed (DR-16).
+  consent: {
+    title: "מדיניות הפרטיות",
+    first: "לפני שממשיכים, צריך לאשר את מדיניות הפרטיות.",
+    changed: "מדיניות הפרטיות עודכנה. כדי להמשיך, צריך לאשר אותה שוב.",
+    agree: "לאשר ולהמשיך",
   },
 
   notifications: {
@@ -776,6 +796,7 @@ export const he = {
     // Shown only for a moment: the app then reads /api/me again and opens the right screen (CR-8).
     NOT_ACTIVE_MEMBER: "החשבון לא פעיל בבניין כרגע.",
     NO_BUILDING: "החשבון לא משויך לבניין.",
+    ADULT_REQUIRED: "המערכת מיועדת לבני 18 ומעלה.",
     BUILDING_REQUIRED: "צריך לבחור בניין.",
     UNAUTHENTICATED: "צריך להתחבר מחדש.",
     FORBIDDEN: "אין הרשאה לפעולה הזו.",

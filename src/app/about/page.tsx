@@ -9,7 +9,7 @@
 
 "use client";
 
-import { ExternalLinkIcon, ScaleIcon } from "lucide-react";
+import { ExternalLinkIcon, ScaleIcon, ShieldCheckIcon } from "lucide-react";
 import Link from "next/link";
 
 import { AuthScreen } from "@/components/auth-screen";
@@ -56,6 +56,13 @@ export default function AboutPage() {
           <ScaleIcon strokeWidth={2.6} aria-hidden />
           {he.about.readLicense}
         </a>
+      </Button>
+      {/* What is kept, who sees it and for how long (DR-16). */}
+      <Button asChild variant="surface">
+        <Link href="/privacy">
+          <ShieldCheckIcon strokeWidth={2.6} aria-hidden />
+          {he.privacy.link}
+        </Link>
       </Button>
 
       <section className="flex flex-col gap-3">

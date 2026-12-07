@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
 import { DEFAULT_LIMITS } from "@/lib/limits";
+import { PRIVACY_VERSION } from "@/lib/privacy";
 import {
   clearJoinDraft,
   firstName,
@@ -34,6 +35,8 @@ function me(...statuses: Status[]): Schemas["MeOut"] {
     is_system_admin: false,
     aal: "aal1",
     theme: "toy",
+    privacy_version: PRIVACY_VERSION,
+    adult_confirmed: true,
     memberships: statuses.map((status, index) => ({
       building_id: `b${index}`,
       building_name: "הבניין",
@@ -64,6 +67,21 @@ describe("pathFor", () => {
   it("blocks suspended residents and residents who left", () => {
     expect(pathFor(me("suspended"), false)).toBe("/inactive");
     expect(pathFor(me("left"), true)).toBe("/inactive");
+  });
+
+  it("asks a member to agree to the privacy policy first, and again when it changes", () => {
+    const never = { ...me("active"), privacy_version: null, adult_confirmed: false };
+    expect(pathFor(never, false)).toBe("/consent");
+    expect(pathFor({ ...never, memberships: me("pending").memberships }, false)).toBe("/consent");
+    expect(pathFor({ ...me("active"), privacy_version: PRIVACY_VERSION - 1 }, false)).toBe("/consent");
+    expect(pathFor({ ...me("active"), privacy_version: PRIVACY_VERSION + 1 }, false)).toBe("/");
+  });
+
+  it("doesn't ask before joining or after leaving: signup asks in its last step", () => {
+    const never = { privacy_version: null, adult_confirmed: false };
+    expect(pathFor({ ...me(), ...never }, true)).toBe("/signup/details");
+    expect(pathFor({ ...me("left"), ...never }, false)).toBe("/inactive");
+    expect(pathFor({ ...me("suspended"), ...never }, false)).toBe("/inactive");
   });
 });
 

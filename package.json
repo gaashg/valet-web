@@ -16,7 +16,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "gen:api": "node scripts/gen-api.mjs",
-    "gen:icons": "node scripts/gen-icons.mjs"
+    "gen:icons": "node scripts/gen-icons.mjs",
+    "gen:privacy": "node scripts/gen-privacy.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
