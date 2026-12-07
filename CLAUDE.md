@@ -153,6 +153,8 @@ e2e/                    Playwright: fixtures.ts (seed, open, loginAs, axe, phone
                         env.ts, one spec per area, README.md
 playwright.config.ts    two phones: Pixel 7 (Chromium) and iPhone 15 (WebKit); "abroad",
                         a Pixel 7 in New York, for the time-sensitive specs (CR-31)
+vercel.json             the functions' region, fra1 (Frankfurt), the same as the API's and
+                        the database's (design review DR-11)
 public/
   sw.js                 the service worker (hand-written): offline shell, push, notification
                         tap and action buttons (same-origin paths only)
