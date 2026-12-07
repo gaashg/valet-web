@@ -200,3 +200,9 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
   - A new package needs a license compatible with the AGPL: MIT, ISC, BSD, Apache-2.0, MPL-2.0, LGPL, GPL-3.0 or AGPL-3.0. Never GPL-2.0-only, proprietary or non-commercial.
 - **Privacy policy (DR-16).** After editing `../docs/privacy-policy.md`, run `npm run gen:privacy`. A material change (what is stored, who sees it, for how long) also raises `PRIVACY_VERSION` in `lib/privacy.ts`, and `PRIVACY_VERSION` in `../parking-api/devtools/e2e_server.py` with it: every member is then asked again, on `/consent`.
 - **Icon.** The icon is temporary: `../docs/icons/entering-sky.svg`, until task 0.7 is done. Run `npm run gen:icons <final.svg>` then.
+
+## Before you commit
+
+- Does the change alter what is stored, who sees it, or for how long? Then update design 6.1 and 6.6 and the privacy policy (`../docs/privacy-policy.md`, then `npm run gen:privacy`), or note it in `../PROGRESS.md` for the owner.
+- Does it differ from `../docs/design.md`? Then update the design, or open an issue in `../docs/open-issues.md`.
+- The repo is public: check the staged diff for secrets and personal details.
