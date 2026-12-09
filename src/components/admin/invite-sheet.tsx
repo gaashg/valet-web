@@ -18,7 +18,7 @@ import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
-import { whatsappLink } from "@/lib/admin";
+import { type InviteSpot, pickForReplace, whatsappLink } from "@/lib/admin";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { he } from "@/strings/he";
@@ -35,12 +35,13 @@ export function InviteSheet({
   open,
   onOpenChange,
   buildingName,
-  spotNumbers,
+  buildingSpots,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   buildingName: string;
-  spotNumbers: string[];
+  /** The active spots, in display order. */
+  buildingSpots: InviteSpot[];
 }) {
   const [kind, setKind] = useState<Kind>("add");
   const [spots, setSpots] = useState<string[]>([]);
@@ -74,7 +75,17 @@ export function InviteSheet({
   }
 
   function toggle(number: string) {
-    setSpots((current) => (current.includes(number) ? current.filter((n) => n !== number) : [...current, number]));
+    setSpots((current) => {
+      if (current.includes(number)) return current.filter((n) => n !== number);
+      return kind === "replace" ? pickForReplace(current, number, buildingSpots) : [...current, number];
+    });
+  }
+
+  function chooseKind(next: Kind) {
+    setKind(next);
+    if (next === "replace") {
+      setSpots((current) => current.reduce((picked, number) => pickForReplace(picked, number, buildingSpots), current));
+    }
   }
 
   async function create(event: React.FormEvent) {
@@ -184,7 +195,7 @@ export function InviteSheet({
                   { value: "replace", label: he.admin.invite.kindReplace },
                 ]}
                 value={kind}
-                onChange={setKind}
+                onChange={chooseKind}
               />
               <p className="text-[13px] text-muted-foreground">
                 {kind === "add" ? he.admin.invite.kindAddHint : he.admin.invite.kindReplaceHint}
@@ -192,18 +203,20 @@ export function InviteSheet({
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-[15px] font-semibold">{he.admin.invite.spots}</legend>
-              {spotNumbers.length === 0 ? (
+              {buildingSpots.length === 0 ? (
                 <p className="text-[13px] text-muted-foreground">{he.admin.invite.noSpots}</p>
               ) : (
                 <>
                   <div className="flex flex-wrap gap-2">
-                    {spotNumbers.map((number) => (
+                    {buildingSpots.map(({ number }) => (
                       <ChoiceChip key={number} selected={spots.includes(number)} onToggle={() => toggle(number)}>
                         {number}
                       </ChoiceChip>
                     ))}
                   </div>
-                  <p className="text-[13px] text-muted-foreground">{he.admin.invite.spotsHint}</p>
+                  <p className="text-[13px] text-muted-foreground">
+                    {kind === "replace" ? he.admin.invite.replaceSpotsHint : he.admin.invite.spotsHint}
+                  </p>
                 </>
               )}
             </fieldset>

@@ -23,6 +23,7 @@ import {
   markBox,
   MIDDLE_MARK,
   moveMark,
+  pickForReplace,
   polygonCenter,
   rectPolygon,
   resizeMark,
@@ -182,5 +183,30 @@ describe("looksLikeCode", () => {
     expect(looksLikeCode("הכניסה מרחוב הגפן 5, קומה 1-", words)).toBe(false);
     expect(looksLikeCode("", words)).toBe(false);
     expect(looksLikeCode("חניה 123", words)).toBe(false);
+  });
+});
+
+describe("pickForReplace (open issue 3)", () => {
+  const spots = [
+    { number: "7", holders: ["a"] },
+    { number: "12", holders: ["a", "b"] },
+    { number: "15", holders: ["b"] },
+    { number: "20", holders: [] },
+    { number: "21", holders: ["c"] },
+  ];
+
+  it("picks the holders' other spots too, in the list's order", () => {
+    expect(pickForReplace([], "7", spots)).toEqual(["7", "12"]);
+    expect(pickForReplace([], "12", spots)).toEqual(["7", "12", "15"]);
+  });
+
+  it("keeps what was picked, and adds only the spot itself when it has no holder", () => {
+    expect(pickForReplace(["21"], "20", spots)).toEqual(["20", "21"]);
+  });
+
+  it("re-adds nothing the admin unpicked, unless a new pick shares a holder", () => {
+    const picked = pickForReplace([], "7", spots).filter((n) => n !== "12");
+    expect(picked).toEqual(["7"]);
+    expect(pickForReplace(picked, "21", spots)).toEqual(["7", "21"]);
   });
 });

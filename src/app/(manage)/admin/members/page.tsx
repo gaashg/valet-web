@@ -95,10 +95,10 @@ export default function MembersPage() {
   if (state.status !== "ready") return <ScreenSkeleton />;
 
   const { members, spots } = state.data;
-  const spotNumbers = spots
+  const inviteSpots = spots
     .filter((spot) => spot.is_active)
-    .map((spot) => spot.number)
-    .sort(compareLabels);
+    .sort((a, b) => compareLabels(a.number, b.number))
+    .map((spot) => ({ number: spot.number, holders: spot.residents.map((resident) => resident.user_id) }));
   const nameOf = (member: Member) => member.full_name ?? he.admin.members.noName;
 
   return (
@@ -186,7 +186,7 @@ export default function MembersPage() {
           }
         }}
         buildingName={buildingName ?? ""}
-        spotNumbers={spotNumbers}
+        buildingSpots={inviteSpots}
       />
       <ConfirmSheet
         question={pending ? (CONFIRM[pending.action]?.(nameOf(pending.member)) ?? null) : null}

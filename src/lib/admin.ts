@@ -140,6 +140,21 @@ export function fitWithin(width: number, height: number, maxSide: number): { wid
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
+/** A spot in the invite form, with the ids of the people assigned to it now. */
+export type InviteSpot = { number: string; holders: string[] };
+
+/**
+ * Picking a spot for a "replace" invite also picks the other spots of its holders
+ * (open issue 3): a holder with no spot left leaves the building, and one who keeps a
+ * spot stays. The admin unpicks a spot that stays with them. The order is `spots`'.
+ */
+export function pickForReplace(current: string[], number: string, spots: InviteSpot[]): string[] {
+  const holders = new Set(spots.find((spot) => spot.number === number)?.holders ?? []);
+  const added = new Set([number]);
+  for (const spot of spots) if (spot.holders.some((id) => holders.has(id))) added.add(spot.number);
+  return spots.map((spot) => spot.number).filter((n) => current.includes(n) || added.has(n));
+}
+
 /** A wa.me link that opens WhatsApp with the text ready, without a chosen contact. */
 export function whatsappLink(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
