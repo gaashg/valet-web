@@ -610,6 +610,8 @@ export const he = {
       `חנייה ${label} תפוסה · דווח ב-${time}`,
     homeMine: (label: string) => `חנייה ${label} תפוסה`,
     homeAsked: (label: string) => `הבעלים של חנייה ${label} מחכים`,
+    // To every resident once it went to the building, as its notification says.
+    homeAll: (label: string) => `רכב חונה בחנייה ${label} בלי הזמנה`,
     homeOpen: "לפרטים",
     timelineLabel: "מה קרה עד עכשיו",
     reported: "הדיווח נשלח",

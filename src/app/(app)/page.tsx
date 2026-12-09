@@ -40,22 +40,34 @@ import { he } from "@/strings/he";
 
 type Booking = Schemas["MyBookingOut"];
 type Spot = Schemas["SpotAvailabilityOut"];
-/** freeNow is null when the count failed: it's secondary, so home still shows (CR-2). */
-type Home = { bookings: Booking[]; freeNow: number | null };
+type Report = Schemas["ReportOut"];
+/**
+ * freeNow is null when the count failed, and reports empty when they failed: both are
+ * secondary, so home still shows (CR-2).
+ */
+type Home = { bookings: Booking[]; freeNow: number | null; reports: Report[] };
 
 async function loadHome(limits: Limits): Promise<ApiResult<Home>> {
   const { start, end } = nowWindow(new Date(), limits);
-  const [bookings, search] = await Promise.all([
+  const [bookings, search, reports] = await Promise.all([
     run(api.GET("/api/bookings")),
     run(api.GET("/api/search", { params: { query: { start: start.toISOString(), end: end.toISOString() } } })),
+    run(api.GET("/api/occupied")),
   ]);
   if (!bookings.ok) return bookings;
-  return { ok: true, data: { bookings: bookings.data.bookings, freeNow: search.ok ? search.data.full_count : null } };
+  return {
+    ok: true,
+    data: {
+      bookings: bookings.data.bookings,
+      freeNow: search.ok ? search.data.full_count : null,
+      reports: reports.ok ? reports.data.reports : [],
+    },
+  };
 }
 
 // Home (design 12.5.1, docs/mockups/home-toy.html). Requests from the building
 // reach only owners, so only they load the request card. An open "taken" report
-// has no card here (open issue 8): "החנייה שלי תפוסה" opens it again.
+// gets a red card on top (open issue 8), for whoever the API returns it to.
 export default function HomePage() {
   const me = useCurrentMe();
   const now = useNow();
@@ -80,6 +92,7 @@ export default function HomePage() {
     <>
       {/* The mockup shows no title; screen readers still get one (CR-24). */}
       <h1 className="sr-only">{he.nav.home}</h1>
+      {state.status === "ready" && state.data.reports.map((report) => <ReportCard key={report.id} report={report} />)}
       {state.status === "loading" ? (
         <Skeleton className="h-44" />
       ) : (
@@ -139,6 +152,34 @@ export default function HomePage() {
 
       {owner && <PublishSheet open={publishing} onOpenChange={setPublishing} onPublished={reload} />}
     </>
+  );
+}
+
+/**
+ * An open "my spot is taken" report (open issue 8): the spot's resident, the booker
+ * asked to move, or, once it went to the building, every resident who hasn't answered.
+ * Their text matches the notification. It goes when the report closes or they answer.
+ */
+function ReportCard({ report }: { report: Report }) {
+  const title =
+    report.role === "owner"
+      ? he.occupied.homeMine(report.number)
+      : report.role === "booker"
+        ? he.occupied.homeAsked(report.number)
+        : he.occupied.homeAll(report.number);
+  return (
+    <Link
+      href={`/occupied/${report.id}`}
+      className="flex min-h-12 items-center gap-2.5 rounded-card border-ink bg-urgent px-4 py-3.5 text-urgent-foreground no-underline shadow-hard-lg"
+    >
+      <CircleAlertIcon className="size-6 shrink-0" strokeWidth={2.6} aria-hidden />
+      <span className="flex-1 text-[17px] leading-tight font-bold">{title}</span>
+      {/* The space keeps the words apart for screen readers; flex hides it. */}{" "}
+      <span className="inline-flex shrink-0 items-center gap-1 text-[14px] font-semibold">
+        {he.occupied.homeOpen}
+        <ChevronLeftIcon className="size-4" strokeWidth={2.8} aria-hidden />
+      </span>
+    </Link>
   );
 }
 

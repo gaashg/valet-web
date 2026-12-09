@@ -223,6 +223,47 @@ test.describe("nothing free", () => {
     await expect(page.getByRole("region", { name: he.requests.found }).getByText(he.spot("12"))).toBeVisible();
     await expectAccessible(page);
   });
+
+  // Open issue 8: a red card on home while a report is open.
+  test("an open 'my spot is taken' report shows on home, until it's answered or solved", async ({
+    browser,
+    page,
+    seed,
+  }) => {
+    // Spot 7 has no booking, so the report goes to the whole building.
+    await loginAs(page, seed, "dana", "/");
+    await page.getByRole("button", { name: he.home.occupied }).click();
+    await page.getByRole("dialog").getByRole("button", { name: he.occupied.confirmButton }).click();
+    await expect(page).toHaveURL(/\/occupied\/[0-9a-f-]+$/);
+    const report = new URL(page.url()).pathname;
+
+    await open(page, "/");
+    const mine = page.getByRole("link", { name: he.occupied.homeMine("7") });
+    await expect(mine).toContainText(he.occupied.homeOpen);
+    await expectAccessible(page);
+    await expectPhoneLayout(page);
+
+    const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+    const noa = await other.newPage();
+    await loginAs(noa, seed, "noa", "/");
+    await noa.getByRole("link", { name: he.occupied.homeAll("7") }).click();
+    await expect(noa).toHaveURL(new RegExp(`${report}$`));
+    await noa.getByRole("button", { name: he.occupied.notMe }).click();
+    await expect(noa.getByText(he.occupied.answeredNotMe)).toBeVisible();
+    await open(noa, "/");
+    // The bar shows once home has loaded, so the card had its chance.
+    await expect(noa.getByRole("link", { name: he.home.freeNow })).toBeVisible();
+    await expect(noa.getByRole("link", { name: he.occupied.homeAll("7") })).toHaveCount(0);
+    await other.close();
+
+    await mine.click();
+    await expect(page).toHaveURL(new RegExp(`${report}$`));
+    await page.getByRole("button", { name: he.occupied.resolve }).click();
+    await expect(page.getByText(he.occupied.closedResolved)).toBeVisible();
+    await open(page, "/");
+    await expect(page.getByRole("link", { name: he.home.freeNow })).toBeVisible();
+    await expect(mine).toHaveCount(0);
+  });
 });
 
 test("the profile sheet and the new password screen are accessible", async ({ page, seed }) => {
