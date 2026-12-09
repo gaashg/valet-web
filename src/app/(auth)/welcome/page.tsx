@@ -32,7 +32,7 @@ export default function WelcomePage() {
           <Link href="/login">{he.welcome.login}</Link>
         </Button>
         <Button asChild variant="surface" size="lg">
-          <Link href="/signup">{he.welcome.signup}</Link>
+          <Link href="/join-request">{he.welcome.signup}</Link>
         </Button>
       </div>
       <p className="text-[13px] text-muted-foreground">{he.welcome.inviteHint}</p>

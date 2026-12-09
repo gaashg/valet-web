@@ -205,7 +205,7 @@ export default function LoginPage() {
       <p className="flex items-center gap-1 text-[15px]">
         {he.login.noAccount}
         <Button asChild variant="link">
-          <Link href="/signup">{he.login.toSignup}</Link>
+          <Link href="/join-request">{he.login.toSignup}</Link>
         </Button>
       </p>
     </AuthScreen>

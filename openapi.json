@@ -1332,6 +1332,185 @@
         ]
       }
     },
+    "/api/join-requests/check": {
+      "post": {
+        "tags": [
+          "join"
+        ],
+        "summary": "Check Join Code",
+        "description": "The building's name and spot numbers, for the \"choose your spot\" list.",
+        "operationId": "check_join_code_api_join_requests_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingPreviewOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/join-requests/code": {
+      "post": {
+        "tags": [
+          "join"
+        ],
+        "summary": "Send Code",
+        "description": "Email the code. An email with an account gets a link to log in instead. The answer\nis the same either way.",
+        "operationId": "send_code_api_join_requests_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/join-requests": {
+      "post": {
+        "tags": [
+          "join"
+        ],
+        "summary": "Submit",
+        "description": "Send the request, with the code from the email. Sending again to the same building\nreplaces the request. 400 INVALID_LINK: a wrong or old code. 409 ACCOUNT_EXISTS: the\nemail has an account, so the person asks from inside the app.",
+        "operationId": "submit_api_join_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinRequestOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/members": {
       "get": {
         "tags": [
@@ -8445,6 +8624,20 @@
         ],
         "title": "ClaimOut"
       },
+      "CodeIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "CodeIn"
+      },
       "ConsentIn": {
         "properties": {
           "privacy_version": {
@@ -9627,6 +9820,82 @@
           "join_code"
         ],
         "title": "JoinIn"
+      },
+      "JoinRequestIn": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Full Name"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Phone"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 6,
+            "pattern": "^\\d+$",
+            "title": "Code",
+            "description": "The 6 digits from the email"
+          },
+          "join_code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Join Code"
+          },
+          "spots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Spots"
+          },
+          "privacy_version": {
+            "type": "integer",
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Privacy Version"
+          },
+          "adult": {
+            "type": "boolean",
+            "title": "Adult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name",
+          "phone",
+          "email",
+          "code",
+          "join_code",
+          "privacy_version",
+          "adult"
+        ],
+        "title": "JoinRequestIn"
+      },
+      "JoinRequestOut": {
+        "properties": {
+          "building_name": {
+            "type": "string",
+            "title": "Building Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "building_name"
+        ],
+        "title": "JoinRequestOut"
       },
       "LoginIn": {
         "properties": {

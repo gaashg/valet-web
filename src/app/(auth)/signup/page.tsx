@@ -11,7 +11,8 @@
 
 import { MailIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
 import { EmailCodeForm } from "@/components/email-code";
@@ -21,11 +22,15 @@ import { Button } from "@/components/ui/button";
 import { api, run } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { passwordProblem } from "@/lib/flow";
+import { getInviteToken } from "@/lib/invite";
 import { signupSteps, useHasInvite } from "@/lib/use-invite";
 import { he } from "@/strings/he";
 
-// Signup step 1: the account. Steps 2 and 3 come after the email link.
+// Signup step 1: the account, only with an invite. Step 2 comes after the email link.
+// Without an invite, a person asks to join instead, and the account is made only when
+// an admin approves (open issue 13).
 export default function SignupPage() {
+  const router = useRouter();
   const hasInvite = useHasInvite();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,6 +40,11 @@ export default function SignupPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   const step = he.signup.stepOf(1, signupSteps(hasInvite));
+
+  // Read the token here, not the hook's value: the hook says "no invite" until hydration.
+  useEffect(() => {
+    if (getInviteToken() === null) router.replace("/join-request");
+  }, [router]);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -59,6 +69,8 @@ export default function SignupPage() {
     if (result.ok) setResent(true);
     else setError(messageFor(result.code));
   }
+
+  if (!hasInvite) return null;
 
   if (sentTo) {
     return (

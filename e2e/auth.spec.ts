@@ -16,6 +16,7 @@ import {
   expectHeadings,
   expectPhoneLayout,
   lastEmail,
+  lastMail,
   loginAs,
   open,
   test,
@@ -123,20 +124,13 @@ test("a broken invite link says so", async ({ page, seed }) => {
   await expectAccessible(page);
 });
 
-test("signup, confirm the email, join with the building code, then wait for approval", async ({ page, seed }) => {
+// Open issue 13: with no invite, a person sends a request, and the account is made only
+// when the admin approves it. The approval email's link chooses a password.
+test("ask to join with no account, then the admin approves and the email link sets a password", async ({ page, seed }) => {
   const email = "shir@example.org";
   await open(page, "/signup");
+  await expect(page).toHaveURL(/\/join-request$/);
   await expectAccessible(page);
-  await page.getByLabel(he.fields.email).fill(email);
-  await page.getByLabel(he.signup.passwordOptional).fill("shir-password-1");
-  await page.getByRole("button", { name: he.signup.createAccount }).click();
-  await expect(page.getByText(he.signup.checkEmailTitle)).toBeVisible();
-
-  // The link in the email (sent by the API through the Send Email hook).
-  const link = await lastEmail(page, email);
-  await page.goto(`/auth/confirm?token_hash=${link.token_hash}&type=${link.type}`);
-
-  await expect(page.getByText(he.signup.buildingTitle)).toBeVisible();
   await page.getByLabel(he.fields.joinCode).fill(seed.join_code.toLowerCase());
   await page.getByRole("button", { name: he.signup.checkCode }).click();
   await expect(page.getByText(he.signup.building(seed.building))).toBeVisible();
@@ -147,18 +141,42 @@ test("signup, confirm the email, join with the building code, then wait for appr
   await expect(page.getByText(he.signup.detailsTitle)).toBeVisible();
   await page.getByLabel(he.fields.fullName).fill("שיר אברהם");
   await page.getByLabel(he.fields.phone, { exact: true }).fill("050-1234567");
+  await page.getByLabel(he.fields.email).fill(email);
   await expectAccessible(page);
   // DR-16: both boxes are required.
-  await page.getByRole("button", { name: he.signup.finish }).click();
+  await page.getByRole("button", { name: he.joinRequest.sendCode }).click();
   await expect(page.getByText(he.signup.mustAgree)).toBeVisible();
   await page.getByLabel(he.signup.adult).check();
   await page.getByLabel(he.signup.consent).check();
   await expect(page.getByText(he.signup.mustAgree)).toBeHidden();
-  await page.getByRole("button", { name: he.signup.finish }).click();
+  await page.getByRole("button", { name: he.joinRequest.sendCode }).click();
 
-  await expect(page.getByText(he.pending.title)).toBeVisible();
-  await expect(page.getByText(he.pending.building(seed.building))).toBeVisible();
+  await expect(page.getByRole("heading", { name: he.joinRequest.codeTitle })).toBeVisible();
   await expectAccessible(page);
+  const { code } = await lastMail(page, email);
+  await page.getByLabel(he.fields.emailCode).fill(code === "000000" ? "111111" : "000000");
+  await page.getByRole("button", { name: he.joinRequest.submit }).click();
+  await expect(page.getByText(he.emailCode.invalid)).toBeVisible();
+  await page.getByLabel(he.fields.emailCode).fill(code);
+  await page.getByRole("button", { name: he.joinRequest.submit }).click();
+  await expect(page.getByText(he.joinRequest.sentTitle)).toBeVisible();
+  await expect(page.getByText(he.joinRequest.sentBody(seed.building))).toBeVisible();
+  await expectAccessible(page);
+  await expectPhoneLayout(page);
+
+  // The request waits as a pending member until the admin answers it.
+  await loginAs(page, seed, "avi", "/admin/members");
+  const shir = page.getByRole("listitem").filter({ hasText: "שיר" });
+  await expect(shir.getByText(he.admin.members.status.pending)).toBeVisible();
+  await shir.getByRole("button", { name: he.admin.members.actions.approve }).click();
+  await expect(page.getByText(he.admin.members.done.approve)).toBeVisible();
+  await page.evaluate(() => window.localStorage.removeItem("valet.session"));
+
+  const approved = await lastMail(page, email);
+  const link = approved.text.match(/\/auth\/confirm\?\S+/);
+  expect(link).not.toBeNull();
+  await page.goto(link![0]);
+  await expect(page).toHaveURL(/\/reset-password$/);
 });
 
 // CR-1: the code in the email works where the link can't (the iPhone home-screen app).
@@ -193,9 +211,43 @@ test("forgot password: the code from the email opens the new password screen", a
   await expect(page).toHaveURL(/\/reset-password$/);
 });
 
-test("signup confirmed with the code from the email", async ({ page }) => {
+// Without an invite, the account step isn't offered: only a request (open issue 13).
+test("an email that has an account is sent to login instead of asking to join", async ({ page, seed }) => {
+  await open(page, "/join-request");
+  await page.getByLabel(he.fields.joinCode).fill(seed.join_code);
+  await page.getByRole("button", { name: he.signup.checkCode }).click();
+  await page.getByRole("button", { name: he.signup.noSpot }).click();
+  await page.getByRole("button", { name: he.common.next }).click();
+  await page.getByLabel(he.fields.fullName).fill("דנה כהן");
+  await page.getByLabel(he.fields.phone, { exact: true }).fill("050-1234567");
+  await page.getByLabel(he.fields.email).fill(seed.people.dana);
+  await page.getByLabel(he.signup.adult).check();
+  await page.getByLabel(he.signup.consent).check();
+  await page.getByRole("button", { name: he.joinRequest.sendCode }).click();
+  await expect(page.getByRole("heading", { name: he.joinRequest.codeTitle })).toBeVisible();
+
+  // The email holds a login link, not a code, so any code is refused.
+  const mail = await lastMail(page, seed.people.dana);
+  expect(mail.text).toContain("/login");
+  await page.getByLabel(he.fields.emailCode).fill("123456");
+  await page.getByRole("button", { name: he.joinRequest.submit }).click();
+  await expect(page.getByText(he.emailCode.invalid)).toBeVisible();
+});
+
+// CR-1: the code in the email works where the link can't. Only an invite opens the
+// account step (open issue 13).
+test("signup from an invite, confirmed with the code from the email", async ({ page, seed }) => {
   const email = "tal@example.org";
-  await open(page, "/signup");
+  await loginAs(page, seed, "avi", "/admin/members");
+  await page.getByRole("button", { name: he.admin.members.invite }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: he.admin.invite.create }).click();
+  const link = (await sheet.getByText(/\/invite#/).textContent())!.trim();
+  await page.evaluate(() => window.localStorage.removeItem("valet.session"));
+
+  await page.goto(link);
+  await page.getByRole("link", { name: he.invite.continue }).click();
+  await expect(page).toHaveURL(/\/signup$/);
   await page.getByLabel(he.fields.email).fill(email);
   await page.getByRole("button", { name: he.signup.createAccount }).click();
   await expect(page.getByText(he.signup.checkEmailTitle)).toBeVisible();
@@ -203,7 +255,7 @@ test("signup confirmed with the code from the email", async ({ page }) => {
   const { code } = await lastEmail(page, email);
   await page.getByLabel(he.fields.emailCode).fill(code);
   await page.getByRole("button", { name: he.emailCode.submit }).click();
-  await expect(page.getByText(he.signup.buildingTitle)).toBeVisible();
+  await expect(page.getByText(he.signup.detailsTitle)).toBeVisible();
 });
 
 // CR-5: the second factor can't be skipped by a reload or by an email link.

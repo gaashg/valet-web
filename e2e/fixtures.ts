@@ -94,6 +94,13 @@ export async function lastEmail(page: Page, to: string): Promise<{ type: string;
   return response.json();
 }
 
+/** The last email the API itself sent to this address (not Supabase's), and the 6-digit code in it. */
+export async function lastMail(page: Page, to: string): Promise<{ subject: string; text: string; code: string }> {
+  const response = await page.request.get(`${E2E_API}/__e2e/mail`, { params: { to } });
+  expect(response.ok()).toBe(true);
+  return response.json();
+}
+
 /** WCAG 2.2 AA, by axe (2.2 adds target-size, CR-31). Fails with the list of problems. */
 export async function expectAccessible(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
