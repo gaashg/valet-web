@@ -8991,6 +8991,13 @@
             "type": "string",
             "title": "Preferred Channel"
           },
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Channels"
+          },
           "notification_prefs": {
             "additionalProperties": {
               "type": "boolean"
@@ -9058,6 +9065,7 @@
           "email",
           "theme",
           "preferred_channel",
+          "channels",
           "notification_prefs",
           "push_devices",
           "telegram_connected",
@@ -10597,6 +10605,21 @@
               }
             ]
           },
+          "channels": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NotificationChannel"
+                },
+                "type": "array",
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channels"
+          },
           "spot_booked": {
             "anyOf": [
               {
@@ -10685,6 +10708,13 @@
           "preferred_channel": {
             "$ref": "#/components/schemas/NotificationChannel"
           },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationChannel"
+            },
+            "type": "array",
+            "title": "Channels"
+          },
           "spot_booked": {
             "type": "boolean",
             "title": "Spot Booked"
@@ -10744,6 +10774,7 @@
         "type": "object",
         "required": [
           "preferred_channel",
+          "channels",
           "spot_booked",
           "spot_vacated",
           "guest_vacated",

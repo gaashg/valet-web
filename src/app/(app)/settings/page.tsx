@@ -14,7 +14,6 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useCurrentMe } from "@/components/app-shell";
 import { Card } from "@/components/card";
-import { ChipRadioGroup } from "@/components/choice-chip";
 import { DeleteAccount } from "@/components/delete-account";
 import { LogoutEverywhere } from "@/components/logout-everywhere";
 import { Field } from "@/components/field";
@@ -37,6 +36,8 @@ type Channel = Schemas["NotificationChannel"];
 
 const loadSettings = () => run(api.GET("/api/profile/notifications"));
 
+const CHANNELS = ["push", "telegram"] as const satisfies readonly Channel[];
+
 const noSubscribe = () => () => {};
 
 /** What push can do on this device; null while rendering on the server. */
@@ -48,8 +49,8 @@ function usePushSupport() {
   );
 }
 
-// Settings: notifications (design 10.3, 10.4: this phone's push, Telegram, which one
-// goes first, a test message, the optional notifications), building requests (7.9),
+// Settings: notifications (design 10.3, 10.4: this phone's push, Telegram, which of
+// them get each notification (open issue 7), a test message, the optional notifications), building requests (7.9),
 // the design theme (11.3) and deleting the account (6.6).
 export default function SettingsPage() {
   const me = useCurrentMe();
@@ -98,17 +99,23 @@ export default function SettingsPage() {
 
         {both && (
           <div className="flex flex-col gap-2">
-            <ChipRadioGroup
-              label={he.settings.preferred}
-              needsNetwork
-              options={(["push", "telegram"] as const satisfies readonly Channel[]).map((channel) => ({
-                value: channel,
-                label: channel === "push" ? he.settings.push.title : he.settings.telegram.title,
-              }))}
-              value={settings.preferred_channel}
-              onChange={(channel) => settings.preferred_channel !== channel && void update({ preferred_channel: channel })}
-            />
-            <p className="text-[13px] text-muted-foreground">{he.settings.preferredHelp}</p>
+            <h3 className="text-[15px] font-bold">{he.settings.sendTo}</h3>
+            <p className="text-[13px] text-muted-foreground">{he.settings.sendToHelp}</p>
+            {CHANNELS.map((channel) => (
+              <SwitchRow
+                key={channel}
+                label={channel === "push" ? he.settings.push.title : he.settings.telegram.title}
+                help={channel === "push" ? he.settings.sendToPush : he.settings.sendToTelegram}
+                checked={settings.channels.includes(channel)}
+                disabled={busy}
+                onChange={(on) =>
+                  update({
+                    channels: on ? [...settings.channels, channel] : settings.channels.filter((c) => c !== channel),
+                  })
+                }
+              />
+            ))}
+            {settings.channels.length === 0 && <Notice tone="info">{he.settings.noneChosen}</Notice>}
           </div>
         )}
 

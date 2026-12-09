@@ -408,3 +408,36 @@ test.describe("the plan editor", () => {
     ]);
   });
 });
+
+test.describe("the channel switches in the settings", () => {
+  // WebKit can't route a page's requests while a service worker is running.
+  test.use({ serviceWorkers: "block" });
+
+  test("with push and Telegram connected, each has a switch, and none chosen says so", async ({ page, seed }) => {
+    // The real settings, as if this phone had push and Telegram were linked (open issue 7).
+    await page.route("**/api/profile/notifications", async (route) => {
+      const response = await route.fetch();
+      const json = { ...(await response.json()), push_devices: 1, telegram_connected: true };
+      await route.fulfill({ response, json });
+    });
+    await loginAs(page, seed, "dana", "/settings");
+    const push = page.getByRole("switch", { name: he.settings.push.title });
+    const telegram = page.getByRole("switch", { name: he.settings.telegram.title });
+    await expect(push).toBeChecked();
+    await expect(telegram).toBeChecked();
+
+    await telegram.click();
+    await expect(telegram).not.toBeChecked();
+    await expect(push).toBeChecked();
+    await push.click();
+    await expect(push).not.toBeChecked();
+    await expect(page.getByText(he.settings.noneChosen)).toBeVisible();
+    await expectAccessible(page);
+
+    await page.reload();
+    await expect(page.getByRole("switch", { name: he.settings.push.title })).not.toBeChecked();
+    await page.getByRole("switch", { name: he.settings.telegram.title }).click();
+    await expect(page.getByRole("switch", { name: he.settings.telegram.title })).toBeChecked();
+    await expect(page.getByText(he.settings.noneChosen)).toHaveCount(0);
+  });
+});

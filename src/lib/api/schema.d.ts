@@ -2214,6 +2214,8 @@ export interface components {
             theme: string;
             /** Preferred Channel */
             preferred_channel: string;
+            /** Channels */
+            channels: string[];
             /** Notification Prefs */
             notification_prefs: {
                 [key: string]: boolean;
@@ -2837,6 +2839,8 @@ export interface components {
         /** NotificationSettingsIn */
         NotificationSettingsIn: {
             preferred_channel?: components["schemas"]["NotificationChannel"] | null;
+            /** Channels */
+            channels?: components["schemas"]["NotificationChannel"][] | null;
             /** Spot Booked */
             spot_booked?: boolean | null;
             /** Spot Vacated */
@@ -2855,6 +2859,8 @@ export interface components {
         /** NotificationSettingsOut */
         NotificationSettingsOut: {
             preferred_channel: components["schemas"]["NotificationChannel"];
+            /** Channels */
+            channels: components["schemas"]["NotificationChannel"][];
             /** Spot Booked */
             spot_booked: boolean;
             /** Spot Vacated */
