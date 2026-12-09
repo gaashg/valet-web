@@ -22,7 +22,7 @@ export function pathFor(me: Me, hasInvite: boolean): string {
   const statuses = me.memberships.map((membership) => membership.status);
   // A member agrees to the current privacy policy before anything else (DR-16).
   const member = statuses.includes("active") || statuses.includes("pending");
-  if (member && needsConsent(me.privacy_version)) return "/consent";
+  if (member && needsConsent(me.privacy_version, me.privacy_current)) return "/consent";
   if (statuses.includes("active")) return "/";
   if (statuses.includes("pending")) return "/pending";
   if (statuses.length > 0) return "/inactive";

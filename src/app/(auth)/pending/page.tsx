@@ -16,6 +16,7 @@ import { useEffect, useRef } from "react";
 import { AuthScreen } from "@/components/auth-screen";
 import { DeleteAccount } from "@/components/delete-account";
 import { LogoutButton } from "@/components/logout-button";
+import { MyDetails } from "@/components/my-details";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -65,7 +66,12 @@ export default function PendingPage() {
       >
         {he.pending.refresh}
       </Button>
-      <p className="text-[13px] text-muted-foreground">{he.pending.editLater}</p>
+      <section className="flex flex-col gap-2" aria-labelledby="details-title">
+        <h2 id="details-title" className="text-[17px] font-bold">
+          {he.details.title}
+        </h2>
+        <MyDetails me={me.me} />
+      </section>
       <LogoutButton />
       <DeleteAccount />
     </AuthScreen>

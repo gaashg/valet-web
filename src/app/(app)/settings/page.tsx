@@ -16,6 +16,7 @@ import { useCurrentMe } from "@/components/app-shell";
 import { Card } from "@/components/card";
 import { DeleteAccount } from "@/components/delete-account";
 import { LogoutEverywhere } from "@/components/logout-everywhere";
+import { DownloadMyData, MyDetails } from "@/components/my-details";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
@@ -90,6 +91,10 @@ export default function SettingsPage() {
   return (
     <>
       <h1 className="text-[24px] leading-tight font-bold">{he.settings.title}</h1>
+
+      <Card title={he.details.title} level={2}>
+        <MyDetails me={me} />
+      </Card>
 
       <Card title={he.settings.channels} level={2}>
         <p className="text-[14px] text-muted-foreground">{he.settings.channelsHelp}</p>
@@ -189,6 +194,7 @@ export default function SettingsPage() {
       </Card>
 
       <Card title={he.deleteAccount.title} level={2}>
+        <DownloadMyData />
         <LogoutEverywhere />
         <DeleteAccount />
       </Card>

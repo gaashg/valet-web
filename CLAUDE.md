@@ -68,6 +68,9 @@ src/
     book-sheet.tsx      confirm a booking, then the owner's contact buttons
     extend-sheet.tsx    "להאריך", up to the booking's extend_until
     reason-sheet.tsx    the fixed cancel reasons, for owners
+    shorten-sheet.tsx   "לקצר": a later start or an earlier end for free time
+    my-details.tsx      name and phone with "עריכת הפרטים" (settings, pending), and
+                        "הורדת המידע שלי" (the export as a JSON file)
     day-timeline.tsx    one day as a bar: free, booked and a new window; HourScale
     contact-buttons.tsx WhatsApp, SMS and call for the other side of a booking
     period-fields.tsx   day chips, from and to, and the quantity picker (search, requests)
@@ -102,7 +105,8 @@ src/
     theme.ts            theme ids, their theme-color, the cookie (server and client)
     use-theme.tsx       useTheme(), chooseTheme() (saves to the profile), applyTheme()
     flow.ts             pathFor(me): which screen a person belongs on; input rules
-    privacy.ts          PRIVACY_VERSION, needsConsent(), the policy's block types
+    privacy.ts          needsConsent() against /api/me's privacy_current, the policy's
+                        block types
     invite.ts           the invite token, kept across the email round trip
     admin.ts            admin helpers: adminBuilding(me), plan polygons and marks (move,
                         resize, unsaved drafts), wa.me links
@@ -130,7 +134,8 @@ src/
     time.ts             times in Asia/Jerusalem through Intl: local date and time,
                         10-minute slots, day bounds, DST-safe conversions
     bookings.ts         booking phases, labels ("מחר, 19:00–23:00"), contact links
-    owner.ts            loadOwnerData(): my spots' free time, rules and bookings
+    owner.ts            loadOwnerData(): my spots' free time, rules and bookings;
+                        cutParts(): what shortening free time withdraws
     push.ts             Web Push on this phone: support check (iPhone needs the home-screen
                         app), enable from a tap, disable, sync on app start, drop on logout
     notifications.ts    the bell's unread count (useUnread), center time labels
@@ -198,7 +203,7 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
   - Every source file starts with the license header, in its language's comment syntax: `//` for TS, TSX, JS and MJS, a `/* */` block for CSS. It goes above `"use client"` (a comment there is allowed). `src/lib/license-headers.test.ts` fails without it; `node scripts/license-headers.mjs` adds it. `gen:api` writes it into `schema.d.ts`.
   - `/about` must stay reachable from every interface: the (auth) screens, the guest page and the profile menu (AGPL 5(d)). Never remove or change the credits in `lib/about.ts`; a test compares them with `NOTICE`. Not on Home, which follows the mockup exactly.
   - A new package needs a license compatible with the AGPL: MIT, ISC, BSD, Apache-2.0, MPL-2.0, LGPL, GPL-3.0 or AGPL-3.0. Never GPL-2.0-only, proprietary or non-commercial.
-- **Privacy policy (DR-16).** After editing `../docs/privacy-policy.md`, run `npm run gen:privacy`. A material change (what is stored, who sees it, for how long) also raises `PRIVACY_VERSION` in `lib/privacy.ts`, and `PRIVACY_VERSION` in `../parking-api/devtools/e2e_server.py` with it: every member is then asked again, on `/consent`.
+- **Privacy policy (DR-16).** After editing `../docs/privacy-policy.md`, run `npm run gen:privacy`. A material change (what is stored, who sees it, for how long) also raises `PRIVACY_VERSION` in `../parking-api/app/privacy.py`, the only place it lives (open issue 29). Deploy this app's new text first, then the API: every member is then asked again, on `/consent`, and the API answers `403 CONSENT_REQUIRED` until they agree.
 - **Icon.** The icon is temporary: `../docs/icons/entering-sky.svg`, until task 0.7 is done. Run `npm run gen:icons <final.svg>` then.
 
 ## Before you commit

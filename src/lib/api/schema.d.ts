@@ -307,7 +307,8 @@ export interface paths {
         head?: never;
         /**
          * Update Me
-         * @description Change my name or phone (design review DR-12). Allowed in every status. A name
+         * @description Change my name or phone (design review DR-12). Allowed in every status, once the
+         *     privacy policy is agreed to. A name
          *     change tells the admins of each building where I'm active.
          */
         patch: operations["update_me_api_me_patch"];
@@ -323,7 +324,8 @@ export interface paths {
         get?: never;
         /**
          * Set Theme
-         * @description Save my design theme (design 11.3). Allowed in every status. The web app also
+         * @description Save my design theme (design 11.3). Allowed in every status, once the privacy
+         *     policy is agreed to. The web app also
          *     keeps it in a cookie, so its first page load already has the right theme.
          */
         put: operations["set_theme_api_me_theme_put"];
@@ -346,7 +348,8 @@ export interface paths {
          * Consent
          * @description Agree to the privacy policy (design review DR-16): signup step 3, and again after
          *     a material change. Allowed in every status. 422 ADULT_REQUIRED if the person never
-         *     confirmed being 18 or older and doesn't now.
+         *     confirmed being 18 or older and doesn't now; 409 PRIVACY_CHANGED if the screen showed
+         *     an older version.
          */
         put: operations["consent_api_me_consent_put"];
         post?: never;
@@ -389,7 +392,8 @@ export interface paths {
         put?: never;
         /**
          * Check Join Code
-         * @description The building's name and spot numbers, for the "choose your spot" list.
+         * @description The building's name and spot numbers, for the "choose your spot" list. Open before
+         *     the privacy policy is agreed to: signup asks for that in the step after this one.
          */
         post: operations["check_join_code_api_join_check_post"];
         delete?: never;
@@ -2124,11 +2128,12 @@ export interface components {
         };
         /**
          * ConsentIn
-         * @description The policy version shown, and the "18 or older" box (required the first time).
+         * @description The "18 or older" box (required the first time), and the policy version shown,
+         *     if known. The server records its own current version.
          */
         ConsentIn: {
             /** Privacy Version */
-            privacy_version: number;
+            privacy_version?: number | null;
             /** Adult */
             adult: boolean;
         };
@@ -2609,7 +2614,7 @@ export interface components {
             /** Spots */
             spots?: string[];
             /** Privacy Version */
-            privacy_version: number;
+            privacy_version?: number | null;
             /** Adult */
             adult: boolean;
         };
@@ -2690,6 +2695,8 @@ export interface components {
             theme: components["schemas"]["Theme"];
             /** Privacy Version */
             privacy_version: number | null;
+            /** Privacy Current */
+            privacy_current: number;
             /** Adult Confirmed */
             adult_confirmed: boolean;
         };
@@ -4562,6 +4569,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

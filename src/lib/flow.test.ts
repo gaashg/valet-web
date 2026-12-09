@@ -11,7 +11,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
 import { DEFAULT_LIMITS } from "@/lib/limits";
-import { PRIVACY_VERSION } from "@/lib/privacy";
 import {
   clearJoinDraft,
   firstName,
@@ -35,7 +34,8 @@ function me(...statuses: Status[]): Schemas["MeOut"] {
     is_system_admin: false,
     aal: "aal1",
     theme: "toy",
-    privacy_version: PRIVACY_VERSION,
+    privacy_version: 1,
+    privacy_current: 1,
     adult_confirmed: true,
     memberships: statuses.map((status, index) => ({
       building_id: `b${index}`,
@@ -73,8 +73,9 @@ describe("pathFor", () => {
     const never = { ...me("active"), privacy_version: null, adult_confirmed: false };
     expect(pathFor(never, false)).toBe("/consent");
     expect(pathFor({ ...never, memberships: me("pending").memberships }, false)).toBe("/consent");
-    expect(pathFor({ ...me("active"), privacy_version: PRIVACY_VERSION - 1 }, false)).toBe("/consent");
-    expect(pathFor({ ...me("active"), privacy_version: PRIVACY_VERSION + 1 }, false)).toBe("/");
+    // The API's current version, from /api/me (open issue 29).
+    expect(pathFor({ ...me("active"), privacy_current: 2 }, false)).toBe("/consent");
+    expect(pathFor({ ...me("active"), privacy_version: 2, privacy_current: 2 }, false)).toBe("/");
   });
 
   it("doesn't ask before joining or after leaving: signup asks in its last step", () => {

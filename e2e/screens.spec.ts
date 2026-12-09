@@ -307,6 +307,42 @@ test.describe("nothing free", () => {
   });
 });
 
+// Design 12.1 screens 3 and 14, DR-12 (web CR-33 row 7): the name and phone shown to the
+// other side of a booking are edited in the settings, and on the pending screen.
+test("a resident edits the phone and downloads their data; a pending one edits too", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana", "/settings");
+  const details = page.getByRole("region", { name: he.details.title });
+  await expect(details.getByText("+972541234567")).toBeVisible();
+  await details.getByRole("button", { name: he.details.edit }).click();
+  const sheet = page.getByRole("dialog", { name: he.details.edit });
+  await expect(sheet.getByLabel(he.fields.fullName)).toHaveValue(/\S/);
+  await expectAccessible(page);
+  await sheet.getByLabel(he.fields.phone).fill("12");
+  await sheet.getByRole("button", { name: he.common.save }).click();
+  await expect(sheet.getByText(he.signup.invalidPhone)).toBeVisible();
+  await sheet.getByLabel(he.fields.phone).fill("052-7654321");
+  await sheet.getByRole("button", { name: he.common.save }).click();
+  await expect(page.getByRole("status").getByText(he.details.saved)).toBeVisible();
+  await expect(sheet).toBeHidden();
+  // The API keeps the digits only.
+  await expect(details.getByText("0527654321")).toBeVisible();
+
+  // The data file: the new phone in it, and its name says the day.
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: he.details.download }).click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toMatch(/^my-data-\d{4}-\d{2}-\d{2}\.json$/);
+  const path = await file.path();
+  const { readFile } = await import("node:fs/promises");
+  expect(await readFile(path, "utf8")).toContain("0527654321");
+
+  await loginAs(page, seed, "ron", "/pending");
+  await expect(page.getByRole("region", { name: he.details.title })).toBeVisible();
+  await page.getByRole("button", { name: he.details.edit }).click();
+  await expect(page.getByRole("dialog", { name: he.details.edit })).toBeVisible();
+  await expectAccessible(page);
+});
+
 test("the profile sheet and the new password screen are accessible", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/");
   await page.getByRole("button", { name: he.header.profile }).click();

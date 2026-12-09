@@ -25,7 +25,6 @@ import { nextPathAfterAuth } from "@/lib/continue";
 import { clearJoinDraft, getJoinDraft, isPhone, pathFor, type JoinDraft } from "@/lib/flow";
 import { useMeOrLogin } from "@/lib/guards";
 import { clearInviteToken, getInviteToken } from "@/lib/invite";
-import { PRIVACY_VERSION } from "@/lib/privacy";
 import { he } from "@/strings/he";
 
 type Source = { kind: "invite"; token: string } | { kind: "code"; draft: JoinDraft };
@@ -85,7 +84,7 @@ export default function SignupDetailsPage() {
     if (badName || badPhone || badConsent) return;
 
     setBusy(true);
-    const agreed = await run(api.PUT("/api/me/consent", { body: { privacy_version: PRIVACY_VERSION, adult: true } }));
+    const agreed = await run(api.PUT("/api/me/consent", { body: { adult: true } }));
     if (!agreed.ok) {
       setBusy(false);
       setError(messageFor(agreed.code));

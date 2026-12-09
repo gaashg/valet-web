@@ -23,7 +23,6 @@ import { messageFor } from "@/lib/api/messages";
 import { pathFor } from "@/lib/flow";
 import { useMeOrLogin } from "@/lib/guards";
 import { getInviteToken } from "@/lib/invite";
-import { PRIVACY_VERSION } from "@/lib/privacy";
 import { he } from "@/strings/he";
 
 // Before anything else, for a member who never agreed to the privacy policy (joined
@@ -56,7 +55,7 @@ export default function ConsentPage() {
     setBusy(true);
     setError(null);
     const agreed = await run(
-      api.PUT("/api/me/consent", { body: { privacy_version: PRIVACY_VERSION, adult: consent.adult || !askAdult } }),
+      api.PUT("/api/me/consent", { body: { adult: consent.adult || !askAdult } }),
     );
     setBusy(false);
     if (!agreed.ok) {

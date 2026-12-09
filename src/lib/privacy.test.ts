@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 import { parsePolicy } from "../../scripts/gen-privacy.mjs";
 import { PRIVACY_POLICY } from "@/strings/privacy.he";
 
-import { boldRuns, needsConsent, PRIVACY_VERSION } from "./privacy";
+import { boldRuns, needsConsent } from "./privacy";
 
 describe("boldRuns", () => {
   it("splits a line into plain and bold parts", () => {
@@ -36,10 +36,11 @@ describe("boldRuns", () => {
 
 describe("needsConsent", () => {
   it("asks whoever never agreed, or agreed to an older version", () => {
-    expect(needsConsent(null)).toBe(true);
-    expect(needsConsent(undefined)).toBe(true);
-    expect(needsConsent(PRIVACY_VERSION - 1)).toBe(true);
-    expect(needsConsent(PRIVACY_VERSION)).toBe(false);
+    expect(needsConsent(null, 1)).toBe(true);
+    expect(needsConsent(undefined, 1)).toBe(true);
+    expect(needsConsent(1, 2)).toBe(true);
+    expect(needsConsent(2, 2)).toBe(false);
+    expect(needsConsent(3, 2)).toBe(false);
   });
 });
 

@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { isPhone } from "@/lib/flow";
-import { PRIVACY_VERSION } from "@/lib/privacy";
 import { he } from "@/strings/he";
 
 type Step = "building" | "details" | "code" | "sent";
@@ -358,7 +357,6 @@ function CodeStep({
           spots,
           full_name: details.fullName,
           phone: details.phone,
-          privacy_version: PRIVACY_VERSION,
           adult: true,
         },
       }),

@@ -216,7 +216,22 @@ export const he = {
     building: (name: string) => `הבניין: ${name}`,
     refresh: "לבדוק שוב",
     stillPending: "ההרשמה עדיין ממתינה לאישור.",
-    editLater: "עריכת הפרטים תגיע בקרוב.",
+  },
+
+  // The name and phone, and "download my data" (design 12.1 screens 3 and 14, DR-12).
+  details: {
+    title: "הפרטים שלי",
+    name: "שם",
+    phone: "טלפון",
+    none: "לא הוזן",
+    edit: "עריכת הפרטים",
+    editHelp: "השם והטלפון מוצגים רק לצד השני של הזמנה. כשהשם משתנה, מנהלי הבניין מקבלים הודעה.",
+    saved: "הפרטים נשמרו.",
+    download: "הורדת המידע שלי",
+    downloadHelp:
+      "קובץ עם כל המידע שהמערכת שומרת על החשבון. אפשר להוריד עד 3 פעמים ביום, ועל כל הורדה נשלחת הודעה.",
+    downloaded: "הקובץ ירד.",
+    fileName: (date: string) => `my-data-${date}.json`,
   },
 
   inactive: {
@@ -228,8 +243,7 @@ export const he = {
   profile: {
     title: "פרופיל",
     buildings: "הבניין",
-    more: "עריכת הפרטים תגיע בקרוב.",
-    settingsLink: "התראות והגדרות",
+    settingsLink: "פרופיל והגדרות",
     adminLink: "ניהול הבניין",
     systemLink: "ניהול המערכת",
     aboutLink: "אודות ורישיון",
@@ -301,7 +315,7 @@ export const he = {
   },
 
   settings: {
-    title: "הגדרות",
+    title: "פרופיל והגדרות",
     theme: {
       title: "ערכת עיצוב",
       help: "הבחירה נשמרת בחשבון, ועוברת לכל טלפון שמתחברים ממנו.",
@@ -542,6 +556,17 @@ export const he = {
     withdraw: "להסיר",
     confirmWithdraw: (when: string) => `להסיר את הזמן הפנוי ${when}?`,
     withdrawn: "הזמן הוסר.",
+    shorten: "לקצר",
+    shortenTitle: "קיצור הזמן הפנוי",
+    shortenHint: (when: string) => `עכשיו: ${when}. מה שמקצרים לא יהיה פנוי להזמנה.`,
+    shortenStarted: "הזמן הפנוי כבר התחיל, אז אפשר להקדים רק את הסוף.",
+    startDay: "יום ההתחלה",
+    newStart: "מתחיל ב-",
+    endDay: "יום הסוף",
+    newEnd: "נגמר ב-",
+    shortenOutside: "אפשר רק לקצר: השעות צריכות להיות בתוך הזמן הפנוי.",
+    shortenOrder: "הסוף צריך להיות אחרי ההתחלה.",
+    shortened: "הזמן הפנוי קוצר.",
     rules: "זמנים קבועים",
     noRules: "אין זמנים קבועים.",
     ruleUntil: (date: string) => `עד ${date}`,
@@ -554,6 +579,8 @@ export const he = {
     withdrawReasonTitle: "יש הזמנות בזמן הזה",
     withdrawReasonHint:
       "כדי להסיר את הזמן, ההזמנות בו יבוטלו. המזמינים יראו את הסיבה.",
+    shortenReasonHint:
+      "כדי לקצר את הזמן, ההזמנות בחלק שמקצרים יבוטלו. המזמינים יראו את הסיבה.",
     reasons: {
       owner_needs_spot: "החנייה נחוצה לי",
       maintenance: "תחזוקה בחניון",
@@ -831,6 +858,8 @@ export const he = {
     NOT_ACTIVE_MEMBER: "החשבון לא פעיל בבניין כרגע.",
     NO_BUILDING: "החשבון לא משויך לבניין.",
     ADULT_REQUIRED: "המערכת מיועדת לבני 18 ומעלה.",
+    CONSENT_REQUIRED: "מדיניות הפרטיות עודכנה. צריך לקרוא ולאשר אותה כדי להמשיך.",
+    PRIVACY_CHANGED: "מדיניות הפרטיות עודכנה בינתיים. צריך לטעון את הדף מחדש ולקרוא אותה.",
     BUILDING_REQUIRED: "צריך לבחור בניין.",
     UNAUTHENTICATED: "צריך להתחבר מחדש.",
     FORBIDDEN: "אין הרשאה לפעולה הזו.",
@@ -950,6 +979,10 @@ export const he = {
         suspended: "גישה מושעית",
         left: "לא בבניין",
       },
+      filter: "סינון לפי מצב",
+      filterOption: (status: "all" | "pending" | "active" | "suspended" | "left", count: number) =>
+        `${status === "all" ? "הכול" : he.admin.members.status[status]} (${count})`,
+      noneInFilter: "אין דיירים במצב הזה.",
       admin: "ועד הבית",
       adminNote: "שינויים בחברי ועד הבית נעשים דרך מנהל המערכת.",
       noName: "בלי שם",

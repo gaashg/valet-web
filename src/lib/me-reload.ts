@@ -43,10 +43,12 @@ export function subscribeMeReload(listener: () => void): () => void {
 
 /**
  * 403 codes after which /api/me may have changed: suspended, left, no longer an
- * admin. A FORBIDDEN can also be a plain refusal; reading /api/me again costs one
- * small request, and an unchanged answer changes nothing on screen.
+ * admin, or a new privacy policy to agree to (CONSENT_REQUIRED, open issue 29: the
+ * fresh /api/me sends the person to /consent). A FORBIDDEN can also be a plain
+ * refusal; reading /api/me again costs one small request, and an unchanged answer
+ * changes nothing on screen.
  */
-const ACCESS_CHANGED = new Set(["NOT_ACTIVE_MEMBER", "NO_BUILDING", "FORBIDDEN"]);
+const ACCESS_CHANGED = new Set(["NOT_ACTIVE_MEMBER", "NO_BUILDING", "FORBIDDEN", "CONSENT_REQUIRED"]);
 
 export function isAccessChange(code: unknown): boolean {
   return typeof code === "string" && ACCESS_CHANGED.has(code);

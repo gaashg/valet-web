@@ -8,10 +8,9 @@
 // Additional terms under Section 7(b): see the NOTICE file.
 
 // The privacy policy as /privacy shows it, generated from ../docs/privacy-policy.md
-// (npm run gen:privacy), and the version a resident agrees to (design review DR-16).
-
-/** Raise it after a material change to the policy: everyone is asked to agree again. */
-export const PRIVACY_VERSION = 1;
+// (npm run gen:privacy), and whether a resident must agree to it (design review DR-16).
+// The version number lives only in the API (app/privacy.py), which gives it in /api/me
+// as privacy_current (open issue 29).
 
 export type PolicyBlock =
   | { kind: "p" | "label" | "note"; text: string }
@@ -39,7 +38,8 @@ export function boldRuns(text: string): Run[] {
   return runs;
 }
 
-/** Whether a resident must agree to the policy before going on. */
-export function needsConsent(version: number | null | undefined): boolean {
-  return (version ?? 0) < PRIVACY_VERSION;
+/** Whether a resident must agree to the policy before going on: never agreed, or agreed
+ * to an older version than the API's current one. */
+export function needsConsent(agreed: number | null | undefined, current: number): boolean {
+  return (agreed ?? 0) < current;
 }

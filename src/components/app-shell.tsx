@@ -201,7 +201,6 @@ function ProfileSheet({ me }: { me: Me }) {
           </Link>
         </Button>
       </SheetClose>
-      <p className="text-[13px] text-muted-foreground">{he.profile.more}</p>
       {adminBuilding(me) && (
         <Button asChild variant="surface">
           <Link href="/admin">
