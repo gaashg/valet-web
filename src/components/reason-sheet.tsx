@@ -53,16 +53,20 @@ export function ReasonSheet({
   );
 }
 
-function ReasonForm({
+/** The reasons and the confirm button, for a sheet of its own or inside another (the admin's, open issue 22). */
+export function ReasonForm({
   title,
   busy,
   onChoose,
   onCancel,
+  labels = he.mySpot.reasons,
 }: {
   title: string;
   busy: boolean;
   onChoose: (reason: Reason) => void;
   onCancel: () => void;
+  /** The owner's words by default ("החנייה נחוצה לי"). */
+  labels?: Record<Reason, string>;
 }) {
   const [reason, setReason] = useState<Reason | null>(null);
   return (
@@ -70,7 +74,7 @@ function ReasonForm({
       <ChipRadioGroup
         label={title}
         hideLabel
-        options={REASONS.map((value) => ({ value, label: he.mySpot.reasons[value] }))}
+        options={REASONS.map((value) => ({ value, label: labels[value] }))}
         value={reason}
         onChange={setReason}
         className="gap-2.5"

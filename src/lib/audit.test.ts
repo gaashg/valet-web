@@ -61,6 +61,12 @@ describe("auditDetails", () => {
     ]);
   });
 
+  it("says which spot and day an admin looked at", () => {
+    expect(actionLabel("booking.list")).toBe("צפייה בהזמנות של חנייה");
+    expect(auditDetails(entry("booking.list", { number: "7", date: "2026-12-05" }))).toEqual(["חנייה 7", "ליום 5.12.2026"]);
+    expect(auditDetails(entry("booking.list", { number: "7", date: "tomorrow" }))).toEqual(["חנייה 7"]);
+  });
+
   it("explains a message without its text", () => {
     expect(auditDetails(entry("message.send", { to: "all", count: 14 }))).toEqual(["לכל הבניין: 14 דיירים"]);
     expect(auditDetails(entry("message.send", { to: "one", count: 1 }))).toEqual(["לדייר אחד"]);

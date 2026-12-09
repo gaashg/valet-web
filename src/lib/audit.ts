@@ -72,6 +72,11 @@ export function auditDetails(entry: AuditEntry): string[] {
   if (d.kind === "replace") add(he.admin.invite.kindReplace);
   if (typeof d.number === "string") add(he.spot(d.number));
   if (typeof d.floor === "string") add(he.admin.spots.floor(d.floor));
+  // The day an admin looked at a spot's bookings (open issue 22).
+  if (typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) {
+    const [year, month, day] = d.date.split("-");
+    add(t.onDay(`${Number(day)}.${Number(month)}.${year}`));
+  }
 
   if (action === "member.left") {
     for (const key of ["bookings", "links", "requests"] as const) {

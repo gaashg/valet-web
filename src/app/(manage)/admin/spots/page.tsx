@@ -9,10 +9,11 @@
 
 "use client";
 
-import { FileUpIcon, PlusIcon, SquareParkingIcon } from "lucide-react";
+import { CalendarIcon, FileUpIcon, PlusIcon, SquareParkingIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ImportSheet } from "@/components/admin/import-sheet";
+import { SpotBookingsSheet } from "@/components/admin/spot-bookings-sheet";
 import { SpotSheet } from "@/components/admin/spot-sheet";
 import { EmptyState } from "@/components/empty-state";
 import { ScreenTitle } from "@/components/manage-shell";
@@ -44,8 +45,9 @@ function whereLine(spot: Spot): string {
 // Design 7.2: the building's spots and who lives in each.
 export default function SpotsPage() {
   const { state, reload } = useLoad(loadPage);
-  // "new" opens an empty form, a spot opens it for editing, "import" opens the list import.
-  const [open, setOpen] = useState<Spot | "new" | "import" | null>(null);
+  // "new" opens an empty form, a spot opens it for editing, "import" opens the list
+  // import, and { bookings } the spot's bookings of one day (open issue 22).
+  const [open, setOpen] = useState<Spot | "new" | "import" | { bookings: Spot } | null>(null);
 
   function done(message: string) {
     setOpen(null);
@@ -81,12 +83,12 @@ export default function SpotsPage() {
           {spots.map((spot) => {
             const where = whereLine(spot);
             return (
-              <li key={spot.id}>
+              <li key={spot.id} className="flex items-stretch gap-2">
                 <button
                   type="button"
                   onClick={() => setOpen(spot)}
                   className={cn(
-                    "flex w-full flex-col gap-1 rounded-card border-ink p-4 text-start shadow-hard-md active:translate-y-[3px] active:shadow-none",
+                    "flex min-w-0 flex-1 flex-col gap-1 rounded-card border-ink p-4 text-start shadow-hard-md active:translate-y-[3px] active:shadow-none",
                     spot.is_active ? "bg-surface" : "bg-chip",
                   )}
                 >
@@ -105,6 +107,15 @@ export default function SpotsPage() {
                       : he.admin.spots.noResidents}
                   </span>
                 </button>
+                <Button
+                  variant="surface"
+                  className="h-auto flex-col gap-1 px-3 text-[13px] flat:border-2"
+                  aria-label={he.admin.spots.bookingsOf(spot.number)}
+                  onClick={() => setOpen({ bookings: spot })}
+                >
+                  <CalendarIcon className="size-5" strokeWidth={2.6} aria-hidden />
+                  {he.admin.spots.bookings}
+                </Button>
               </li>
             );
           })}
@@ -114,6 +125,8 @@ export default function SpotsPage() {
       <Sheet open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
         {open === "import" ? (
           <ImportSheet onApplied={done} />
+        ) : typeof open === "object" && open !== null && "bookings" in open ? (
+          <SpotBookingsSheet spot={open.bookings} />
         ) : open !== null ? (
           <SpotSheet
             key={open === "new" ? "new" : open.id}

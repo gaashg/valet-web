@@ -4967,6 +4967,114 @@
         }
       }
     },
+    "/api/admin/bookings": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Bookings",
+        "description": "One spot's bookings on one day (Israel time) that haven't ended, to find the one\nto cancel (open issue 22). Each call goes to the audit log.",
+        "operationId": "admin_bookings_api_admin_bookings_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "spot",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Spot"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date"
+            }
+          },
+          {
+            "name": "x-building-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Needed only with 2+ buildings",
+              "title": "X-Building-Id"
+            },
+            "description": "Needed only with 2+ buildings"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBookingsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/admin/bookings/{booking_id}/cancel": {
       "post": {
         "tags": [
@@ -7877,6 +7985,58 @@
           "token"
         ],
         "title": "AcceptInviteIn"
+      },
+      "AdminBookingOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "for_guest": {
+            "type": "boolean",
+            "title": "For Guest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "start",
+          "end",
+          "status",
+          "for_guest"
+        ],
+        "title": "AdminBookingOut",
+        "description": "No name, phone or user id (design review DR-13)."
+      },
+      "AdminBookingsOut": {
+        "properties": {
+          "bookings": {
+            "items": {
+              "$ref": "#/components/schemas/AdminBookingOut"
+            },
+            "type": "array",
+            "title": "Bookings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bookings"
+        ],
+        "title": "AdminBookingsOut"
       },
       "AdminCancelIn": {
         "properties": {

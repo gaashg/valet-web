@@ -94,6 +94,47 @@ test("the admin screens fit the phone and are accessible", async ({ page, seed }
   await expectAccessible(page);
 });
 
+// Open issue 22: the admin finds one spot's bookings on one day, and cancels one.
+test("the admin finds a spot's booking by day and cancels it with a reason", async ({ page, seed }) => {
+  // Dana books Noa's spot 12 for an hour, starting in an hour.
+  const token = await tokenFor(page, seed, "dana");
+  const slot = 10 * 60_000;
+  const start = new Date(Math.ceil(Date.now() / slot) * slot + 3_600_000);
+  const end = new Date(start.getTime() + 3_600_000);
+  const booked = await page.request.post("/api/bookings", {
+    headers: { authorization: `Bearer ${token}` },
+    data: { spot_ids: [seed.spots["12"]], start: start.toISOString(), end: end.toISOString() },
+  });
+  expect(booked.ok(), await booked.text()).toBe(true);
+  const israel = (moment: Date) => moment.toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+  const tomorrow = israel(start) !== israel(new Date());
+
+  await loginAsAdmin(page, seed);
+  await open(page, "/admin/spots");
+  await page.getByRole("button", { name: he.admin.spots.bookingsOf("12") }).click();
+  // The dialog's name follows the view's title, so find it by role alone.
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toHaveAccessibleName(he.admin.spots.bookingsTitle("12"));
+  if (tomorrow) await sheet.getByRole("radio", { name: he.time.tomorrow }).click();
+  const list = sheet.getByRole("list", { name: he.admin.spots.bookingsTitle("12") });
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expectAccessible(page);
+
+  await list.getByRole("button", { name: he.admin.spots.cancel }).click();
+  const title = sheet.getByRole("heading", { name: /\?$/ });
+  await expect(title).toBeFocused();
+  await sheet.getByRole("radio", { name: he.admin.spots.reasons.maintenance }).click();
+  await expectAccessible(page);
+  await sheet.getByRole("button", { name: he.mySpot.reasonConfirm }).click();
+  await expect(page.getByRole("status").filter({ hasText: he.admin.spots.cancelled })).toBeVisible();
+  await expect(sheet.getByText(he.admin.spots.bookingsEmpty)).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: he.admin.spots.bookingsTitle("12") })).toBeFocused();
+
+  await page.goto("/admin/settings/log");
+  await expect(page.getByText(he.admin.log.actions["booking.list"]!).first()).toBeVisible();
+  await expect(page.getByText(he.admin.log.actions["booking.cancel"]!)).toBeVisible();
+});
+
 // CR-25: the count under a message changes on every key, so a screen reader is
 // told only near the limit and at it.
 test("the message's length is spoken only near the limit", async ({ page, seed }) => {

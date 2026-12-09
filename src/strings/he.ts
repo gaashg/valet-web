@@ -1020,6 +1020,26 @@ export const he = {
       floor: (floor: string) => `קומה ${floor}`,
       entrance: (entrance: string) => `כניסה ${entrance}`,
       noResidents: "בלי דיירים",
+      // One spot's bookings on one day, to cancel one (open issue 22).
+      bookings: "הזמנות",
+      bookingsOf: (label: string) => `הזמנות של חנייה ${label}`,
+      bookingsTitle: (label: string) => `הזמנות של חנייה ${label}`,
+      bookingsHint:
+        "ההזמנות שעוד לא הסתיימו, יום אחד בכל פעם. אין כאן שמות, וכל צפייה נרשמת ביומן הפעולות.",
+      bookingsDay: "יום",
+      bookingsEmpty: "אין ביום הזה הזמנות שעוד לא הסתיימו.",
+      started: "כבר התחילה",
+      cancel: "ביטול",
+      cancelTitle: (when: string) => `לבטל את ההזמנה של ${when}?`,
+      cancelHint:
+        "צריך לבחור סיבה. המזמין ובעלי החנייה יקבלו הודעה, והביטול נרשם ביומן הפעולות.",
+      cancelled: "ההזמנה בוטלה, ונשלחה הודעה.",
+      // The booker sees the reason, as with the owner's (he.history.cancelReason).
+      reasons: {
+        owner_needs_spot: "החנייה נחוצה לבעל החנייה",
+        maintenance: "תחזוקה בחניון",
+        other: "סיבה אחרת",
+      },
       editTitle: (label: string) => `עריכת חנייה ${label}`,
       newTitle: "חנייה חדשה",
       number: "מספר החנייה",
@@ -1185,6 +1205,7 @@ export const he = {
       about: (subject: string) => `לגבי ${subject}`,
       actions: {
         "booking.cancel": "ביטול הזמנה",
+        "booking.list": "צפייה בהזמנות של חנייה",
         "building.create": "הקמת הבניין",
         "building.join_code": "קוד בניין חדש",
         "building.settings": "שינוי הגדרות",
@@ -1238,6 +1259,7 @@ export const he = {
       rules: (count: number) =>
         count === 1 ? "תבנית קבועה אחת נמחקה" : `${count} תבניות קבועות נמחקו`,
       released: (labels: string) => `נשארו בלי דיירים: ${labels}`,
+      onDay: (date: string) => `ליום ${date}`,
       added: (names: string) => `נוספו: ${names}`,
       removed: (names: string) => `הוסרו: ${names}`,
       noName: "בלי שם",
