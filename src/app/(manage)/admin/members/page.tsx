@@ -13,6 +13,7 @@ import { PhoneIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { InviteSheet } from "@/components/admin/invite-sheet";
+import { ChipRadioGroup } from "@/components/choice-chip";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { EmptyState } from "@/components/empty-state";
 import { ScreenTitle, useManage } from "@/components/manage-shell";
@@ -61,6 +62,9 @@ const inviteFromSearch = (search: string) => (new URLSearchParams(search).has("i
 
 const CONFIRM: Partial<Record<Action, (name: string) => string>> = he.admin.members.confirm;
 
+type Filter = "all" | Member["status"];
+const FILTERS: readonly Filter[] = ["all", "pending", "active", "suspended", "left"];
+
 // Design 7.2 and 12.6: residents, approvals and invites.
 export default function MembersPage() {
   const { me, buildingName } = useManage();
@@ -69,6 +73,7 @@ export default function MembersPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [pending, setPending] = useState<{ member: Member; action: Action } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
 
   const act = useCallback(
     async (member: Member, action: Action) => {
@@ -100,6 +105,10 @@ export default function MembersPage() {
     .sort((a, b) => compareLabels(a.number, b.number))
     .map((spot) => ({ number: spot.number, holders: spot.residents.map((resident) => resident.user_id) }));
   const nameOf = (member: Member) => member.full_name ?? he.admin.members.noName;
+  // Design 12.1 screen 16 (web CR-33 row 6): filtered by status, with each one's count.
+  const countOf = (value: Filter) =>
+    value === "all" ? members.length : members.filter((member) => member.status === value).length;
+  const shown = filter === "all" ? members : members.filter((member) => member.status === filter);
 
   return (
     <>
@@ -114,11 +123,23 @@ export default function MembersPage() {
         {he.admin.members.title}
       </ScreenTitle>
 
+      {members.length > 0 && (
+        <ChipRadioGroup<Filter>
+          label={he.admin.members.filter}
+          hideLabel
+          options={FILTERS.map((value) => ({ value, label: he.admin.members.filterOption(value, countOf(value)) }))}
+          value={filter}
+          onChange={setFilter}
+        />
+      )}
+
       {members.length === 0 ? (
         <EmptyState Icon={UsersIcon} body={he.admin.members.empty} />
+      ) : shown.length === 0 ? (
+        <p className="text-[15px]">{he.admin.members.noneInFilter}</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {members.map((member) => (
+          {shown.map((member) => (
             <li
               key={member.user_id}
               className={cn(

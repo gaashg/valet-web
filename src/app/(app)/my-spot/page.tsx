@@ -20,6 +20,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Notice } from "@/components/notice";
 import { PublishSheet } from "@/components/publish-sheet";
 import { ReasonSheet, type Reason } from "@/components/reason-sheet";
+import { ShortenSheet } from "@/components/shorten-sheet";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -27,7 +28,7 @@ import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { dayLabel, isOpen, periodLabel, placeOf } from "@/lib/bookings";
 import { useOnline } from "@/lib/online";
-import { loadOwnerData } from "@/lib/owner";
+import { type FreeTime, loadOwnerData } from "@/lib/owner";
 import { addDays, localDate, toDate } from "@/lib/time";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
@@ -37,7 +38,8 @@ import { he } from "@/strings/he";
 type Spot = Schemas["SpotAvailabilityOut"];
 type SpotBooking = Schemas["SpotBookingOut"];
 type Rule = Schemas["RuleOut"];
-type FreeTime = { spotId: string; start: string; end: string };
+/** Withdrawing free time, whole or the parts a shortening cuts off. */
+type Withdrawing = { parts: FreeTime[]; shorten: boolean; needsReason: boolean };
 
 const WEEK_DAYS = 7;
 
@@ -48,7 +50,8 @@ export default function MySpotPage() {
   const { state, reload } = useLoad(loadOwnerData);
   const [publishFor, setPublishFor] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<SpotBooking | null>(null);
-  const [withdrawing, setWithdrawing] = useState<{ freeTime: FreeTime; needsReason: boolean } | null>(null);
+  const [withdrawing, setWithdrawing] = useState<Withdrawing | null>(null);
+  const [shortening, setShortening] = useState<FreeTime | null>(null);
   const [deleting, setDeleting] = useState<Rule | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -92,30 +95,44 @@ export default function MySpotPage() {
     reload();
   }
 
-  async function withdraw(freeTime: FreeTime, reason: Reason | null) {
+  /**
+   * Withdraws each part in turn. A part with bookings stops and asks for a reason, then
+   * goes on from that part. A failure with no reason asked yet goes back to the sheet
+   * that asked (the confirm or the shorten sheet), which shows it (CR-22).
+   */
+  async function withdraw({ parts, shorten }: Withdrawing, reason: Reason | null): Promise<string | undefined> {
     setBusy(true);
-    const answer = await run(
-      api.DELETE("/api/availability", {
-        params: { query: { spot_id: freeTime.spotId, start: freeTime.start, end: freeTime.end, reason } },
-      }),
-    );
-    setBusy(false);
-    if (!answer.ok && answer.code === "HAS_BOOKINGS") {
-      setWithdrawing({ freeTime, needsReason: true });
+    let cancelled = 0;
+    for (const [index, part] of parts.entries()) {
+      const answer = await run(
+        api.DELETE("/api/availability", {
+          params: { query: { spot_id: part.spotId, start: part.start, end: part.end, reason } },
+        }),
+      );
+      if (answer.ok) {
+        cancelled += answer.data.cancelled_bookings;
+        continue;
+      }
+      setBusy(false);
+      if (index > 0) reload();
+      if (answer.code === "HAS_BOOKINGS" && reason === null) {
+        setShortening(null);
+        setWithdrawing({ parts: parts.slice(index), shorten, needsReason: true });
+        return;
+      }
+      if (reason === null) {
+        reload();
+        return messageFor(answer.code);
+      }
+      setWithdrawing(null);
+      toast(messageFor(answer.code), { tone: "error" });
       return;
     }
-    if (!answer.ok && reason === null) {
-      // From the confirm sheet, which shows it (CR-22).
-      reload();
-      return messageFor(answer.code);
-    }
+    setBusy(false);
     setWithdrawing(null);
-    if (answer.ok) {
-      const cancelled = answer.data.cancelled_bookings;
-      toast(cancelled > 0 ? `${he.mySpot.withdrawn} ${he.mySpot.cancelledCount(cancelled)}` : he.mySpot.withdrawn);
-    } else {
-      toast(messageFor(answer.code), { tone: "error" });
-    }
+    setShortening(null);
+    const done = shorten ? he.mySpot.shortened : he.mySpot.withdrawn;
+    toast(cancelled > 0 ? `${done} ${he.mySpot.cancelledCount(cancelled)}` : done);
     reload();
   }
 
@@ -142,7 +159,8 @@ export default function MySpotPage() {
           now={now}
           onPublish={() => setPublishFor(spot.spot_id)}
           onCancel={setCancelling}
-          onWithdraw={(freeTime) => setWithdrawing({ freeTime, needsReason: false })}
+          onWithdraw={(freeTime) => setWithdrawing({ parts: [freeTime], shorten: false, needsReason: false })}
+          onShorten={setShortening}
           onDeleteRule={setDeleting}
         />
       ))}
@@ -164,21 +182,31 @@ export default function MySpotPage() {
       <ConfirmSheet
         question={
           withdrawing && !withdrawing.needsReason
-            ? he.mySpot.confirmWithdraw(periodLabel(withdrawing.freeTime.start, withdrawing.freeTime.end, now))
+            ? he.mySpot.confirmWithdraw(periodLabel(withdrawing.parts[0]!.start, withdrawing.parts[0]!.end, now))
             : null
         }
         confirmLabel={he.mySpot.withdraw}
         busy={busy}
-        onConfirm={() => withdrawing && withdraw(withdrawing.freeTime, null)}
+        onConfirm={() => withdrawing && withdraw(withdrawing, null)}
         onCancel={() => setWithdrawing(null)}
+      />
+      <ShortenSheet
+        freeTime={shortening}
+        now={now}
+        busy={busy}
+        onClose={() => setShortening(null)}
+        onShorten={(parts) => withdraw({ parts, shorten: true, needsReason: false }, null)}
       />
       <ReasonSheet
         open={withdrawing?.needsReason ?? false}
         title={he.mySpot.withdrawReasonTitle}
-        hint={he.mySpot.withdrawReasonHint}
+        hint={withdrawing?.shorten ? he.mySpot.shortenReasonHint : he.mySpot.withdrawReasonHint}
         busy={busy}
-        onChoose={(reason) => withdrawing && withdraw(withdrawing.freeTime, reason)}
-        onCancel={() => setWithdrawing(null)}
+        onChoose={(reason) => withdrawing && withdraw(withdrawing, reason)}
+        onCancel={() => {
+          setWithdrawing(null);
+          reload();
+        }}
       />
       <ConfirmSheet
         question={deleting ? he.mySpot.confirmDeleteRule : null}
@@ -198,6 +226,7 @@ function SpotSection({
   onPublish,
   onCancel,
   onWithdraw,
+  onShorten,
   onDeleteRule,
 }: {
   spot: Spot;
@@ -206,6 +235,7 @@ function SpotSection({
   onPublish: () => void;
   onCancel: (booking: SpotBooking) => void;
   onWithdraw: (freeTime: FreeTime) => void;
+  onShorten: (freeTime: FreeTime) => void;
   onDeleteRule: (rule: Rule) => void;
 }) {
   const online = useOnline();
@@ -280,14 +310,24 @@ function SpotSection({
             {spot.windows.map((freeTime) => (
               <li key={freeTime.start} className="flex items-center justify-between gap-3">
                 <span className="text-[15px]">{periodLabel(freeTime.start, freeTime.end, now)}</span>
-                <Button
-                  variant="link"
-                  className="h-12 px-2"
-                  disabled={!online}
-                  onClick={() => onWithdraw({ spotId: spot.spot_id, start: freeTime.start, end: freeTime.end })}
-                >
-                  {he.mySpot.withdraw}
-                </Button>
+                <span className="flex shrink-0">
+                  <Button
+                    variant="link"
+                    className="h-12 px-2"
+                    disabled={!online}
+                    onClick={() => onShorten({ spotId: spot.spot_id, start: freeTime.start, end: freeTime.end })}
+                  >
+                    {he.mySpot.shorten}
+                  </Button>
+                  <Button
+                    variant="link"
+                    className="h-12 px-2"
+                    disabled={!online}
+                    onClick={() => onWithdraw({ spotId: spot.spot_id, start: freeTime.start, end: freeTime.end })}
+                  >
+                    {he.mySpot.withdraw}
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>

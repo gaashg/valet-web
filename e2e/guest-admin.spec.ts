@@ -141,8 +141,15 @@ test("the admin logs in with the second step and approves a pending resident", a
   const ron = page.getByRole("listitem").filter({ hasText: "רון" });
   await expect(ron.getByText(he.admin.members.status.pending)).toBeVisible();
   await expectAccessible(page);
+  // Web CR-33 row 6: the list filtered by status, each choice with its count.
+  const filter = (label: string) => page.getByRole("radio", { name: new RegExp(`^${label} \\(`) });
+  await filter(he.admin.members.status.pending).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "דנה" })).toHaveCount(0);
+  await expectAccessible(page);
   await ron.getByRole("button", { name: he.admin.members.actions.approve }).click();
   await expect(page.getByText(he.admin.members.done.approve)).toBeVisible();
+  await expect(page.getByText(he.admin.members.noneInFilter)).toBeVisible();
+  await filter(he.admin.members.filterOption("all", 0).split(" (")[0]!).click();
   await expect(ron.getByText(he.admin.members.status.active)).toBeVisible();
 });
 

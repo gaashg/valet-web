@@ -10,7 +10,7 @@
 import { he } from "../src/strings/he";
 
 import { E2E_WEB } from "./env";
-import { expect, expectAccessible, expectPhoneLayout, loginAs, test } from "./fixtures";
+import { expect, expectAccessible, expectPhoneLayout, loginAs, test, tokenFor } from "./fixtures";
 
 test.describe("an owner with nothing published", () => {
   test.use({ freeMinutes: 0 });
@@ -43,6 +43,51 @@ test.describe("an owner with nothing published", () => {
     await expect(dana.getByRole("button", { name: new RegExp(he.spot("12")) })).toBeVisible();
     await other.close();
   });
+});
+
+// Web CR-33 row 5 (design 7.5.5): free time ends earlier; the part cut off had a booking,
+// so it asks for a reason and cancels it.
+test("the owner shortens free time that has a booking in the part cut off", async ({ page, seed }) => {
+  // Noa's four free hours began at the last 10-minute slot. Dana books the last hour.
+  const slot = 10 * 60_000;
+  const start = new Date(Math.floor(Date.now() / slot) * slot);
+  const hours = (count: number) => new Date(start.getTime() + count * 3_600_000);
+  const token = await tokenFor(page, seed, "dana");
+  const booked = await page.request.post("/api/bookings", {
+    headers: { authorization: `Bearer ${token}` },
+    data: { spot_ids: [seed.spots["12"]], start: hours(3).toISOString(), end: hours(4).toISOString() },
+  });
+  expect(booked.ok(), await booked.text()).toBe(true);
+  const israel = { timeZone: "Asia/Jerusalem" } as const;
+  const time = (moment: Date) =>
+    moment.toLocaleTimeString("en-GB", { ...israel, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const day = (moment: Date) => moment.toLocaleDateString("en-CA", israel);
+
+  await loginAs(page, seed, "noa", "/my-spot");
+  const windows = page.getByRole("region", { name: he.mySpot.windows });
+  await windows.getByRole("button", { name: he.mySpot.shorten }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: he.mySpot.shortenTitle })).toBeVisible();
+  // It has begun, so only the end moves.
+  await expect(sheet.getByText(he.mySpot.shortenStarted)).toBeVisible();
+  await expect(sheet.getByLabel(he.mySpot.newStart)).toHaveCount(0);
+  if (day(hours(1)) !== day(hours(4))) await sheet.getByRole("radio", { name: he.time.today }).click();
+  await sheet.getByLabel(he.mySpot.newEnd).fill(time(start));
+  await sheet.getByRole("button", { name: he.mySpot.shorten }).click();
+  await expect(sheet.getByRole("alert")).toBeVisible();
+  await expectAccessible(page);
+
+  await sheet.getByLabel(he.mySpot.newEnd).fill(time(hours(1)));
+  await sheet.getByRole("button", { name: he.mySpot.shorten }).click();
+  const reason = page.getByRole("dialog", { name: he.mySpot.withdrawReasonTitle });
+  await expect(reason.getByText(he.mySpot.shortenReasonHint)).toBeVisible();
+  await reason.getByRole("radio", { name: he.mySpot.reasons.owner_needs_spot }).click();
+  await reason.getByRole("button", { name: he.mySpot.reasonConfirm }).click();
+  await expect(page.getByRole("status").filter({ hasText: he.mySpot.shortened })).toContainText(
+    he.mySpot.cancelledCount(1),
+  );
+  await expect(windows.getByRole("listitem")).toHaveCount(1);
+  await expect(windows.getByRole("listitem")).toContainText(time(hours(1)));
 });
 
 test("the owner sees a booking on the spot, with the booker's contact buttons", async ({ page, seed }) => {

@@ -24,3 +24,23 @@ export async function loadOwnerData(): Promise<ApiResult<OwnerData>> {
   if (!bookings.ok) return bookings;
   return { ok: true, data: { availability: availability.data, bookings: bookings.data.bookings } };
 }
+
+/** A stretch of a spot's free time, as the API's withdraw takes it. */
+export type FreeTime = { spotId: string; start: string; end: string };
+
+/**
+ * Shortening free time (design 7.5.5, web CR-33 row 5): the parts of `window` outside
+ * [start, end), to withdraw. Null when the new times aren't inside the window, are in
+ * the wrong order, or move a start that has passed.
+ */
+export function cutParts(window: FreeTime, start: Date, end: Date, now: Date): FreeTime[] | null {
+  const from = new Date(window.start);
+  const to = new Date(window.end);
+  if (start < from || end > to || end <= start) return null;
+  const started = from <= now;
+  if (started && start.getTime() !== from.getTime()) return null;
+  const parts: FreeTime[] = [];
+  if (start > from) parts.push({ spotId: window.spotId, start: window.start, end: start.toISOString() });
+  if (end < to) parts.push({ spotId: window.spotId, start: end.toISOString(), end: window.end });
+  return parts;
+}
