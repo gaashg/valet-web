@@ -7,6 +7,8 @@
 //
 // Additional terms under Section 7(b): see the NOTICE file.
 
+import { readFile } from "node:fs/promises";
+
 import type { Page } from "@playwright/test";
 
 import { addDays, localDate, localPeriod } from "../src/lib/time";
@@ -87,6 +89,47 @@ test("a booking is undone right after it is made", async ({ page, seed }) => {
   await expect(page.getByRole("status").filter({ hasText: he.book.undone(1) })).toBeVisible();
   await expect(sheet).toBeHidden();
   await expect(spot).toBeVisible();
+});
+
+// Design 7.6 item 5 (web CR-33 row 3): the confirmation shows the spot on the floor plan,
+// and "הוספה ליומן" saves a calendar file with the spot and the times, and no names.
+test.describe("the booking confirmation", () => {
+  // WebKit can't route a page's requests while a service worker is running.
+  test.use({ serviceWorkers: "block" });
+
+  test("shows the spot on the plan and saves it to the calendar", async ({ page, seed }) => {
+    const square = (x: number) => [[x, 0.2], [x + 0.2, 0.2], [x + 0.2, 0.6], [x, 0.6]];
+    const image = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#ddd"/></svg>')}`;
+    // The seed has no plans: answer with one that marks the booked spot.
+    await page.route(
+      (url) => url.pathname === "/api/bookings/plans",
+      (route) => {
+        const id = new URL(route.request().url()).searchParams.get("booking_id");
+        const spots = [
+          { polygon: square(0.1), booking_id: id, number: "12" },
+          { polygon: square(0.6), booking_id: null, number: null },
+        ];
+        return route.fulfill({ json: [{ floor: "-1", width: 400, height: 200, image_url: image, spots }] });
+      },
+    );
+    await loginAs(page, seed, "dana", "/search");
+    await page.getByRole("button", { name: new RegExp(he.spot("12")) }).click();
+    await page.getByRole("button", { name: he.search.book(1) }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("button", { name: he.book.confirm }).click();
+
+    await expect(sheet.getByRole("img", { name: he.book.planAltOne(he.place.floor("-1"), "12") })).toBeVisible();
+    await expectAccessible(page);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      sheet.getByRole("button", { name: he.book.addToCalendar }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("parking-12.ics");
+    const file = await readFile(await download.path(), "utf8");
+    expect(file).toContain("BEGIN:VEVENT");
+    expect(file).toContain(`SUMMARY:${he.book.calendarTitle("12", false)}`);
+    expect(file).not.toContain("נועה");
+  });
 });
 
 // CR-7: an app left open shows what changed meanwhile when it comes back.

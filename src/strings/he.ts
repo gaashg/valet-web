@@ -484,6 +484,11 @@ export const he = {
     title: "אישור הזמנה",
     undo: (count: number) => (count === 1 ? "לבטל את ההזמנה" : "לבטל את ההזמנות"),
     undone: (count: number) => (count === 1 ? "ההזמנה בוטלה." : "ההזמנות בוטלו."),
+    addToCalendar: "הוספה ליומן",
+    calendarTitle: (spot: string, forGuest: boolean) => (forGuest ? `חנייה ${spot} לאורח` : `חנייה ${spot}`),
+    planAlt: (floor: string, spots: string) => `שרטוט החניון, ${floor}. מסומנות: ${spots}`,
+    planAltOne: (floor: string, spot: string) => `שרטוט החניון, ${floor}. מסומנת חנייה ${spot}`,
+    planNotLoaded: "השרטוט לא נטען כרגע.",
     spots: (labels: string) => `חניות: ${labels}`,
     oneSpot: (label: string) => `חנייה ${label}`,
     anySpots: (count: number) =>

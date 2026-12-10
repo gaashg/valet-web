@@ -9,9 +9,10 @@
 
 "use client";
 
-import { CircleCheckIcon } from "lucide-react";
+import { CalendarPlusIcon, CircleCheckIcon } from "lucide-react";
 import { useState } from "react";
 
+import { BookedPlans } from "@/components/booked-plan";
 import { ContactButtons } from "@/components/contact-buttons";
 import { Notice } from "@/components/notice";
 import { SharePanel } from "@/components/share-sheet";
@@ -22,6 +23,7 @@ import { createAttempts } from "@/lib/api/attempt";
 import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { periodLabel, placeOf } from "@/lib/bookings";
+import { downloadCalendar } from "@/lib/calendar";
 import { useOnline } from "@/lib/online";
 import { formatTime, localDate } from "@/lib/time";
 import { useNow } from "@/lib/use-now";
@@ -167,6 +169,13 @@ function BookFlow({ plan, onClose, onBooked }: { plan: BookPlan; onClose: () => 
             );
           })}
         </ul>
+        {result.bookings.length > 0 && <BookedPlans bookingIds={result.bookings.map((b) => b.id)} />}
+        {result.bookings.length > 0 && (
+          <Button variant="surface" onClick={() => downloadCalendar(result.bookings, new Date())}>
+            <CalendarPlusIcon className="size-5" strokeWidth={2.6} aria-hidden />
+            {he.book.addToCalendar}
+          </Button>
+        )}
         {error && <Notice tone="error">{error}</Notice>}
         <SheetFooter>
           {guests && (

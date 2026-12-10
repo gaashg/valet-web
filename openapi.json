@@ -4555,6 +4555,113 @@
         }
       }
     },
+    "/api/bookings/plans": {
+      "get": {
+        "tags": [
+          "bookings"
+        ],
+        "summary": "Booking Plans",
+        "description": "The plan of each floor with one of my open bookings, their spots marked with the\nnumber (design 7.6 item 5). Other spots are outlines only. 404 BOOKING_NOT_FOUND if\nany id isn't my booking. Empty when the spots aren't marked on a plan.",
+        "operationId": "booking_plans_api_bookings_plans_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 20,
+              "title": "Booking Id"
+            }
+          },
+          {
+            "name": "x-building-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Needed only with 2+ buildings",
+              "title": "X-Building-Id"
+            },
+            "description": "Needed only with 2+ buildings"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanOut"
+                  },
+                  "title": "Response Booking Plans Api Bookings Plans Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/bookings/{booking_id}/cancel": {
       "post": {
         "tags": [

@@ -65,7 +65,9 @@ src/
     mfa-gate.tsx        sets up or verifies TOTP to reach aal2
     confirm-sheet.tsx   "are you sure" bottom sheet
     publish-sheet.tsx   publish free time: now, a date or every week, with a day preview
-    book-sheet.tsx      confirm a booking, then the owner's contact buttons
+    book-sheet.tsx      confirm a booking, then the owner's contact buttons, the plan,
+                        "הוספה ליומן" and "לבטל את ההזמנה" (25 seconds)
+    booked-plan.tsx     the floor plan with my booked spots marked, read-only
     extend-sheet.tsx    "להאריך", up to the booking's extend_until
     reason-sheet.tsx    the fixed cancel reasons, for owners
     shorten-sheet.tsx   "לקצר": a later start or an earlier end for free time
@@ -134,8 +136,10 @@ src/
     time.ts             times in Asia/Jerusalem through Intl: local date and time,
                         10-minute slots, day bounds, DST-safe conversions
     bookings.ts         booking phases, labels ("מחר, 19:00–23:00"), contact links
+    calendar.ts         the .ics file of "הוספה ליומן": UTC times, no names
     owner.ts            loadOwnerData(): my spots' free time, rules and bookings;
-                        cutParts(): what shortening free time withdraws
+                        cutParts(): what shortening free time withdraws; addedParts():
+                        what a publish added, for its undo
     push.ts             Web Push on this phone: support check (iPhone needs the home-screen
                         app), enable from a tap, disable, sync on app start, drop on logout
     notifications.ts    the bell's unread count (useUnread), center time labels
