@@ -71,6 +71,24 @@ test("search, book, see the owner only after booking, then vacate", async ({ pag
   await expect(active).toHaveCount(0);
 });
 
+// Web CR-33 row 1 (design 11.1.6): the booking starts now, and the booker takes it back
+// at once from the confirmation; the spot is free again.
+test("a booking is undone right after it is made", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana", "/search");
+  const spot = page.getByRole("button", { name: new RegExp(he.spot("12")) });
+  await spot.click();
+  await page.getByRole("button", { name: he.search.book(1) }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: he.book.confirm }).click();
+  await expect(sheet.getByText(he.book.doneTitle)).toBeVisible();
+  await expectAccessible(page);
+
+  await sheet.getByRole("button", { name: he.book.undo(1) }).click();
+  await expect(page.getByRole("status").filter({ hasText: he.book.undone(1) })).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(spot).toBeVisible();
+});
+
 // CR-7: an app left open shows what changed meanwhile when it comes back.
 test("home shows a booking made on another phone when the app comes back", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/");

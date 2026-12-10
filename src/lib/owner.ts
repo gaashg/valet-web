@@ -44,3 +44,28 @@ export function cutParts(window: FreeTime, start: Date, end: Date, now: Date): F
   if (end < to) parts.push({ spotId: window.spotId, start: end.toISOString(), end: window.end });
   return parts;
 }
+
+/**
+ * What publishing [start, end) added to a spot's free time: the parts no window had. The
+ * undo after publishing takes back only these (design 11.1.6, web CR-33 row 1), since a
+ * publish merges with the free time already there.
+ */
+export function addedParts(spotId: string, start: string, end: string, windows: { start: string; end: string }[]): FreeTime[] {
+  let parts = [{ start: Date.parse(start), end: Date.parse(end) }];
+  for (const window of windows) {
+    const from = Date.parse(window.start);
+    const to = Date.parse(window.end);
+    parts = parts.flatMap((part) => {
+      if (to <= part.start || from >= part.end) return [part];
+      const kept = [];
+      if (from > part.start) kept.push({ start: part.start, end: from });
+      if (to < part.end) kept.push({ start: to, end: part.end });
+      return kept;
+    });
+  }
+  return parts.map((part) => ({
+    spotId,
+    start: new Date(part.start).toISOString(),
+    end: new Date(part.end).toISOString(),
+  }));
+}

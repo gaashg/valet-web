@@ -838,7 +838,7 @@
           "me"
         ],
         "summary": "Update Me",
-        "description": "Change my name or phone (design review DR-12). Allowed in every status, once the\nprivacy policy is agreed to. A name\nchange tells the admins of each building where I'm active.",
+        "description": "Change my name or phone (design review DR-12). Allowed in every status, once the\nprivacy policy is agreed to. A name change tells the admins of each building where I'm\nactive.",
         "operationId": "update_me_api_me_patch",
         "requestBody": {
           "content": {
@@ -4561,7 +4561,7 @@
           "bookings"
         ],
         "summary": "Cancel",
-        "description": "Cancel before the start. The booker cancels freely.\n\nAn owner of the spot must give a reason, and the booking's time also leaves the\nowner's availability.",
+        "description": "Cancel before the start. The booker cancels freely, and within 30 seconds of\nbooking may cancel one that has started too (the undo toast).\n\nAn owner of the spot must give a reason, and the booking's time also leaves the\nowner's availability.",
         "operationId": "cancel_api_bookings__booking_id__cancel_post",
         "security": [
           {

@@ -43,6 +43,22 @@ test.describe("an owner with nothing published", () => {
     await expect(dana.getByRole("button", { name: new RegExp(he.spot("12")) })).toBeVisible();
     await other.close();
   });
+
+  // Web CR-33 row 1 (design 11.1.6): "לבטל" in the toast takes the publish back.
+  test("publishes and undoes it from the toast", async ({ page, seed }) => {
+    await loginAs(page, seed, "noa", "/my-spot");
+    await page.getByRole("button", { name: he.mySpot.publish }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("radio", { name: he.publish.twoHours }).click();
+    await sheet.getByRole("button", { name: he.publish.submit, exact: true }).click();
+    const toast = page.getByRole("status").filter({ hasText: he.publish.published("12") });
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText(he.mySpot.noWindows)).toHaveCount(0);
+    await expectAccessible(page);
+    await toast.getByRole("button", { name: he.common.undo }).click();
+    await expect(page.getByRole("status").filter({ hasText: he.mySpot.publishUndone })).toBeVisible();
+    await expect(page.getByText(he.mySpot.noWindows)).toBeVisible();
+  });
 });
 
 // Web CR-33 row 5 (design 7.5.5): free time ends earlier; the part cut off had a booking,

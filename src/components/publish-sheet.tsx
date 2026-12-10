@@ -24,7 +24,7 @@ import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { dayLabel, isOpen } from "@/lib/bookings";
 import { useOnline } from "@/lib/online";
-import { loadOwnerData, type OwnerData } from "@/lib/owner";
+import { addedParts, type FreeTime, loadOwnerData, type OwnerData } from "@/lib/owner";
 import {
   addDays,
   addMinutes,
@@ -80,18 +80,55 @@ export function PublishSheet({
             onPublished?.(availability);
             onOpenChange(false);
           }}
+          onUndone={(availability) => onPublished?.(availability)}
         />
       </SheetContent>
     </Sheet>
   );
 }
 
+/**
+ * Takes back a publish: the new weekly rule, or the free time it added. A part someone
+ * has booked since stays, with a message; withdrawing it asks for a reason on my spot.
+ */
+async function undoPublish(
+  undo: { ruleId: string } | { parts: FreeTime[] },
+  onUndone: (availability: Availability) => void,
+) {
+  if ("ruleId" in undo) {
+    const answer = await run(
+      api.DELETE("/api/availability/rules/{rule_id}", { params: { path: { rule_id: undo.ruleId } } }),
+    );
+    if (!answer.ok) return toast(messageFor(answer.code), { tone: "error" });
+    onUndone(answer.data);
+    return toast(he.mySpot.publishUndone);
+  }
+  let last: Availability | null = null;
+  for (const part of undo.parts) {
+    const answer = await run(
+      api.DELETE("/api/availability", {
+        params: { query: { spot_id: part.spotId, start: part.start, end: part.end } },
+      }),
+    );
+    if (!answer.ok) {
+      if (last) onUndone(last);
+      const message = answer.code === "HAS_BOOKINGS" ? he.mySpot.publishBooked : messageFor(answer.code);
+      return toast(message, { tone: "error" });
+    }
+    last = answer.data;
+  }
+  if (last) onUndone(last);
+  toast(he.mySpot.publishUndone);
+}
+
 function PublishForm({
   initialSpotId,
   onDone,
+  onUndone,
 }: {
   initialSpotId: string | null;
   onDone: (availability: Availability) => void;
+  onUndone: (availability: Availability) => void;
 }) {
   const { state, reload } = useLoad(loadOwnerData, { refresh: "off" });
   if (state.status === "loading") {
@@ -106,10 +143,20 @@ function PublishForm({
   if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
   const spots = state.data.availability.spots.filter((s) => s.is_active);
   if (spots.length === 0) return <Notice>{he.mySpot.noSpot}</Notice>;
-  return <Form data={state.data} initialSpotId={initialSpotId} onDone={onDone} />;
+  return <Form data={state.data} initialSpotId={initialSpotId} onDone={onDone} onUndone={onUndone} />;
 }
 
-function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: string | null; onDone: (a: Availability) => void }) {
+function Form({
+  data,
+  initialSpotId,
+  onDone,
+  onUndone,
+}: {
+  data: Data;
+  initialSpotId: string | null;
+  onDone: (a: Availability) => void;
+  onUndone: (a: Availability) => void;
+}) {
   const online = useOnline();
   const spots = data.availability.spots.filter((s) => s.is_active);
   // The clock moves while the sheet is open; a "now" window starts when it's sent (CR-20).
@@ -171,6 +218,7 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
     event.preventDefault();
     setError(null);
     let answer: ApiResult<Availability>;
+    let added: FreeTime[] = [];
     if (tab === "recurring") {
       if (weekdays.length === 0) return setError(he.publish.pickDay);
       if (!isLocalTime(from) || !isLocalTime(to)) return setError(he.common.required);
@@ -191,15 +239,20 @@ function Form({ data, initialSpotId, onDone }: { data: Data; initialSpotId: stri
       if (!period) return setError(he.common.required);
       if (minutesBetween(period.start, period.end) < MIN_WINDOW_MINUTES) return setError(he.errors.WINDOW_TOO_SHORT);
       setBusy(true);
-      answer = await run(
-        api.POST("/api/availability", {
-          body: { spot_id: spotId, start: period.start.toISOString(), end: period.end.toISOString() },
-        }),
-      );
+      const [start, end] = [period.start.toISOString(), period.end.toISOString()];
+      added = addedParts(spotId, start, end, spot.windows);
+      answer = await run(api.POST("/api/availability", { body: { spot_id: spotId, start, end } }));
     }
     setBusy(false);
     if (!answer.ok) return setError(messageFor(answer.code));
-    toast(tab === "recurring" ? he.publish.ruleAdded : he.publish.published(spot.number));
+    // "לבטל" takes back only what this publish added (design 11.1.6, web CR-33 row 1).
+    const ruleId = answer.data.spots
+      .find((s) => s.spot_id === spotId)
+      ?.rules.find((rule) => !spot.rules.some((before) => before.id === rule.id))?.id;
+    const undo = tab === "recurring" ? (ruleId ? { ruleId } : null) : added.length > 0 ? { parts: added } : null;
+    toast(tab === "recurring" ? he.publish.ruleAdded : he.publish.published(spot.number), {
+      action: undo ? { label: he.common.undo, onClick: () => void undoPublish(undo, onUndone) } : undefined,
+    });
     onDone(answer.data);
   }
 

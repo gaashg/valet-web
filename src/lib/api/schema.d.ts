@@ -308,8 +308,8 @@ export interface paths {
         /**
          * Update Me
          * @description Change my name or phone (design review DR-12). Allowed in every status, once the
-         *     privacy policy is agreed to. A name
-         *     change tells the admins of each building where I'm active.
+         *     privacy policy is agreed to. A name change tells the admins of each building where I'm
+         *     active.
          */
         patch: operations["update_me_api_me_patch"];
         trace?: never;
@@ -1030,7 +1030,8 @@ export interface paths {
         put?: never;
         /**
          * Cancel
-         * @description Cancel before the start. The booker cancels freely.
+         * @description Cancel before the start. The booker cancels freely, and within 30 seconds of
+         *     booking may cancel one that has started too (the undo toast).
          *
          *     An owner of the spot must give a reason, and the booking's time also leaves the
          *     owner's availability.

@@ -482,6 +482,8 @@ export const he = {
 
   book: {
     title: "אישור הזמנה",
+    undo: (count: number) => (count === 1 ? "לבטל את ההזמנה" : "לבטל את ההזמנות"),
+    undone: (count: number) => (count === 1 ? "ההזמנה בוטלה." : "ההזמנות בוטלו."),
     spots: (labels: string) => `חניות: ${labels}`,
     oneSpot: (label: string) => `חנייה ${label}`,
     anySpots: (count: number) =>
@@ -567,6 +569,8 @@ export const he = {
     shortenOutside: "אפשר רק לקצר: השעות צריכות להיות בתוך הזמן הפנוי.",
     shortenOrder: "הסוף צריך להיות אחרי ההתחלה.",
     shortened: "הזמן הפנוי קוצר.",
+    publishUndone: "הפרסום בוטל.",
+    publishBooked: "כבר הוזמן חלק מהזמן, ולכן הפרסום לא בוטל. אפשר להסיר אותו ב\"החנייה שלי\".",
     rules: "זמנים קבועים",
     noRules: "אין זמנים קבועים.",
     ruleUntil: (date: string) => `עד ${date}`,

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { cutParts } from "./owner";
+import { addedParts, cutParts } from "./owner";
 
 const window = { spotId: "s", start: "2026-12-10T14:00:00.000Z", end: "2026-12-10T20:00:00.000Z" };
 const at = (time: string) => new Date(`2026-12-10T${time}:00.000Z`);
@@ -37,5 +37,28 @@ describe("cutParts", () => {
   it("keeps the start of free time that has begun", () => {
     expect(cutParts(window, at("16:00"), at("18:00"), at("15:00"))).toBeNull();
     expect(cutParts(window, at("14:00"), at("18:00"), at("15:00"))).toHaveLength(1);
+  });
+});
+
+describe("addedParts", () => {
+  const iso = (time: string) => at(time).toISOString();
+
+  it("is all of it when nothing was free", () => {
+    expect(addedParts("s", iso("10:00"), iso("12:00"), [])).toEqual([
+      { spotId: "s", start: iso("10:00"), end: iso("12:00") },
+    ]);
+  });
+
+  it("leaves out the free time that was there", () => {
+    const before = [
+      { start: iso("09:00"), end: iso("10:30") },
+      { start: iso("11:00"), end: iso("11:20") },
+      { start: iso("13:00"), end: iso("14:00") },
+    ];
+    expect(addedParts("s", iso("10:00"), iso("12:00"), before)).toEqual([
+      { spotId: "s", start: iso("10:30"), end: iso("11:00") },
+      { spotId: "s", start: iso("11:20"), end: iso("12:00") },
+    ]);
+    expect(addedParts("s", iso("09:30"), iso("10:00"), before)).toEqual([]);
   });
 });
