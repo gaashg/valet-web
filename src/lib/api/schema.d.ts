@@ -1085,6 +1085,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookings/{booking_id}/thanks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Thank
+         * @description "תודה" to whoever held the spot when the booking started, once per booking, from
+         *     its start on (design 11.1.5). A repeat answers the same and sends nothing more.
+         */
+        post: operations["thank_api_bookings__booking_id__thanks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookings/{booking_id}/extend": {
         parameters: {
             query?: never;
@@ -2854,6 +2875,11 @@ export interface components {
             guest_pass_id?: string | null;
             /** Guest Claimed At */
             guest_claimed_at?: string | null;
+            /**
+             * Thanked
+             * @default false
+             */
+            thanked: boolean;
         };
         /** MyBookingsOut */
         MyBookingsOut: {
@@ -7064,6 +7090,76 @@ export interface operations {
         };
     };
     vacate_api_bookings__booking_id__vacate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Needed only with 2+ buildings */
+                "x-building-id"?: string | null;
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBookingOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    thank_api_bookings__booking_id__thanks_post: {
         parameters: {
             query?: never;
             header?: {

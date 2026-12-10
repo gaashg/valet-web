@@ -517,6 +517,11 @@ export const he = {
     upcoming: "בקרוב",
     past: "קודמות",
     empty: "אין עדיין הזמנות. אפשר למצוא חנייה פנויה בחיפוש.",
+    // "תודה" to the spot's owners, once per booking that started (design 11.1.5).
+    thank: "תודה",
+    thankLabel: (spot: string) => `תודה לבעלי חנייה ${spot}`,
+    thanked: "נשלחה תודה",
+    thankSent: "התודה נשלחה לבעלי החנייה.",
     status: {
       confirmed: "מאושרת",
       active: "פעילה",
@@ -917,6 +922,7 @@ export const he = {
     BOOKING_CLOSED: "ההזמנה כבר הסתיימה או בוטלה.",
     BOOKING_STARTED: "ההזמנה כבר התחילה, ולכן אי אפשר לבטל אותה.",
     NOT_STARTED: "ההזמנה עוד לא התחילה. אפשר לבטל אותה.",
+    CANT_THANK: "אפשר להודות רק על הזמנה שהתחילה ולא בוטלה.",
     REASON_REQUIRED: "צריך לבחור סיבה לביטול.",
     LIMIT_REACHED: "אי אפשר להוסיף עוד: הגעת למספר המרבי.",
     CHANNEL_UNAVAILABLE: "הערוץ הזה לא זמין כרגע.",

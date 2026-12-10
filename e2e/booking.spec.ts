@@ -219,6 +219,36 @@ test.describe("nothing free", () => {
   });
 });
 
+// Web CR-33 row 4 (design 11.1.5): "תודה" to the owner, once the booking started.
+test("the booker thanks the owner from the history", async ({ page, seed }) => {
+  const token = await tokenFor(page, seed, "dana");
+  const search = await page.request.get("/api/search", {
+    headers: { authorization: `Bearer ${token}` },
+    params: { start: new Date().toISOString(), end: new Date(Date.now() + 3_600_000).toISOString() },
+  });
+  const { start, end } = (await search.json()) as { start: string; end: string };
+  const booked = await page.request.post("/api/bookings", {
+    headers: { authorization: `Bearer ${token}` },
+    data: { spot_ids: [seed.spots["12"]], start, end },
+  });
+  expect(booked.ok(), await booked.text()).toBe(true);
+
+  await loginAs(page, seed, "dana", "/history");
+  const thank = page.getByRole("button", { name: he.history.thankLabel("12") });
+  await expectAccessible(page);
+  await thank.click();
+  await expect(page.getByText(he.history.thankSent)).toBeVisible();
+  await expect(page.getByText(he.history.thanked)).toBeVisible();
+  await expect(thank).toHaveCount(0);
+  await expectAccessible(page);
+
+  // The owner reads it in the notification center, with the booker's first name.
+  const owner = await tokenFor(page, seed, "noa");
+  const center = await page.request.get("/api/notifications", { headers: { authorization: `Bearer ${owner}` } });
+  const { items } = (await center.json()) as { items: { kind: string; title: string }[] };
+  expect(items.find((item) => item.kind === "spot_thanks")?.title).toBe("דנה: תודה על חנייה 12!");
+});
+
 // CR-19: a notification's button can reach a screen that is already open, through
 // the worker's "open" message; the same link twice opens it twice.
 test("a notification's link works on the screen already open, and again", async ({ page, seed }) => {

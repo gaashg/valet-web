@@ -147,7 +147,11 @@ export default function HistoryPage() {
                           {he.history.extend}
                         </Button>
                       )}
+                      <ThankButton booking={booking} onThanked={reload} />
                     </div>
+                  )}
+                  {phase === "past" && booking.status !== "cancelled" && (
+                    <ThankButton booking={booking} onThanked={reload} />
                   )}
                   {phase === "upcoming" && (
                     <div className="flex flex-wrap gap-2">
@@ -202,6 +206,34 @@ export default function HistoryPage() {
 }
 
 /** A guest booking: whether the guest marked "חניתי כאן", and the share button. */
+// "תודה" to the spot's owners, once per booking that started (design 11.1.5).
+function ThankButton({ booking, onThanked }: { booking: Booking; onThanked: () => void }) {
+  const [busy, setBusy] = useState(false);
+  if (booking.thanked) return <p className="text-[14px] font-semibold">{he.history.thanked}</p>;
+
+  async function thank() {
+    setBusy(true);
+    const answer = await run(
+      api.POST("/api/bookings/{booking_id}/thanks", { params: { path: { booking_id: booking.id } } }),
+    );
+    setBusy(false);
+    if (!answer.ok) {
+      toast(messageFor(answer.code), { tone: "error" });
+      return;
+    }
+    toast(he.history.thankSent);
+    onThanked();
+  }
+
+  return (
+    <div>
+      <Button variant="surface" needsNetwork disabled={busy} aria-label={he.history.thankLabel(booking.number)} onClick={thank}>
+        {he.history.thank}
+      </Button>
+    </div>
+  );
+}
+
 function GuestLine({ booking, disabled, onShare }: { booking: Booking; disabled: boolean; onShare: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
