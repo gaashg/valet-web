@@ -42,6 +42,7 @@ function me(memberships: Partial<Schemas["MembershipOut"]>[]): Schemas["MeOut"] 
     email: "a@example.com",
     is_system_admin: false,
     aal: "aal2",
+    mfa_stale: false,
     theme: "toy",
     privacy_version: 1,
     privacy_current: 1,

@@ -14,6 +14,7 @@ import { useId, useState } from "react";
 
 import { ChipRadioGroup } from "@/components/choice-chip";
 import { ConfirmSheet } from "@/components/confirm-sheet";
+import { useFreshCode } from "@/components/fresh-code";
 import { ScreenTitle, useManage } from "@/components/manage-shell";
 import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
@@ -41,6 +42,8 @@ export default function MessagesPage() {
   const [userId, setUserId] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  // A message to the whole building needs a code from the last 5 minutes (open issue 21).
+  const { withFreshCode, sheet: freshCodeSheet } = useFreshCode();
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const pickId = useId();
@@ -58,8 +61,8 @@ export default function MessagesPage() {
   async function send() {
     setBusy(true);
     setError(null);
-    const result = await run(
-      api.POST("/api/admin/messages", { body: { text: trimmed, user_id: toAll ? null : userId } }),
+    const result = await withFreshCode(() =>
+      run(api.POST("/api/admin/messages", { body: { text: trimmed, user_id: toAll ? null : userId } })),
     );
     setBusy(false);
     setConfirming(false);
@@ -162,6 +165,7 @@ export default function MessagesPage() {
         onConfirm={send}
         onCancel={() => setConfirming(false)}
       />
+      {freshCodeSheet}
     </>
   );
 }

@@ -45,11 +45,13 @@ export function subscribeMeReload(listener: () => void): () => void {
  * 403 codes after which /api/me may have changed: suspended, left, no longer an
  * admin, or a new privacy policy to agree to (CONSENT_REQUIRED, open issue 29: the
  * fresh /api/me sends the person to /consent). MFA_REQUIRED: made an admin during a
- * one-step session; the fresh /api/me sends them to the code (open issue 16). A FORBIDDEN can also be a plain
+ * one-step session; the fresh /api/me sends them to the code (open issue 16). MFA_STALE:
+ * an admin's code is over 2 hours old; the fresh /api/me says so, and the admin screens
+ * ask for a new one (open issue 21). A FORBIDDEN can also be a plain
  * refusal; reading /api/me again costs one small request, and an unchanged answer
  * changes nothing on screen.
  */
-const ACCESS_CHANGED = new Set(["NOT_ACTIVE_MEMBER", "NO_BUILDING", "FORBIDDEN", "CONSENT_REQUIRED", "MFA_REQUIRED"]);
+const ACCESS_CHANGED = new Set(["NOT_ACTIVE_MEMBER", "NO_BUILDING", "FORBIDDEN", "CONSENT_REQUIRED", "MFA_REQUIRED", "MFA_STALE"]);
 
 export function isAccessChange(code: unknown): boolean {
   return typeof code === "string" && ACCESS_CHANGED.has(code);

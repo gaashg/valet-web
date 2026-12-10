@@ -16,6 +16,7 @@ import { InviteSheet } from "@/components/admin/invite-sheet";
 import { ChipRadioGroup } from "@/components/choice-chip";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { EmptyState } from "@/components/empty-state";
+import { useFreshCode } from "@/components/fresh-code";
 import { ScreenTitle, useManage } from "@/components/manage-shell";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -73,13 +74,18 @@ export default function MembersPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [pending, setPending] = useState<{ member: Member; action: Action } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Removing a resident and making an admin need a code from the last 5 minutes (open
+  // issue 21): the code's sheet opens over the confirmation.
+  const { withFreshCode, sheet: freshCodeSheet } = useFreshCode();
   const [filter, setFilter] = useState<Filter>("all");
 
   const act = useCallback(
     async (member: Member, action: Action) => {
       setBusy(true);
-      const result = await run(
-        api.POST("/api/admin/members/{user_id}/{action}", { params: { path: { user_id: member.user_id, action } } }),
+      const result = await withFreshCode(() =>
+        run(
+          api.POST("/api/admin/members/{user_id}/{action}", { params: { path: { user_id: member.user_id, action } } }),
+        ),
       );
       setBusy(false);
       // A confirmed action's failure stays in its sheet (CR-22).
@@ -88,7 +94,7 @@ export default function MembersPage() {
       toast(he.admin.members.done[action]);
       reload();
     },
-    [reload],
+    [reload, withFreshCode],
   );
   /** An action with no question: its failure is a toast. */
   const actNow = async (member: Member, action: Action) => {
@@ -215,6 +221,7 @@ export default function MembersPage() {
         onConfirm={() => pending && act(pending.member, pending.action)}
         onCancel={() => setPending(null)}
       />
+      {freshCodeSheet}
     </>
   );
 }

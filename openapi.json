@@ -319,7 +319,7 @@
           "auth"
         ],
         "summary": "Refresh",
-        "description": "Only an answer that the refresh token is bad is 401: the app logs out on it.\n\nA rate limit is 429 and an outage is 503, so a passing failure keeps the session (web CR-3).\nWith X-Session: cookie, the refresh token comes from its cookie (or, once, from the\nbody: a session the app kept before cookies), and a 401 clears the cookies.",
+        "description": "Only an answer that the refresh token is bad is 401: the app logs out on it.\n\nA rate limit is 429 and an outage is 503, so a passing failure keeps the session (web CR-3).\nWith X-Session: cookie, the refresh token comes from its cookie (or, once, from the\nbody: a session the app kept before cookies), and a 401 clears the cookies. A session\n30 days after its login is ended here too: 401 SESSION_EXPIRED (open issue 21).",
         "operationId": "refresh_api_auth_refresh_post",
         "requestBody": {
           "content": {
@@ -1626,7 +1626,7 @@
           "admin"
         ],
         "summary": "Change Member",
-        "description": "Approve, suspend, mark as left, or reject a pending request.",
+        "description": "Approve, suspend, mark as left, or reject a pending request.\n\nMarking a resident as left, or making them an admin, needs a two-factor code from the\nlast 5 minutes (open issue 21): 403 MFA_FRESH_REQUIRED.",
         "operationId": "change_member_api_admin_members__user_id___action__post",
         "security": [
           {
@@ -1931,7 +1931,7 @@
           "admin"
         ],
         "summary": "Send Message",
-        "description": "A message to one resident or to the whole building, on each one's own channel.",
+        "description": "A message to one resident or to the whole building, on each one's own channel.\n\nTo the whole building, it needs a two-factor code from the last 5 minutes (open issue\n21): 403 MFA_FRESH_REQUIRED.",
         "operationId": "send_message_api_admin_messages_post",
         "security": [
           {
@@ -7855,7 +7855,7 @@
           "system"
         ],
         "summary": "Appoint Admin",
-        "description": "Make an existing account a building admin. They join the building if they are not\nin it yet, and need two-factor login to act as admin.",
+        "description": "Make an existing account a building admin. They join the building if they are not\nin it yet, and need two-factor login to act as admin.\n\nNeeds a two-factor code from the last 5 minutes (open issue 21): 403 MFA_FRESH_REQUIRED,\nbefore the email is looked up.",
         "operationId": "appoint_admin_api_system_buildings__building_id__admins_post",
         "security": [
           {
@@ -10486,6 +10486,10 @@
             "type": "string",
             "title": "Aal"
           },
+          "mfa_stale": {
+            "type": "boolean",
+            "title": "Mfa Stale"
+          },
           "memberships": {
             "items": {
               "$ref": "#/components/schemas/MembershipOut"
@@ -10524,6 +10528,7 @@
           "email",
           "is_system_admin",
           "aal",
+          "mfa_stale",
           "memberships",
           "theme",
           "privacy_version",

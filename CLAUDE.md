@@ -62,7 +62,9 @@ src/
                         sheet, textarea, toast
     admin/              admin sheets and editors: invite, spot, list import, plan marking
     manage-shell.tsx    header and tabs of the admin areas; useManage(), ScreenTitle
-    mfa-gate.tsx        sets up or verifies TOTP to reach aal2
+    mfa-gate.tsx        sets up or verifies TOTP to reach aal2, or a new code after 2 hours
+    fresh-code.tsx      useFreshCode(): asks for a new code when an action answers
+                        MFA_FRESH_REQUIRED, then runs it again (open issue 21)
     confirm-sheet.tsx   "are you sure" bottom sheet
     publish-sheet.tsx   publish free time: now, a date or every week, with a day preview
     book-sheet.tsx      confirm a booking, then the owner's contact buttons, the plan,

@@ -163,7 +163,8 @@ export interface paths {
          *
          *     A rate limit is 429 and an outage is 503, so a passing failure keeps the session (web CR-3).
          *     With X-Session: cookie, the refresh token comes from its cookie (or, once, from the
-         *     body: a session the app kept before cookies), and a 401 clears the cookies.
+         *     body: a session the app kept before cookies), and a 401 clears the cookies. A session
+         *     30 days after its login is ended here too: 401 SESSION_EXPIRED (open issue 21).
          */
         post: operations["refresh_api_auth_refresh_post"];
         delete?: never;
@@ -561,6 +562,9 @@ export interface paths {
         /**
          * Change Member
          * @description Approve, suspend, mark as left, or reject a pending request.
+         *
+         *     Marking a resident as left, or making them an admin, needs a two-factor code from the
+         *     last 5 minutes (open issue 21): 403 MFA_FRESH_REQUIRED.
          */
         post: operations["change_member_api_admin_members__user_id___action__post"];
         delete?: never;
@@ -599,6 +603,9 @@ export interface paths {
         /**
          * Send Message
          * @description A message to one resident or to the whole building, on each one's own channel.
+         *
+         *     To the whole building, it needs a two-factor code from the last 5 minutes (open issue
+         *     21): 403 MFA_FRESH_REQUIRED.
          */
         post: operations["send_message_api_admin_messages_post"];
         delete?: never;
@@ -1711,6 +1718,9 @@ export interface paths {
          * Appoint Admin
          * @description Make an existing account a building admin. They join the building if they are not
          *     in it yet, and need two-factor login to act as admin.
+         *
+         *     Needs a two-factor code from the last 5 minutes (open issue 21): 403 MFA_FRESH_REQUIRED,
+         *     before the email is looked up.
          */
         post: operations["appoint_admin_api_system_buildings__building_id__admins_post"];
         delete?: never;
@@ -2737,6 +2747,8 @@ export interface components {
             is_system_admin: boolean;
             /** Aal */
             aal: string;
+            /** Mfa Stale */
+            mfa_stale: boolean;
             /** Memberships */
             memberships: components["schemas"]["MembershipOut"][];
             theme: components["schemas"]["Theme"];

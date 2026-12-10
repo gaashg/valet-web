@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { EmptyState } from "@/components/empty-state";
+import { useFreshCode } from "@/components/fresh-code";
 import { Field } from "@/components/field";
 import { ScreenTitle } from "@/components/manage-shell";
 import { Notice } from "@/components/notice";
@@ -223,16 +224,20 @@ function BuildingCard({
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Appointing an admin needs a code from the last 5 minutes (open issue 21).
+  const { withFreshCode, sheet: freshCodeSheet } = useFreshCode();
 
   async function appoint(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const result = await run(
-      api.POST("/api/system/buildings/{building_id}/admins", {
-        params: { path: { building_id: building.id } },
-        body: { email: email.trim() },
-      }),
+    const result = await withFreshCode(() =>
+      run(
+        api.POST("/api/system/buildings/{building_id}/admins", {
+          params: { path: { building_id: building.id } },
+          body: { email: email.trim() },
+        }),
+      ),
     );
     setBusy(false);
     if (!result.ok) {
@@ -308,6 +313,7 @@ function BuildingCard({
           {he.system.appoint}
         </Button>
       </form>
+      {freshCodeSheet}
     </section>
   );
 }

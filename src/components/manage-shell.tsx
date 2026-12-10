@@ -74,6 +74,8 @@ export function ManageShell({ area, children }: { area: Area; children: React.Re
   let body: React.ReactNode;
   if (!allowed) body = <Notice>{area === "building" ? he.admin.notAdmin : he.system.notSystemAdmin}</Notice>;
   else if (me.aal !== "aal2") body = <MfaGate onVerified={state.reload} />;
+  // An admin's code counts for 2 hours (open issue 21): then the gate asks for a new one.
+  else if (me.mfa_stale) body = <MfaGate onVerified={state.reload} why={he.mfa.whyStale} />;
   else
     body = (
       <ManageContext.Provider value={{ me, buildingName: building?.building_name ?? null }}>

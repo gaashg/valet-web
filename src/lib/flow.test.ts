@@ -33,6 +33,7 @@ function me(...statuses: Status[]): Schemas["MeOut"] {
     email: "a@example.com",
     is_system_admin: false,
     aal: "aal1",
+    mfa_stale: false,
     theme: "toy",
     privacy_version: 1,
     privacy_current: 1,

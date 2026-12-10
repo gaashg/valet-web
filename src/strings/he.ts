@@ -878,6 +878,7 @@ export const he = {
     PRIVACY_CHANGED: "מדיניות הפרטיות עודכנה בינתיים. צריך לטעון את הדף מחדש ולקרוא אותה.",
     BUILDING_REQUIRED: "צריך לבחור בניין.",
     UNAUTHENTICATED: "צריך להתחבר מחדש.",
+    SESSION_EXPIRED: "עברו 30 יום מההתחברות, וצריך להתחבר שוב.",
     FORBIDDEN: "אין הרשאה לפעולה הזו.",
     MFA_REQUIRED: "הפעולה הזו דורשת אימות דו-שלבי.",
     RESET_LINK_REQUIRED:
@@ -885,6 +886,8 @@ export const he = {
     SYSTEM_ADMIN_ACCOUNT:
       "את החשבון של מנהל המערכת אפשר למחוק רק אחרי שמעבירים את ההרשאה.",
     MFA_INVALID_CODE: "הקוד לא נכון. אפשר לנסות שוב.",
+    MFA_STALE: "עברו שעתיים מהקוד האחרון. כדי להמשיך בניהול צריך קוד חדש מאפליקציית האימות.",
+    MFA_FRESH_REQUIRED: "לפעולה הזו צריך קוד חדש מאפליקציית האימות.",
     INVALID_EMAIL: "כתובת המייל לא תקינה.",
     VALIDATION_ERROR: "חלק מהפרטים חסרים או לא תקינים.",
     SPOT_NOT_FOUND: "החנייה לא נמצאה.",
@@ -961,6 +964,14 @@ export const he = {
     verify: "לאמת",
     relogin:
       "כבר מוגדר אימות דו-שלבי בחשבון. צריך לצאת מהחשבון ולהיכנס שוב, עם הקוד.",
+    // Open issue 21: an admin's code counts for 2 hours, and three actions need one from
+    // the last 5 minutes.
+    whyStale: "עברו שעתיים מהקוד האחרון. כדי להמשיך בניהול צריך קוד חדש מאפליקציית האימות.",
+    fresh: {
+      title: "קוד לאישור הפעולה",
+      text: "לפעולה הזו צריך קוד חדש מאפליקציית האימות.",
+      confirm: "לאשר ולהמשיך",
+    },
   },
 
   admin: {
