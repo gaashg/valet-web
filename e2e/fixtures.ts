@@ -95,7 +95,15 @@ export async function tokenFor(page: Page, seed: Seed, who: Person): Promise<str
     data: { email: seed.people[who], password: seed.password },
   });
   expect(response.ok()).toBe(true);
-  return ((await response.json()) as { access_token: string }).access_token;
+  const answer = (await response.json()) as { access_token: string; aal: string; mfa_factor_id: string | null };
+  if (answer.aal === "aal2" || !answer.mfa_factor_id) return answer.access_token;
+  // An admin: the API refuses a one-step session on every route (open issue 16).
+  const verified = await page.request.post("/api/auth/mfa/verify", {
+    headers: { authorization: `Bearer ${answer.access_token}` },
+    data: { factor_id: answer.mfa_factor_id, code: seed.totp },
+  });
+  expect(verified.ok()).toBe(true);
+  return ((await verified.json()) as { access_token: string }).access_token;
 }
 
 /** The last auth email the fake Supabase "sent" to this address. */

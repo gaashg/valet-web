@@ -37,8 +37,8 @@ describe("reloadMe", () => {
 
 describe("isAccessChange", () => {
   it("knows the codes that mean the person's access changed", () => {
-    const codes = ["NOT_ACTIVE_MEMBER", "NO_BUILDING", "FORBIDDEN", "CONSENT_REQUIRED"];
-    expect(codes.map(isAccessChange)).toEqual([true, true, true, true]);
+    const codes = ["NOT_ACTIVE_MEMBER", "NO_BUILDING", "FORBIDDEN", "CONSENT_REQUIRED", "MFA_REQUIRED"];
+    expect(codes.map(isAccessChange)).toEqual([true, true, true, true, true]);
     expect(["SPOT_TAKEN", "UNAUTHENTICATED", null, 403].map(isAccessChange)).toEqual([false, false, false, false]);
   });
 });

@@ -14,10 +14,12 @@ import { DEFAULT_LIMITS } from "@/lib/limits";
 import { he } from "@/strings/he";
 import {
   adminBuilding,
+  adminNeedsSecondFactor,
   arrowStep,
   changedSpots,
   compareLabels,
   fitWithin,
+  isAdmin,
   isHourMinute,
   looksLikeCode,
   markBox,
@@ -61,6 +63,22 @@ describe("adminBuilding", () => {
     expect(adminBuilding(me([{ role: "resident" }]))).toBeNull();
     expect(adminBuilding(me([{ role: "building_admin", status: "suspended" }]))).toBeNull();
     expect(adminBuilding(me([{ role: "resident" }, { role: "building_admin" }]))?.building_id).toBe("b1");
+  });
+});
+
+describe("isAdmin and adminNeedsSecondFactor (open issue 16)", () => {
+  it("counts a building admin in any status, and the system admin", () => {
+    expect(isAdmin(me([{ role: "resident" }]))).toBe(false);
+    expect(isAdmin(me([{ role: "building_admin", status: "suspended" }]))).toBe(true);
+    expect(isAdmin({ ...me([]), is_system_admin: true })).toBe(true);
+  });
+
+  it("asks an admin for the second step, never a resident", () => {
+    const admin = me([{ role: "building_admin" }]);
+    expect(adminNeedsSecondFactor(admin)).toBe(false);
+    expect(adminNeedsSecondFactor({ ...admin, aal: "aal1" })).toBe(true);
+    expect(adminNeedsSecondFactor({ ...me([]), is_system_admin: true, aal: "aal1" })).toBe(true);
+    expect(adminNeedsSecondFactor({ ...me([{ role: "resident" }]), aal: "aal1" })).toBe(false);
   });
 });
 

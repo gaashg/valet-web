@@ -37,7 +37,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { adminBuilding } from "@/lib/admin";
+import { adminBuilding, adminNeedsSecondFactor } from "@/lib/admin";
 import type { Schemas } from "@/lib/api/client";
 import { firstName, initialOf, pathFor } from "@/lib/flow";
 import { clearInviteToken, getInviteToken } from "@/lib/invite";
@@ -77,10 +77,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [target, router]);
 
   // An email link logged in someone with a second factor: the code comes first (CR-5).
-  if (needsSecondFactor(session)) {
+  // An admin needs one in every session, and sets it up here if there is none yet: the
+  // API refuses their one-step session everywhere (open issue 16).
+  const admin = state.status === "ready" && adminNeedsSecondFactor(state.me);
+  if (needsSecondFactor(session) || admin) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 p-5">
-        <MfaGate onVerified={state.reload} />
+        <MfaGate onVerified={state.reload} why={admin ? he.mfa.whyAdmin : undefined} />
         <LogoutButton className="self-center" />
       </main>
     );

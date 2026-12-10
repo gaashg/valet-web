@@ -17,6 +17,20 @@ export function adminBuilding(me: Me): Schemas["MembershipOut"] | null {
   return me.memberships.find((m) => m.role === "building_admin" && m.status === "active") ?? null;
 }
 
+/** A building admin anywhere, or the system admin: two-factor is required (design 6.2). */
+export function isAdmin(me: Me): boolean {
+  return me.is_system_admin || me.memberships.some((m) => m.role === "building_admin");
+}
+
+/**
+ * An admin whose session passed only one step. The API refuses it on every route but
+ * the way to two-factor (open issue 16), so the app asks for the code first, or sets
+ * one up.
+ */
+export function adminNeedsSecondFactor(me: Me): boolean {
+  return isAdmin(me) && me.aal !== "aal2";
+}
+
 /** Spot numbers in the order people expect: "2" before "10", then text. */
 export function compareLabels(a: string, b: string): number {
   return a.localeCompare(b, "he", { numeric: true, sensitivity: "base" });

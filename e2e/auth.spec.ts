@@ -305,3 +305,20 @@ test("with a second factor, an email code stops at the code step", async ({ page
   await page.getByRole("button", { name: he.mfa.verify }).click();
   await expect(page.getByText(he.header.hello("אבי"))).toBeVisible();
 });
+
+// Open issue 16: the API refuses an admin's one-step session everywhere, so a new admin
+// sets up the second factor before home, not after errors on it.
+test("an admin without a second factor sets one up before home", async ({ page, seed }) => {
+  const forgot = await page.request.post(`${E2E_API}/__e2e/forget-factor`, { params: { person: "avi" } });
+  expect(forgot.ok()).toBe(true);
+  await loginAs(page, seed, "avi", "/");
+
+  await expect(page.getByText(he.mfa.whyAdmin)).toBeVisible();
+  await expect(page.getByText(he.header.hello("אבי"))).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: he.mfa.start }).click();
+  await expect(page.getByText(he.mfa.scan)).toBeVisible();
+  await page.getByLabel(he.fields.mfaCode).fill(seed.totp);
+  await page.getByRole("button", { name: he.mfa.verify }).click();
+  await expect(page.getByText(he.header.hello("אבי"))).toBeVisible();
+});

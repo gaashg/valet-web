@@ -182,10 +182,7 @@ test("a spot booked by someone else a moment ago is reported", async ({ page, se
   await page.getByRole("button", { name: he.search.book(1) }).click();
 
   // Avi books the same spot between Dana's search and her confirmation.
-  const login = await page.request.post("/api/auth/login", {
-    data: { email: seed.people.avi, password: seed.password },
-  });
-  const { access_token: token } = (await login.json()) as { access_token: string };
+  const token = await tokenFor(page, seed, "avi");
   const search = await page.request.get("/api/search", {
     headers: { authorization: `Bearer ${token}` },
     params: { start: new Date(Date.now()).toISOString(), end: new Date(Date.now() + 3_600_000).toISOString() },

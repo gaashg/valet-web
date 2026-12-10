@@ -28,7 +28,7 @@ type Enrollment = Schemas["MfaEnrollOut"];
  * already set up, ask for a code; otherwise set one up first, then ask for
  * its first code. `onVerified` reloads /api/me, which then reports aal2.
  */
-export function MfaGate({ onVerified }: { onVerified: () => void }) {
+export function MfaGate({ onVerified, why = he.mfa.why }: { onVerified: () => void; why?: string }) {
   const knownFactor = getSession()?.mfa_factor_id ?? null;
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [code, setCode] = useState("");
@@ -70,7 +70,7 @@ export function MfaGate({ onVerified }: { onVerified: () => void }) {
         </span>
         <h2 className="text-[21px] font-bold">{he.mfa.title}</h2>
       </div>
-      <p className="text-[15px]">{he.mfa.why}</p>
+      <p className="text-[15px]">{why}</p>
 
       {needsRelogin ? (
         <>
