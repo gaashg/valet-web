@@ -18,7 +18,9 @@ import { type Point, polygonCenter, svgPoints } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
-type Plan = Schemas["PlanOut"];
+// openapi-fetch's response types turn the polygon's [x, y] pairs into number[] (as on the guest page).
+type PlanSpot = Omit<Schemas["PlanSpotOut"], "polygon"> & { polygon: number[][] };
+type Plan = Omit<Schemas["PlanOut"], "spots"> & { spots: PlanSpot[] };
 
 /**
  * The floor plan with the booked spots filled in and numbered, on the booking
