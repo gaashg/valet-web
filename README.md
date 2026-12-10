@@ -8,6 +8,11 @@ Next.js on Vercel. The browser talks only to the server,
 
 See `CLAUDE.md` for commands and conventions.
 
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: a pull request
+is merged only after you sign the [Contributor License Agreement](CLA.md).
+
 ## License
 
 This project is licensed under the GNU Affero General Public License v3.0
