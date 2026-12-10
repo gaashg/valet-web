@@ -58,6 +58,7 @@ export default function SignupPage() {
     setBusy(false);
     if (result.ok) setSentTo(address);
     else if (result.code === "WEAK_PASSWORD") setPasswordError(he.signup.passwordTooShort);
+    else if (result.code === "COMMON_PASSWORD") setPasswordError(he.signup.passwordCommon);
     else setError(messageFor(result.code));
   }
 

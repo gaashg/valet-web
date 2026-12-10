@@ -53,6 +53,7 @@ export default function ResetPasswordPage() {
     setBusy(false);
     if (result.code === "SAME_PASSWORD") setFieldError(he.reset.same);
     else if (result.code === "WEAK_PASSWORD") setFieldError(he.signup.passwordTooShort);
+    else if (result.code === "COMMON_PASSWORD") setFieldError(he.signup.passwordCommon);
     else setError(messageFor(result.code));
   }
 

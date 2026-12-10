@@ -122,6 +122,7 @@ export const he = {
       "10 תווים לפחות. אפשר גם בלי סיסמה, ולהיכנס כל פעם עם קישור במייל.",
     passwordTooShort: "הסיסמה צריכה להיות באורך 10 תווים לפחות.",
     passwordTooLong: "הסיסמה ארוכה מדי.",
+    passwordCommon: "זו סיסמה נפוצה שקל לנחש. כדאי לבחור אחרת, למשל כמה מילים יחד.",
     createAccount: "ליצור חשבון",
     haveAccount: "כבר יש חשבון?",
     toLogin: "לכניסה",
@@ -870,6 +871,7 @@ export const he = {
   errors: {
     // Shown only for a moment: the app then reads /api/me again and opens the right screen (CR-8).
     NOT_ACTIVE_MEMBER: "החשבון לא פעיל בבניין כרגע.",
+    COMMON_PASSWORD: "זו סיסמה נפוצה שקל לנחש. כדאי לבחור אחרת, למשל כמה מילים יחד.",
     NO_BUILDING: "החשבון לא משויך לבניין.",
     ADULT_REQUIRED: "המערכת מיועדת לבני 18 ומעלה.",
     CONSENT_REQUIRED: "מדיניות הפרטיות עודכנה. צריך לקרוא ולאשר אותה כדי להמשיך.",
