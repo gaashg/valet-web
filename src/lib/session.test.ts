@@ -17,8 +17,7 @@ function jwt(payload: object): string {
 }
 
 const SESSION: Session = {
-  access_token: "a",
-  refresh_token: "r",
+  user_id: "user-1",
   expires_at: 1_000,
   aal: "aal2",
   mfa_factor_id: "f1",
@@ -30,11 +29,24 @@ describe("parseSession", () => {
   });
 
   it("defaults to aal1 and no factor", () => {
-    const stored = JSON.stringify({ access_token: "a", refresh_token: "r", expires_at: 1, aal: "x" });
+    const stored = JSON.stringify({ user_id: "user-1", expires_at: 1, aal: "x" });
     expect(parseSession(stored)).toMatchObject({ aal: "aal1", mfa_factor_id: null });
   });
 
-  it.each([null, "", "{", "null", JSON.stringify({ access_token: "a" }), JSON.stringify({ ...SESSION, expires_at: "1" })])(
+  it("reads one kept before the cookies, and leaves its tokens out", () => {
+    const stored = { access_token: jwt({ sub: "user-1" }), refresh_token: "r", expires_at: 1_000, aal: "aal2", mfa_factor_id: "f1" };
+    expect(parseSession(JSON.stringify(stored))).toEqual(SESSION);
+  });
+
+  it.each([
+    null,
+    "",
+    "{",
+    "null",
+    JSON.stringify({ user_id: "user-1" }),
+    JSON.stringify({ ...SESSION, expires_at: "1" }),
+    JSON.stringify({ expires_at: 1, access_token: "not-a-jwt" }),
+  ])(
     "rejects %s",
     (raw) => {
       expect(parseSession(raw)).toBeNull();
@@ -51,12 +63,13 @@ describe("secondsLeft", () => {
 
 describe("subjectOf", () => {
   it("reads sub from the token", () => {
-    expect(subjectOf({ ...SESSION, access_token: jwt({ sub: "user-1", name: "דנה" }) })).toBe("user-1");
+    expect(subjectOf(jwt({ sub: "user-1", name: "דנה" }))).toBe("user-1");
   });
 
   it("gives an empty string for a token it cannot read", () => {
-    expect(subjectOf({ ...SESSION, access_token: "not-a-jwt" })).toBe("");
-    expect(subjectOf({ ...SESSION, access_token: jwt({ sub: 5 }) })).toBe("");
+    expect(subjectOf("not-a-jwt")).toBe("");
+    expect(subjectOf(jwt({ sub: 5 }))).toBe("");
+    expect(subjectOf(undefined)).toBe("");
   });
 });
 

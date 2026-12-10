@@ -10,7 +10,7 @@
 import { he } from "../src/strings/he";
 
 import { E2E_WEB } from "./env";
-import { expect, expectAccessible, expectPhoneLayout, loginAs, test, tokenFor } from "./fixtures";
+import { dropSession, expect, expectAccessible, expectPhoneLayout, loginAs, test, tokenFor } from "./fixtures";
 
 test.describe("an owner with nothing published", () => {
   test.use({ freeMinutes: 0 });
@@ -113,7 +113,7 @@ test("the owner sees a booking on the spot, with the booker's contact buttons", 
   await page.getByRole("dialog").getByRole("button", { name: he.book.confirm }).click();
   await expect(page.getByText(he.book.doneTitle)).toBeVisible();
 
-  await page.evaluate(() => window.localStorage.removeItem("valet.session"));
+  await dropSession(page);
   await loginAs(page, seed, "noa", "/my-spot");
   const bookings = page.getByRole("region", { name: he.mySpot.bookings });
   await expect(bookings.getByText("דנה")).toBeVisible();

@@ -162,6 +162,8 @@ export interface paths {
          * @description Only an answer that the refresh token is bad is 401: the app logs out on it.
          *
          *     A rate limit is 429 and an outage is 503, so a passing failure keeps the session (web CR-3).
+         *     With X-Session: cookie, the refresh token comes from its cookie (or, once, from the
+         *     body: a session the app kept before cookies), and a 401 clears the cookies.
          */
         post: operations["refresh_api_auth_refresh_post"];
         delete?: never;
@@ -233,7 +235,8 @@ export interface paths {
          *     A session that is already gone is a successful logout. A global logout that
          *     Supabase Auth couldn't carry out answers 429 or 503, so nobody believes a lost
          *     phone was logged out when it wasn't (web CR-9). One that worked also refuses
-         *     the access tokens already issued, and stops push on every device.
+         *     the access tokens already issued, and stops push on every device. Either clears
+         *     the session cookies; logging out here does even when the session has expired.
          */
         post: operations["logout_api_auth_logout_post"];
         delete?: never;
@@ -3144,8 +3147,11 @@ export interface components {
         };
         /** RefreshIn */
         RefreshIn: {
-            /** Refresh Token */
-            refresh_token: string;
+            /**
+             * Refresh Token
+             * @description Leave out to use the refresh cookie (with X-Session: cookie)
+             */
+            refresh_token?: string | null;
         };
         /** ReportIn */
         ReportIn: {
@@ -3416,10 +3422,21 @@ export interface components {
         };
         /** SessionOut */
         SessionOut: {
-            /** Access Token */
-            access_token: string;
-            /** Refresh Token */
-            refresh_token: string;
+            /**
+             * Access Token
+             * @description Null when the session went into cookies (the request sent X-Session: cookie)
+             */
+            access_token?: string | null;
+            /**
+             * Refresh Token
+             * @description Null when the session went into cookies (the request sent X-Session: cookie)
+             */
+            refresh_token?: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
             /**
              * Expires At
              * @description Unix seconds
@@ -4097,9 +4114,9 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["RefreshIn"];
+                "application/json": components["schemas"]["RefreshIn"] | null;
             };
         };
         responses: {

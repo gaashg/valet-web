@@ -15,7 +15,7 @@ import { api, type ApiResult, run, type Schemas } from "@/lib/api/client";
 import { forgetThisPerson } from "@/lib/forget";
 import { meEpoch, reloadMe, subscribeMeReload } from "@/lib/me-reload";
 import { disablePush, unsubscribeHere } from "@/lib/push";
-import { clearSession, subjectOf, useSession } from "@/lib/session";
+import { clearSession, useSession } from "@/lib/session";
 import { parseTheme } from "@/lib/theme";
 import { applyTheme } from "@/lib/use-theme";
 
@@ -47,7 +47,7 @@ export function useMe(): MeState & { reload: () => void } {
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   // Refetch when someone logs in or out, not on every token refresh.
   const phase = session === undefined ? "hydrating" : session ? "in" : "out";
-  const user = session ? subjectOf(session) : "";
+  const user = session?.user_id ?? "";
   const mine = `in:${user}:`;
   const key = `${phase}:${user}:${attempt}:${epoch}`;
 

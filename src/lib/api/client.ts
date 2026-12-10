@@ -11,14 +11,14 @@ import createClient from "openapi-fetch";
 
 import { forgetThisPerson } from "@/lib/forget";
 import { isAccessChange, reloadMe } from "@/lib/me-reload";
-import { clearSession, getSession, secondsLeft, setSession, type Session } from "@/lib/session";
+import { clearSession, getSession, legacyRefreshToken, secondsLeft, setSession, type Session } from "@/lib/session";
 
 import type { components, paths } from "./schema";
 
 export type Schemas = components["schemas"];
 
-// Routes that work without a session. They never get the header, and a 401
-// from them is an answer, not a reason to refresh.
+// Routes that work without a session. A 401 from them is an answer, not a reason
+// to refresh.
 const PUBLIC_PATHS = new Set([
   "/api/health",
   "/api/auth/signup",
@@ -37,6 +37,12 @@ const PUBLIC_PATHS = new Set([
 
 const REFRESH_EARLY_SECONDS = 60;
 const REFRESH_LOCK = "valet-refresh";
+
+// Every call asks for the session in httpOnly cookies (design 6.2): login, verify
+// and refresh set them instead of answering with tokens, and the other routes read
+// them. Script never holds a token, so injected script can't take one away.
+const SESSION_HEADER = "X-Session";
+const COOKIE_MODE = "cookie";
 
 /**
  * What a refresh ended in. Only "invalid" ends the session: the server rejected
@@ -61,24 +67,28 @@ async function withRefreshLock(fn: () => Promise<RefreshOutcome>): Promise<Refre
 }
 
 async function refreshOnce(baseUrl: string, started: Session): Promise<RefreshOutcome> {
-  // Another tab may have refreshed, or logged out, while this one waited for the lock.
+  // Another tab may have refreshed, or logged out, while this one waited for the lock:
+  // each refresh stores a new hint, so the one read here is another object.
   const current = getSession();
   if (!current) return INVALID;
-  if (current.refresh_token !== started.refresh_token) return { kind: "session", session: current };
+  if (current !== started) return { kind: "session", session: current };
+  // The refresh token is in its cookie. A session kept before the cookies sends its
+  // own once, and the answer moves it into them.
+  const legacy = legacyRefreshToken();
   try {
     const response = await fetch(`${baseUrl}/api/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: current.refresh_token }),
+      headers: { "Content-Type": "application/json", [SESSION_HEADER]: COOKIE_MODE },
+      body: JSON.stringify(legacy ? { refresh_token: legacy } : {}),
     });
     if (response.ok) {
-      const next = (await response.json()) as Session;
-      setSession(next);
-      return { kind: "session", session: next };
+      setSession((await response.json()) as Session);
+      const next = getSession();
+      return next ? { kind: "session", session: next } : FAILED;
     }
     if (response.status !== 401) return FAILED;
     // Don't clear a session someone logged in to meanwhile.
-    if (getSession()?.refresh_token === current.refresh_token) {
+    if (getSession() === current) {
       clearSession();
       forgetThisPerson({ keepInvite: true });
     }
@@ -104,9 +114,9 @@ export function refreshSession(baseUrl = ""): Promise<RefreshOutcome> {
   return refreshing;
 }
 
-function withToken(request: Request, session: Session): Request {
+function inCookieMode(request: Request): Request {
   const next = new Request(request);
-  next.headers.set("Authorization", `Bearer ${session.access_token}`);
+  next.headers.set(SESSION_HEADER, COOKIE_MODE);
   return next;
 }
 
@@ -121,31 +131,33 @@ export function isOffline(): boolean {
 }
 
 /**
- * fetch for the API client: adds the token, refreshes early, and retries once
- * after a 401. When a refresh fails for a passing reason, a dead token is never
- * sent: the answer is a local 503, so nothing reads it as "logged out".
- * Offline, it fails at once, as fetch does, so run() answers NETWORK without
- * waiting for a request that can't leave (CR-29).
+ * fetch for the API client: asks for the session in cookies, refreshes early, and
+ * retries once after a 401. When a refresh fails for a passing reason, a dead
+ * session is never sent: the answer is a local 503, so nothing reads it as
+ * "logged out". Offline, it fails at once, as fetch does, so run() answers
+ * NETWORK without waiting for a request that can't leave (CR-29).
  */
 export function createAuthFetch(baseUrl = "") {
-  return async function authFetch(request: Request): Promise<Response> {
+  return async function authFetch(input: Request): Promise<Response> {
     if (isOffline()) throw new TypeError("Offline");
+    const request = inCookieMode(input);
     if (PUBLIC_PATHS.has(new URL(request.url).pathname)) return fetch(request);
-    // A caller's own token (the login's two-factor step, before anything is stored).
+    // A caller's own token: the login's two-factor step, whose tokens are never stored.
     if (request.headers.has("Authorization")) return fetch(request);
     let session = getSession();
     if (!session) return fetch(request);
     const retry = request.clone();
-    if (secondsLeft(session) < REFRESH_EARLY_SECONDS) {
+    // A session kept before the cookies moves into them before anything else is sent.
+    if (secondsLeft(session) < REFRESH_EARLY_SECONDS || legacyRefreshToken()) {
       const outcome = await refreshSession(baseUrl);
       if (outcome.kind === "session") session = outcome.session;
       else if (outcome.kind === "invalid") return localError(401, "UNAUTHENTICATED");
       else if (secondsLeft(session) <= 0) return localError(503, "UNAVAILABLE");
     }
-    const response = await fetch(withToken(request, session));
+    const response = await fetch(request);
     if (response.status !== 401) return noticeAccessChange(response);
     const outcome = await refreshSession(baseUrl);
-    if (outcome.kind === "session") return noticeAccessChange(await fetch(withToken(retry, outcome.session)));
+    if (outcome.kind === "session") return noticeAccessChange(await fetch(retry));
     return outcome.kind === "invalid" ? response : localError(503, "UNAVAILABLE");
   };
 }

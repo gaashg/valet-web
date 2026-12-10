@@ -18,8 +18,18 @@ import { installBrowserStorage } from "@/test/storage";
 const BASE = "http://app.test";
 const now = () => Math.floor(Date.now() / 1000);
 
-function session(token: string, expiresIn = 3600): Session {
-  return { access_token: token, refresh_token: `r-${token}`, expires_at: now() + expiresIn, aal: "aal1", mfa_factor_id: null };
+/** A session hint. The name stands for the tokens in the cookies, which tests can't see. */
+function session(name: string, expiresIn = 3600): Session {
+  return { user_id: `u-${name}`, expires_at: now() + expiresIn, aal: "aal1", mfa_factor_id: null };
+}
+
+/** The session the cookies hold, as the fake server below sees them. */
+let jar = "";
+
+/** The server's refresh: rotates the cookies, and answers with the new hint. */
+function refreshTo(name: string, expiresIn = 3600): Response {
+  jar = name;
+  return json(200, { ...session(name, expiresIn), access_token: null, refresh_token: null });
 }
 
 function json(status: number, body: unknown): Response {
@@ -43,10 +53,13 @@ function mockFetch(handler: Handler) {
 }
 
 const authOf = (request: Request) => request.headers.get("Authorization");
+const modeOf = (request: Request) => request.headers.get("X-Session");
+const pathOf = (request: Request) => new URL(request.url).pathname;
 
 beforeEach(() => {
   vi.unstubAllGlobals();
   installBrowserStorage();
+  jar = "";
 });
 
 afterEach(() => {
@@ -100,19 +113,14 @@ describe("createAuthFetch", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("sends no token to public routes", async () => {
+  it("asks for the session in cookies on every call, and never sends a token itself", async () => {
     setSession(session("t1"));
     const calls = mockFetch(() => json(200, {}));
     await authFetch(new Request(`${BASE}/api/auth/login`, { method: "POST", body: "{}" }));
     await authFetch(new Request(`${BASE}/api/invites/check`, { method: "POST", body: "{}" }));
-    expect(calls.map(authOf)).toEqual([null, null]);
-  });
-
-  it("adds the bearer token", async () => {
-    setSession(session("t1"));
-    const calls = mockFetch(() => json(200, {}));
     await authFetch(new Request(`${BASE}/api/me`));
-    expect(authOf(calls[0]!)).toBe("Bearer t1");
+    expect(calls.map(modeOf)).toEqual(["cookie", "cookie", "cookie"]);
+    expect(calls.map(authOf)).toEqual([null, null, null]);
   });
 
   it("leaves a caller's own token alone", async () => {
@@ -121,37 +129,59 @@ describe("createAuthFetch", () => {
     const headers = { Authorization: "Bearer pending" };
     await authFetch(new Request(`${BASE}/api/auth/mfa/verify`, { method: "POST", body: "{}", headers }));
     expect(calls.map(authOf)).toEqual(["Bearer pending"]);
+    expect(calls.map(modeOf)).toEqual(["cookie"]);
   });
 
-  it("sends no token when logged out", async () => {
+  it("just sends the request when logged out", async () => {
     const calls = mockFetch(() => json(401, { code: "UNAUTHENTICATED" }));
     const response = await authFetch(new Request(`${BASE}/api/me`));
     expect(response.status).toBe(401);
     expect(calls).toHaveLength(1);
-    expect(authOf(calls[0]!)).toBeNull();
   });
 
   it("refreshes after a 401 and retries once, with the body", async () => {
     setSession(session("old"));
+    jar = "old";
     const calls = mockFetch(async (request) => {
-      if (request.url.endsWith("/api/auth/refresh")) return json(200, session("new"));
-      return authOf(request) === "Bearer new" ? json(200, { echoed: await request.text() }) : json(401, {});
+      if (pathOf(request) === "/api/auth/refresh") return refreshTo("new");
+      return jar === "new" ? json(200, { echoed: await request.text() }) : json(401, {});
     });
     const response = await authFetch(new Request(`${BASE}/api/join`, { method: "POST", body: '{"a":1}' }));
     expect(await response.json()).toEqual({ echoed: '{"a":1}' });
-    expect(calls.map((call) => new URL(call.url).pathname)).toEqual(["/api/join", "/api/auth/refresh", "/api/join"]);
-    expect(await calls[1]!.json()).toEqual({ refresh_token: "r-old" });
-    expect(getSession()?.access_token).toBe("new");
+    expect(calls.map(pathOf)).toEqual(["/api/join", "/api/auth/refresh", "/api/join"]);
+    // The refresh token is in its cookie: the body names none.
+    expect(modeOf(calls[1]!)).toBe("cookie");
+    expect(await calls[1]!.json()).toEqual({});
+    expect(getSession()?.user_id).toBe("u-new");
   });
 
-  it("refreshes before the token expires", async () => {
+  it("refreshes before the access token expires", async () => {
     setSession(session("old", 30));
-    const calls = mockFetch((request) =>
-      request.url.endsWith("/api/auth/refresh") ? json(200, session("new")) : json(200, {}),
-    );
+    const calls = mockFetch((request) => (pathOf(request) === "/api/auth/refresh" ? refreshTo("new") : json(200, {})));
     await authFetch(new Request(`${BASE}/api/me`));
-    expect(calls.map((call) => new URL(call.url).pathname)).toEqual(["/api/auth/refresh", "/api/me"]);
-    expect(authOf(calls[1]!)).toBe("Bearer new");
+    expect(calls.map(pathOf)).toEqual(["/api/auth/refresh", "/api/me"]);
+    expect(getSession()?.user_id).toBe("u-new");
+  });
+
+  it("keeps no tokens, even from an answer that has them", async () => {
+    setSession({ ...session("t1"), access_token: "a", refresh_token: "r" } as Session);
+    const stored = JSON.parse(localStorage.getItem("valet.session") ?? "{}") as object;
+    expect(Object.keys(stored).sort()).toEqual(["aal", "expires_at", "mfa_factor_id", "user_id"]);
+  });
+
+  it("moves a session kept before the cookies into them, before sending anything", async () => {
+    const legacy = { access_token: "a.eyJzdWIiOiJ1LTEifQ.s", refresh_token: "r-legacy", expires_at: now() + 3600, aal: "aal1" };
+    localStorage.setItem("valet.session", JSON.stringify(legacy));
+    expect(getSession()?.user_id).toBe("u-1");
+    const calls = mockFetch((request) => (pathOf(request) === "/api/auth/refresh" ? refreshTo("1") : json(200, {})));
+    await authFetch(new Request(`${BASE}/api/me`));
+    expect(calls.map(pathOf)).toEqual(["/api/auth/refresh", "/api/me"]);
+    expect(await calls[0]!.json()).toEqual({ refresh_token: "r-legacy" });
+    expect(authOf(calls[1]!)).toBeNull();
+    expect(localStorage.getItem("valet.session")).not.toContain("r-legacy");
+    // Moved once: the next call just goes.
+    await authFetch(new Request(`${BASE}/api/me`));
+    expect(calls.map(pathOf)).toEqual(["/api/auth/refresh", "/api/me", "/api/me"]);
   });
 
   it("logs out when the refresh token is rejected", async () => {
@@ -184,7 +214,7 @@ describe("createAuthFetch", () => {
     setSession(session("old"));
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     await expect(refreshSession(BASE)).resolves.toEqual({ kind: "failed" });
-    expect(getSession()?.access_token).toBe("old");
+    expect(getSession()?.user_id).toBe("u-old");
   });
 
   // CR-3: a refresh that fails for a passing reason must never log out.
@@ -204,21 +234,21 @@ describe("createAuthFetch", () => {
     setSession(session("old", -10));
     const calls = mockFetch((request) => (request.url.endsWith("/api/auth/refresh") ? failure(request) : json(200, {})));
     const response = await authFetch(new Request(`${BASE}/api/me`));
-    // The dead token is never sent, and the answer reads as an outage, not a logout.
-    expect(calls.map((call) => new URL(call.url).pathname)).toEqual(["/api/auth/refresh"]);
+    // The dead session is never sent, and the answer reads as an outage, not a logout.
+    expect(calls.map(pathOf)).toEqual(["/api/auth/refresh"]);
     expect(response.status).toBe(503);
     expect(await run(Promise.resolve({ error: await response.json(), response }))).toMatchObject({ code: "UNAVAILABLE" });
-    expect(getSession()?.access_token).toBe("old");
+    expect(getSession()?.user_id).toBe("u-old");
   });
 
-  it("still sends a token that hasn't expired when the early refresh fails", async () => {
+  it("still sends a session that hasn't expired when the early refresh fails", async () => {
     setSession(session("old", 30));
     const calls = mockFetch((request) =>
       request.url.endsWith("/api/auth/refresh") ? json(503, { code: "UNAVAILABLE" }) : json(200, {}),
     );
     const response = await authFetch(new Request(`${BASE}/api/me`));
     expect(response.status).toBe(200);
-    expect(authOf(calls[1]!)).toBe("Bearer old");
+    expect(calls.map(pathOf)).toEqual(["/api/auth/refresh", "/api/me"]);
   });
 
   it("answers an outage when the server's 401 can't be refreshed for now", async () => {
@@ -228,7 +258,7 @@ describe("createAuthFetch", () => {
     );
     const response = await authFetch(new Request(`${BASE}/api/me`));
     expect(response.status).toBe(503);
-    expect(getSession()?.access_token).toBe("old");
+    expect(getSession()?.user_id).toBe("u-old");
   });
 
   it("logs out an expired session whose refresh token is rejected", async () => {
@@ -242,7 +272,7 @@ describe("createAuthFetch", () => {
 
   it("uses the session another tab refreshed while this one waited", async () => {
     setSession(session("old", -10));
-    const calls = mockFetch(() => json(200, session("mine")));
+    const calls = mockFetch(() => refreshTo("mine"));
     let release = () => {};
     let granted = () => {};
     const held = new Promise<void>((resolve) => (granted = resolve));
@@ -257,19 +287,17 @@ describe("createAuthFetch", () => {
     release();
     await other;
     const outcome = await pending;
-    expect(outcome.kind === "session" && outcome.session.access_token).toBe("theirs");
+    expect(outcome.kind === "session" && outcome.session.user_id).toBe("u-theirs");
     expect(calls).toHaveLength(0);
   });
 
   it("refreshes without Web Locks", async () => {
     vi.stubGlobal("navigator", undefined);
     setSession(session("old", -10));
-    const calls = mockFetch((request) =>
-      request.url.endsWith("/api/auth/refresh") ? json(200, session("new")) : json(200, {}),
-    );
+    const calls = mockFetch((request) => (pathOf(request) === "/api/auth/refresh" ? refreshTo("new") : json(200, {})));
     await Promise.all([authFetch(new Request(`${BASE}/api/me`)), authFetch(new Request(`${BASE}/api/me`))]);
     expect(calls.filter((call) => call.url.endsWith("/api/auth/refresh"))).toHaveLength(1);
-    expect(getSession()?.access_token).toBe("new");
+    expect(getSession()?.user_id).toBe("u-new");
   });
 
   // CR-8: a suspension shows as the right screen, not as an error on every screen.
@@ -295,9 +323,10 @@ describe("createAuthFetch", () => {
 
   it("shares one refresh between parallel requests", async () => {
     setSession(session("old"));
+    jar = "old";
     const calls = mockFetch((request) => {
-      if (request.url.endsWith("/api/auth/refresh")) return json(200, session("new"));
-      return authOf(request) === "Bearer new" ? json(200, {}) : json(401, {});
+      if (pathOf(request) === "/api/auth/refresh") return refreshTo("new");
+      return jar === "new" ? json(200, {}) : json(401, {});
     });
     await Promise.all([authFetch(new Request(`${BASE}/api/me`)), authFetch(new Request(`${BASE}/api/me`))]);
     expect(calls.filter((call) => call.url.endsWith("/api/auth/refresh"))).toHaveLength(1);

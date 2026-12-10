@@ -20,8 +20,7 @@ describe("uploadPlan", () => {
   beforeEach(() => {
     installBrowserStorage();
     setSession({
-      access_token: "token",
-      refresh_token: "refresh",
+      user_id: "u1",
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       aal: "aal2",
       mfa_factor_id: "f1",
@@ -40,7 +39,7 @@ describe("uploadPlan", () => {
     request = null;
   });
 
-  it("sends the image bytes as the body, with their type and the token", async () => {
+  it("sends the image bytes as the body, with their type, for the session cookie", async () => {
     const bytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3]);
     const result = await uploadPlan("מרתף -1", new Blob([bytes], { type: "image/webp" }), createApi("http://app.test"));
 
@@ -50,7 +49,7 @@ describe("uploadPlan", () => {
     expect(sent.method).toBe("PUT");
     expect(new URL(sent.url).pathname).toBe(`/api/admin/maps/floors/${encodeURIComponent("מרתף -1")}/image`);
     expect(sent.headers.get("Content-Type")).toBe("image/webp");
-    expect(sent.headers.get("Authorization")).toBe("Bearer token");
+    expect(sent.headers.get("X-Session")).toBe("cookie");
     expect(new Uint8Array(await sent.arrayBuffer())).toEqual(bytes);
   });
 });

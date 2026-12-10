@@ -319,17 +319,24 @@
           "auth"
         ],
         "summary": "Refresh",
-        "description": "Only an answer that the refresh token is bad is 401: the app logs out on it.\n\nA rate limit is 429 and an outage is 503, so a passing failure keeps the session (web CR-3).",
+        "description": "Only an answer that the refresh token is bad is 401: the app logs out on it.\n\nA rate limit is 429 and an outage is 503, so a passing failure keeps the session (web CR-3).\nWith X-Session: cookie, the refresh token comes from its cookie (or, once, from the\nbody: a session the app kept before cookies), and a 401 clears the cookies.",
         "operationId": "refresh_api_auth_refresh_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RefreshIn"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RefreshIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -541,7 +548,7 @@
           "auth"
         ],
         "summary": "Logout",
-        "description": "End this session (\"local\"), or every session of the account (\"global\").\n\nA session that is already gone is a successful logout. A global logout that\nSupabase Auth couldn't carry out answers 429 or 503, so nobody believes a lost\nphone was logged out when it wasn't (web CR-9). One that worked also refuses\nthe access tokens already issued, and stops push on every device.",
+        "description": "End this session (\"local\"), or every session of the account (\"global\").\n\nA session that is already gone is a successful logout. A global logout that\nSupabase Auth couldn't carry out answers 429 or 503, so nobody believes a lost\nphone was logged out when it wasn't (web CR-9). One that worked also refuses\nthe access tokens already issued, and stops push on every device. Either clears\nthe session cookies; logging out here does even when the session has expired.",
         "operationId": "logout_api_auth_logout_post",
         "requestBody": {
           "content": {
@@ -11635,15 +11642,20 @@
       "RefreshIn": {
         "properties": {
           "refresh_token": {
-            "type": "string",
-            "maxLength": 512,
-            "title": "Refresh Token"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Token",
+            "description": "Leave out to use the refresh cookie (with X-Session: cookie)"
           }
         },
         "type": "object",
-        "required": [
-          "refresh_token"
-        ],
         "title": "RefreshIn"
       },
       "ReportIn": {
@@ -12334,12 +12346,33 @@
       "SessionOut": {
         "properties": {
           "access_token": {
-            "type": "string",
-            "title": "Access Token"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Token",
+            "description": "Null when the session went into cookies (the request sent X-Session: cookie)"
           },
           "refresh_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Token",
+            "description": "Null when the session went into cookies (the request sent X-Session: cookie)"
+          },
+          "user_id": {
             "type": "string",
-            "title": "Refresh Token"
+            "format": "uuid",
+            "title": "User Id"
           },
           "expires_at": {
             "type": "integer",
@@ -12369,8 +12402,7 @@
         },
         "type": "object",
         "required": [
-          "access_token",
-          "refresh_token",
+          "user_id",
           "expires_at",
           "aal",
           "mfa_factor_id"

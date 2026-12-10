@@ -35,7 +35,7 @@ beforeEach(() => {
   installBrowserStorage();
   post.mockReset();
   unsubscribeHere.mockClear();
-  setSession({ access_token: "a", refresh_token: "r", expires_at: 2_000_000_000, aal: "aal1", mfa_factor_id: null });
+  setSession({ user_id: "u1", expires_at: 2_000_000_000, aal: "aal1", mfa_factor_id: null });
   localStorage.setItem("valet.guestLinks", LINKS);
 });
 
@@ -54,7 +54,7 @@ describe("logoutEverywhere", () => {
     answer.current = { ok: false, status: 503, code: "SERVICE_UNAVAILABLE" };
     await expect(logoutEverywhere()).resolves.toMatchObject({ ok: false, code: "SERVICE_UNAVAILABLE" });
     expect(unsubscribeHere).not.toHaveBeenCalled();
-    expect(getSession()?.access_token).toBe("a");
+    expect(getSession()?.user_id).toBe("u1");
     expect(localStorage.getItem("valet.guestLinks")).toBe(LINKS);
   });
 });

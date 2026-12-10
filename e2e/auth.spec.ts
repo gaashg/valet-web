@@ -11,6 +11,7 @@ import { he } from "../src/strings/he";
 
 import { E2E_API, E2E_WEB } from "./env";
 import {
+  dropSession,
   expect,
   expectAccessible,
   expectHeadings,
@@ -30,7 +31,7 @@ test("welcome: right to left, fits the phone, accessible", async ({ page, seed }
   await expectAccessible(page);
 });
 
-test("login with a password lands on home", async ({ page, seed }) => {
+test("login with a password lands on home", async ({ browserName, page, seed }) => {
   await open(page, "/login");
   await expectAccessible(page);
   await page.getByLabel(he.fields.email).fill(seed.people.dana);
@@ -39,6 +40,17 @@ test("login with a password lands on home", async ({ page, seed }) => {
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText(he.header.hello("דנה"))).toBeVisible();
   await expectPhoneLayout(page);
+
+  // The tokens are in httpOnly cookies that script can't read; the page keeps no token (open issue 28).
+  // The API sends SameSite=Strict (its tests check the header); Playwright's WebKit on Windows reports "None".
+  const cookies = await page.context().cookies();
+  for (const name of ["valet_access", "valet_refresh"]) {
+    const sent = cookies.find((cookie) => cookie.name === name);
+    expect(sent).toMatchObject({ httpOnly: true });
+    if (browserName !== "webkit") expect(sent?.sameSite).toBe("Strict");
+  }
+  expect(await page.evaluate(() => document.cookie)).not.toContain("valet_");
+  expect(await page.evaluate(() => window.localStorage.getItem("valet.session"))).not.toMatch(/token/);
 });
 
 // DR-16: a member who joined before the consent step agrees once, then goes on.
@@ -84,6 +96,7 @@ test("logging out forgets the person's links and any invite on this phone", asyn
   await expect(page).toHaveURL(/\/welcome$/);
   const left = await page.evaluate(() => [window.localStorage.getItem("valet.session"), window.localStorage.getItem("valet.guestLinks")]);
   expect(left).toEqual([null, null]);
+  expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain("valet_access");
 });
 
 // CR-9: a lost phone is logged out at its next request, not when its token expires.
@@ -170,7 +183,7 @@ test("ask to join with no account, then the admin approves and the email link se
   await expect(shir.getByText(he.admin.members.status.pending)).toBeVisible();
   await shir.getByRole("button", { name: he.admin.members.actions.approve }).click();
   await expect(page.getByText(he.admin.members.done.approve)).toBeVisible();
-  await page.evaluate(() => window.localStorage.removeItem("valet.session"));
+  await dropSession(page);
 
   const approved = await lastMail(page, email);
   const link = approved.text.match(/\/auth\/confirm\?\S+/);
@@ -243,7 +256,7 @@ test("signup from an invite, confirmed with the code from the email", async ({ p
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: he.admin.invite.create }).click();
   const link = (await sheet.getByText(/\/invite#/).textContent())!.trim();
-  await page.evaluate(() => window.localStorage.removeItem("valet.session"));
+  await dropSession(page);
 
   await page.goto(link);
   await page.getByRole("link", { name: he.invite.continue }).click();
@@ -266,6 +279,8 @@ test("with a second factor, the password alone opens nothing", async ({ page, se
   await page.getByRole("button", { name: he.login.submit }).click();
   await expect(page.getByLabel(he.fields.mfaCode)).toBeVisible();
   expect(await page.evaluate(() => window.localStorage.getItem("valet.session"))).toBeNull();
+  const sessionCookies = (await page.context().cookies()).filter((cookie) => cookie.name.startsWith("valet_"));
+  expect(sessionCookies).toEqual([]);
 
   await page.reload();
   await expect(page.getByRole("button", { name: he.login.submit })).toBeVisible();

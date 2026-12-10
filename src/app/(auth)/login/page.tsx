@@ -18,10 +18,10 @@ import { EmailCodeForm, type EmailCodeType } from "@/components/email-code";
 import { Field } from "@/components/field";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
-import { api, run } from "@/lib/api/client";
+import { api, run, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { nextPathAfterAuth } from "@/lib/continue";
-import { needsSecondFactor, type Session, setSession } from "@/lib/session";
+import { needsSecondFactor, setSession } from "@/lib/session";
 import { he } from "@/strings/he";
 
 type Message = { tone: "info" | "success" | "error"; text: string; resend?: boolean };
@@ -40,9 +40,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
-  // A password session that still needs the code: in memory only, so a reload or
-  // another tab can't use it (CR-5).
-  const [pending, setPending] = useState<Session | null>(null);
+  // A password session that still needs the code: the server answers with its tokens
+  // instead of setting cookies, and they stay in memory only, so a reload or another
+  // tab can't use it (CR-5). The code's answer puts the full session in the cookies.
+  const [pending, setPending] = useState<Schemas["SessionOut"] | null>(null);
   const [code, setCode] = useState("");
   const [sent, setSent] = useState<SendKind | null>(null);
 
@@ -99,7 +100,7 @@ export default function LoginPage() {
 
   async function onMfa(event: React.FormEvent) {
     event.preventDefault();
-    if (!pending?.mfa_factor_id) return;
+    if (!pending?.mfa_factor_id || !pending.access_token) return;
     setBusy(true);
     setMessage(null);
     const result = await run(

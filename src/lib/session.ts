@@ -11,10 +11,12 @@ import { useSyncExternalStore } from "react";
 
 import type { components } from "@/lib/api/schema";
 
-// The API accepts only "Authorization: Bearer" (design 6.4), so the session
-// lives in the browser. Kept in localStorage so the installed app stays
-// logged in. Never logged, never sent anywhere but our own /api.
-export type Session = components["schemas"]["SessionOut"];
+// The tokens live in httpOnly cookies that only our /api reads (design 6.2, open
+// issue 28): script never sees them. What's kept here is what the app needs to know
+// about the session: whose it is, when its access token expires (to refresh early),
+// and whether it still needs the second factor. In localStorage, so the installed
+// app stays logged in and every tab sees a login or logout.
+export type Session = Pick<components["schemas"]["SessionOut"], "user_id" | "expires_at" | "aal" | "mfa_factor_id">;
 
 const KEY = "valet.session";
 const listeners = new Set<() => void>();
@@ -38,26 +40,46 @@ export function getSession(): Session | null {
   return cachedSession;
 }
 
-export function parseSession(raw: string | null): Session | null {
+type Stored = Partial<Session> & { access_token?: unknown; refresh_token?: unknown };
+
+function readStored(raw: string | null): Stored | null {
   if (!raw) return null;
   try {
-    const value = JSON.parse(raw) as Partial<Session>;
-    if (typeof value.access_token !== "string" || typeof value.refresh_token !== "string") return null;
-    if (typeof value.expires_at !== "number") return null;
-    return {
-      access_token: value.access_token,
-      refresh_token: value.refresh_token,
-      expires_at: value.expires_at,
-      aal: value.aal === "aal2" ? "aal2" : "aal1",
-      mfa_factor_id: typeof value.mfa_factor_id === "string" ? value.mfa_factor_id : null,
-    };
+    const value: unknown = JSON.parse(raw);
+    return value && typeof value === "object" ? (value as Stored) : null;
   } catch {
     return null;
   }
 }
 
+export function parseSession(raw: string | null): Session | null {
+  const value = readStored(raw);
+  if (!value || typeof value.expires_at !== "number") return null;
+  // A session kept before the cookies has its tokens here, and no user_id.
+  const user = typeof value.user_id === "string" ? value.user_id : subjectOf(value.access_token);
+  if (!user) return null;
+  return {
+    user_id: user,
+    expires_at: value.expires_at,
+    aal: value.aal === "aal2" ? "aal2" : "aal1",
+    mfa_factor_id: typeof value.mfa_factor_id === "string" ? value.mfa_factor_id : null,
+  };
+}
+
+/**
+ * The refresh token of a session kept before the cookies, if this phone has one.
+ * The first refresh sends it once, the server moves the session into cookies, and
+ * setSession then overwrites it with a value that has no tokens.
+ */
+export function legacyRefreshToken(): string | null {
+  const token = readStored(storage()?.getItem(KEY) ?? null)?.refresh_token;
+  return typeof token === "string" && token ? token : null;
+}
+
+/** Keep a session's hint. An answer that has tokens in it is stored without them. */
 export function setSession(session: Session): void {
-  storage()?.setItem(KEY, JSON.stringify(session));
+  const { user_id, expires_at, aal, mfa_factor_id } = session;
+  storage()?.setItem(KEY, JSON.stringify({ user_id, expires_at, aal, mfa_factor_id }));
   notify();
 }
 
@@ -66,10 +88,11 @@ export function clearSession(): void {
   notify();
 }
 
-/** The user id inside the access token (the JWT "sub"). Not verified: for keying only. */
-export function subjectOf(session: Session): string {
+/** The user id inside an access token (the JWT "sub"). Not verified: for keying only. */
+export function subjectOf(token: unknown): string {
+  if (typeof token !== "string") return "";
   try {
-    const payload = session.access_token.split(".")[1] ?? "";
+    const payload = token.split(".")[1] ?? "";
     const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
     const sub = (JSON.parse(json) as { sub?: unknown }).sub;
     return typeof sub === "string" ? sub : "";

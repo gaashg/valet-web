@@ -95,10 +95,10 @@ src/
     stale-banner.tsx    "המסך לא עודכן" with a retry, when a reload failed
   lib/
     api/schema.d.ts     GENERATED from the API's OpenAPI. Never edit by hand.
-    api/client.ts       `api` (openapi-fetch) with Bearer token, refresh, retry; `run()`
+    api/client.ts       `api` (openapi-fetch): session cookies, refresh, retry; `run()`
     api/messages.ts     error code -> Hebrew message
     api/attempt.ts      idempotency keys for the calls that book or ask (CR-4)
-    session.ts          the session in localStorage; useSession()
+    session.ts          the session's hint in localStorage (no tokens); useSession()
     csp.ts              the page Content-Security-Policy, built per request
     me.ts               useMe(): /api/me as loading | anonymous | error | ready; applies
                         the profile's theme; reloads on reloadMe() and on coming back
@@ -177,7 +177,7 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
 
 - **The browser talks only to `/api`.** `next.config.ts` rewrites `/api/*` to `API_ORIGIN`. No Supabase client in the browser.
 - **CSP.** Pages allow only scripts with the request's nonce (`lib/csp.ts`). No inline `<script>`, no third-party scripts or origins. A new external origin (images, connections) needs a line in `lib/csp.ts` and its test.
-- **Auth.** The API accepts only `Authorization: Bearer`, so the session lives in `localStorage` (`lib/session.ts`). Use `api` from `lib/api/client.ts` for every call; it adds the token and refreshes it. Wrap calls in `run()`, which never throws and always gives an error `code`.
+- **Auth.** The tokens live in httpOnly cookies that script never sees (open issue 28): every call from `api` sends `X-Session: cookie`, so login, verify and refresh set the cookies instead of answering with tokens. `localStorage` keeps only a hint (`lib/session.ts`): the user id, when the access token expires, and whether the second factor is still needed. A password login that still needs the code is the one answer with tokens: the login page holds them in memory until the code (CR-5). A session stored before the cookies moves into them at its first refresh. Use `api` from `lib/api/client.ts` for every call; it refreshes early and after a 401. Wrap calls in `run()`, which never throws and always gives an error `code`. The e2e `loginAs` logs in the same way; `tokenFor` asks without the header, so it gets a token to send as `Authorization: Bearer`.
 - **Routing by status.** Pages are client-guarded: `useMe()`, then `pathFor(me)`. The `(app)` layout lets in only active residents.
 - **Strings.** Every Hebrew string goes in `src/strings/he.ts`. Keep them gender-neutral, and use the fixed terms: דייר, בעל החנייה, המזמין, אורח, "פיניתי". ESLint fails on Hebrew in a string or JSX text anywhere else in `src/` (tests excepted).
 - **Themes (design 11.3).** Four: `toy` (the default), `ticket` ("כרטיס חניון"), `seventies` ("שנות ה-70") and `meter` ("מדחן"). The profile is the source of truth; the `theme` cookie lets the server render it on the first load, without a flash.

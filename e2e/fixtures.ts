@@ -56,26 +56,37 @@ export async function open(page: Page, path: string): Promise<void> {
 
 /**
  * Log in through the API, with the second factor for someone who has one (CR-5),
- * and put the session where the app keeps it (lib/session.ts).
+ * the way the app does: the session goes into the browser's cookies (page.request
+ * shares them), and its hint into localStorage (lib/session.ts).
  */
 export async function loginAs(page: Page, seed: Seed, who: Person, path = "/"): Promise<void> {
+  const headers = { "x-session": "cookie" };
   const response = await page.request.post("/api/auth/login", {
+    headers,
     data: { email: seed.people[who], password: seed.password },
   });
   expect(response.ok()).toBe(true);
-  let answer = (await response.json()) as { access_token: string; aal: string; mfa_factor_id: string | null };
+  let answer = (await response.json()) as { access_token: string | null; aal: string; mfa_factor_id: string | null };
   if (answer.aal === "aal1" && answer.mfa_factor_id) {
+    // Still needs the code: these tokens come in the answer, and the code's answer sets the cookies.
     const verified = await page.request.post("/api/auth/mfa/verify", {
-      headers: { authorization: `Bearer ${answer.access_token}` },
+      headers: { ...headers, authorization: `Bearer ${answer.access_token}` },
       data: { factor_id: answer.mfa_factor_id, code: seed.totp },
     });
     expect(verified.ok()).toBe(true);
     answer = await verified.json();
   }
+  expect(answer.access_token).toBeNull();
   const session = JSON.stringify(answer);
   await page.goto("/about");
   await page.evaluate((value) => window.localStorage.setItem("valet.session", value), session);
   await page.goto(path);
+}
+
+/** Forget the session on this browser without logging it out on the server. */
+export async function dropSession(page: Page): Promise<void> {
+  await page.evaluate(() => window.localStorage.removeItem("valet.session"));
+  await page.context().clearCookies();
 }
 
 /** An access token for calls a test makes as someone else, through the API. */
