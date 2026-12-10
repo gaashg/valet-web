@@ -19,7 +19,7 @@ All commands run from this folder.
 | Production build | `npm run build`, then `npm start` |
 | Regenerate the API types | `npm run gen:api` (needs `uv sync` in `../parking-api`) |
 | Add the license header where it is missing | `node scripts/license-headers.mjs` (`--check` only lists) |
-| Regenerate the app icons | `npm run gen:icons [path/to.svg]` (default: `../docs/icons/entering-sky.svg`) |
+| Regenerate the app icons | `npm run gen:icons [path/to.svg [#background]]` (default: `../docs/icons/oblique-low.svg` on `#161616`) |
 | Regenerate the privacy policy page's text | `npm run gen:privacy` (from `../docs/privacy-policy.md`) |
 
 - Ask before adding any package: every download needs approval. Packages already in `package.json` can be installed with `npm ci`.
@@ -208,7 +208,7 @@ CI is `.github/workflows/ci.yml`: lint, typecheck, tests, build, and `npm audit`
   - `/about` must stay reachable from every interface: the (auth) screens, the guest page and the profile menu (AGPL 5(d)). Never remove or change the credits in `lib/about.ts`; a test compares them with `NOTICE`. Not on Home, which follows the mockup exactly.
   - A new package needs a license compatible with the AGPL: MIT, ISC, BSD, Apache-2.0, MPL-2.0, LGPL, GPL-3.0 or AGPL-3.0. Never GPL-2.0-only, proprietary or non-commercial.
 - **Privacy policy (DR-16).** After editing `../docs/privacy-policy.md`, run `npm run gen:privacy`. A material change (what is stored, who sees it, for how long) also raises `PRIVACY_VERSION` in `../parking-api/app/privacy.py`, the only place it lives (open issue 29). Deploy this app's new text first, then the API: every member is then asked again, on `/consent`, and the API answers `403 CONSENT_REQUIRED` until they agree.
-- **Icon.** The icon is temporary: `../docs/icons/entering-sky.svg`, until task 0.7 is done. Run `npm run gen:icons <final.svg>` then.
+- **Icon.** `../docs/icons/oblique-low.svg` (task 0.7, chosen 2026-12-09). The PNGs in `public/icons/` and `src/app/` are generated from it and committed: rerun `npm run gen:icons` after the SVG changes. The maskable icon's background is the SVG's own, `#161616`.
 
 ## Before you commit
 

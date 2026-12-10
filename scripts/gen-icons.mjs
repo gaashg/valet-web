@@ -8,16 +8,20 @@
 // Additional terms under Section 7(b): see the NOTICE file.
 
 // Builds the PWA icons from an SVG in docs/icons (design 11.3: 192, 512,
-// maskable, and 180 for Apple). Run: npm run gen:icons [-- path/to/icon.svg]
-// The output is committed. Rerun it when the final icon is chosen (task 0.7).
+// maskable, and 180 for Apple).
+// Run: npm run gen:icons [-- path/to/icon.svg [#background]]
+// The background fills the maskable icon around the art: the icon's own
+// background colour. The defaults are the chosen icon (owner, 2026-12-09, task
+// 0.7). The output is committed.
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const source = path.resolve(root, process.argv[2] ?? "../docs/icons/entering-sky.svg");
-const background = "#BFE0FF";
+const source = path.resolve(root, process.argv[2] ?? "../docs/icons/oblique-low.svg");
+const background = process.argv[3] ?? "#161616";
+if (!/^#[0-9a-f]{6}$/i.test(background)) throw new Error(`Not a colour like #161616: ${background}`);
 
 const svg = await readFile(source);
 const outDir = path.join(root, "public", "icons");
