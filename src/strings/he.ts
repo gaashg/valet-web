@@ -82,7 +82,7 @@ export const he = {
     phone: "טלפון",
     joinCode: "קוד הבניין",
     mfaCode: "קוד מאפליקציית האימות",
-    emailCode: "הקוד מהמייל",
+    emailCode: "הקוד כפי שמופיע במייל",
   },
 
   // The code in every auth email, typed instead of opening the link (CR-1).
