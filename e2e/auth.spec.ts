@@ -322,6 +322,9 @@ test("an admin without a second factor sets one up before home", async ({ page, 
   await expectAccessible(page);
   await page.getByRole("button", { name: he.mfa.start }).click();
   await expect(page.getByText(he.mfa.scan)).toBeVisible();
+  // The QR code loads: Supabase sends raw SVG, which the API turns into a data URI.
+  const qr = page.getByRole("img", { name: he.mfa.qrAlt });
+  await expect.poll(() => qr.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await page.getByLabel(he.fields.mfaCode).fill(seed.totp);
   await page.getByRole("button", { name: he.mfa.verify }).click();
   await expect(page.getByText(he.header.hello("אבי"))).toBeVisible();
