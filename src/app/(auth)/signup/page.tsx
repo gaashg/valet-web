@@ -101,7 +101,7 @@ export default function SignupPage() {
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          autoComplete="email"
+          autoComplete="off"
           inputMode="email"
           dir="ltr"
           markRequired

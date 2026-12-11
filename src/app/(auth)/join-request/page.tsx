@@ -260,7 +260,7 @@ function DetailsStep({
           value={fullName}
           onChange={(event) => setFullName(event.target.value)}
           error={errors.name}
-          autoComplete="name"
+          autoComplete="off"
           maxLength={100}
           markRequired
         />
@@ -272,7 +272,7 @@ function DetailsStep({
           error={errors.phone}
           type="tel"
           inputMode="tel"
-          autoComplete="tel"
+          autoComplete="off"
           dir="ltr"
           maxLength={30}
           markRequired
@@ -285,7 +285,7 @@ function DetailsStep({
           error={errors.email}
           type="email"
           inputMode="email"
-          autoComplete="email"
+          autoComplete="off"
           dir="ltr"
           maxLength={254}
           markRequired

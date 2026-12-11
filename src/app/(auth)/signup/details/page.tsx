@@ -129,7 +129,7 @@ export default function SignupDetailsPage() {
           value={nameValue}
           onChange={(event) => setFullName(event.target.value)}
           error={nameError}
-          autoComplete="name"
+          autoComplete="off"
           maxLength={100}
           markRequired
         />
@@ -141,7 +141,7 @@ export default function SignupDetailsPage() {
           error={phoneError}
           type="tel"
           inputMode="tel"
-          autoComplete="tel"
+          autoComplete="off"
           dir="ltr"
           maxLength={30}
           markRequired
