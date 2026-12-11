@@ -66,11 +66,13 @@ test("a member who never agreed to the privacy policy is asked first", async ({ 
   await expectPhoneLayout(page);
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: he.consent.agree }).click();
-  await expect(page.getByText(he.signup.mustAgree)).toBeVisible();
+  // The button waits for both boxes.
+  const agree = page.getByRole("button", { name: he.consent.agree });
+  await expect(agree).toBeDisabled();
   await page.getByLabel(he.signup.adult).check();
+  await expect(agree).toBeDisabled();
   await page.getByLabel(he.signup.consent).check();
-  await page.getByRole("button", { name: he.consent.agree }).click();
+  await agree.click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText(he.header.hello("דנה"))).toBeVisible();
 
@@ -152,17 +154,19 @@ test("ask to join with no account, then the admin approves and the email link se
   await page.getByRole("button", { name: he.common.next }).click();
 
   await expect(page.getByText(he.signup.detailsTitle)).toBeVisible();
+  // Name, phone and email say they are required.
+  await expect(page.getByText(he.fields.requiredMark)).toHaveCount(3);
   await page.getByLabel(he.fields.fullName).fill("שיר אברהם");
   await page.getByLabel(he.fields.phone, { exact: true }).fill("050-1234567");
   await page.getByLabel(he.fields.email).fill(email);
   await expectAccessible(page);
-  // DR-16: both boxes are required.
-  await page.getByRole("button", { name: he.joinRequest.sendCode }).click();
-  await expect(page.getByText(he.signup.mustAgree)).toBeVisible();
-  await page.getByLabel(he.signup.adult).check();
+  // DR-16: both boxes are required, and the button waits for them.
+  const sendCode = page.getByRole("button", { name: he.joinRequest.sendCode });
+  await expect(sendCode).toBeDisabled();
   await page.getByLabel(he.signup.consent).check();
-  await expect(page.getByText(he.signup.mustAgree)).toBeHidden();
-  await page.getByRole("button", { name: he.joinRequest.sendCode }).click();
+  await expect(sendCode).toBeDisabled();
+  await page.getByLabel(he.signup.adult).check();
+  await sendCode.click();
 
   await expect(page.getByRole("heading", { name: he.joinRequest.codeTitle })).toBeVisible();
   await expectAccessible(page);

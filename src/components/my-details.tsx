@@ -99,7 +99,7 @@ function DetailsForm({ me, onDone }: { me: Me; onDone: () => void }) {
         error={nameError}
         autoComplete="name"
         maxLength={100}
-        required
+        markRequired
       />
       <Field
         label={he.fields.phone}
@@ -112,7 +112,7 @@ function DetailsForm({ me, onDone }: { me: Me; onDone: () => void }) {
         autoComplete="tel"
         dir="ltr"
         maxLength={30}
-        required
+        markRequired
       />
       {error && <Notice tone="error">{error}</Notice>}
       <SheetFooter>

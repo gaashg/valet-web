@@ -82,7 +82,7 @@ export default function ConsentPage() {
           error={missing}
         />
         {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" size="lg" disabled={busy}>
+        <Button type="submit" size="lg" disabled={busy || !consentGiven(consent, askAdult)}>
           {he.consent.agree}
         </Button>
       </form>

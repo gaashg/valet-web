@@ -13,24 +13,36 @@ import { useId } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { he } from "@/strings/he";
 
 type FieldProps = React.ComponentProps<typeof Input> & {
   label: string;
   hint?: string;
   error?: string | null;
+  /** Required, and says so next to the label. Screen readers hear it from `required`. */
+  markRequired?: boolean;
 };
 
 /** A labelled input with an optional hint and error, linked for screen readers. */
-export function Field({ label, hint, error, id, ...props }: FieldProps) {
+export function Field({ label, hint, error, id, markRequired, ...props }: FieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={inputId}>{label}</Label>
+      {/* The mark sits outside the label, so the field's name stays the label alone. */}
+      <div className="flex items-center gap-2">
+        <Label htmlFor={inputId}>{label}</Label>
+        {markRequired && (
+          <span aria-hidden className="text-[13px] leading-none text-muted-foreground">
+            {he.fields.requiredMark}
+          </span>
+        )}
+      </div>
       <Input
         id={inputId}
+        required={markRequired || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
         {...props}

@@ -262,7 +262,7 @@ function DetailsStep({
           error={errors.name}
           autoComplete="name"
           maxLength={100}
-          required
+          markRequired
         />
         <Field
           label={he.fields.phone}
@@ -275,7 +275,7 @@ function DetailsStep({
           autoComplete="tel"
           dir="ltr"
           maxLength={30}
-          required
+          markRequired
         />
         <Field
           label={he.fields.email}
@@ -288,7 +288,7 @@ function DetailsStep({
           autoComplete="email"
           dir="ltr"
           maxLength={254}
-          required
+          markRequired
         />
         <section aria-labelledby="privacy-title" className="flex flex-col gap-2 rounded-small border-ink bg-chip p-4">
           <h2 id="privacy-title" className="flex items-center gap-2 text-[15px] font-bold">
@@ -310,7 +310,7 @@ function DetailsStep({
           error={errors.consent ?? null}
         />
         {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" size="lg" disabled={busy}>
+        <Button type="submit" size="lg" disabled={busy || !consentGiven(consent)}>
           {he.joinRequest.sendCode}
         </Button>
         <Button type="button" variant="surface" onClick={onBack}>

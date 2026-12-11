@@ -131,7 +131,7 @@ export default function SignupDetailsPage() {
           error={nameError}
           autoComplete="name"
           maxLength={100}
-          required
+          markRequired
         />
         <Field
           label={he.fields.phone}
@@ -144,7 +144,7 @@ export default function SignupDetailsPage() {
           autoComplete="tel"
           dir="ltr"
           maxLength={30}
-          required
+          markRequired
         />
         <section aria-labelledby="privacy-title" className="flex flex-col gap-2 rounded-small border-ink bg-chip p-4">
           <h2 id="privacy-title" className="flex items-center gap-2 text-[15px] font-bold">
@@ -166,7 +166,7 @@ export default function SignupDetailsPage() {
           error={consentError}
         />
         {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" size="lg" disabled={busy}>
+        <Button type="submit" size="lg" disabled={busy || !consentGiven(consent)}>
           {he.signup.finish}
         </Button>
       </form>

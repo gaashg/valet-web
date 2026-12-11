@@ -104,7 +104,7 @@ export default function SignupPage() {
           autoComplete="email"
           inputMode="email"
           dir="ltr"
-          required
+          markRequired
         />
         <Field
           label={he.signup.passwordOptional}

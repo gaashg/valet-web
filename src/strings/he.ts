@@ -83,6 +83,8 @@ export const he = {
     joinCode: "קוד הבניין",
     mfaCode: "קוד מאפליקציית האימות",
     emailCode: "הקוד כפי שמופיע במייל",
+    // After a field that must be filled (the personal details).
+    requiredMark: "(חובה)",
   },
 
   // The code in every auth email, typed instead of opening the link (CR-1).
