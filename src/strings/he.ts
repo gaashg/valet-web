@@ -133,7 +133,7 @@ export const he = {
     resent: "נשלח שוב.",
     buildingTitle: "בניין וחנייה",
     joinCodeHint: "הקוד נמצא אצל ועד הבית.",
-    checkCode: "לבדוק",
+    checkCode: "בדיקת הקוד",
     invalidCode: "הקוד לא נמצא. כדאי לבדוק אותו מול ועד הבית.",
     building: (name: string) => `הבניין: ${name}`,
     chooseSpots: "החניות שלי",
@@ -1184,6 +1184,18 @@ export const he = {
       marked: (count: number, total: number) =>
         `${count} מתוך ${total} חניות מסומנות`,
     },
+    // The building's name (2026-12-11): asked on the first visit, renamed in the settings.
+    name: {
+      title: "איך קוראים לבניין?",
+      intro:
+        "השם מופיע במיילים לדיירים, במסך ההצטרפות ובדף האורח, אחרי \"השכנייה של\". למשל: \"השכנייה של הרצל 12\". אפשר לשנות אותו אחר כך בהגדרות.",
+      label: "שם הבניין",
+      hint: "בין 2 ל-60 תווים. השם מופיע במיילים לדיירים ובדף האורח.",
+      invalid: "השם צריך להיות בין 2 ל-60 תווים, בלי ירידת שורה.",
+      start: "שמירה והמשך",
+      save: "שמירת השם",
+      saved: "השם נשמר.",
+    },
     settings: {
       title: "הגדרות הבניין",
       building: "הבניין",
@@ -1270,6 +1282,7 @@ export const he = {
         "booking.list": "צפייה בהזמנות של חנייה",
         "building.create": "הקמת הבניין",
         "building.join_code": "קוד בניין חדש",
+        "building.name": "שם הבניין",
         "building.settings": "שינוי הגדרות",
         "invite.create": "יצירת הזמנה לדייר",
         "invite.accept": "הצטרפות בהזמנה",
@@ -1322,6 +1335,7 @@ export const he = {
         count === 1 ? "תבנית קבועה אחת נמחקה" : `${count} תבניות קבועות נמחקו`,
       released: (labels: string) => `נשארו בלי דיירים: ${labels}`,
       onDay: (date: string) => `ליום ${date}`,
+      buildingName: (name: string) => `השם: ${name}`,
       added: (names: string) => `נוספו: ${names}`,
       removed: (names: string) => `הוסרו: ${names}`,
       noName: "בלי שם",
