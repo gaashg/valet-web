@@ -203,7 +203,7 @@ export const he = {
     codeTitle: "אימות המייל",
     codeSentTo: "נשלח קוד אל",
     codeHint: "הקוד בתוקף 10 דקות.",
-    submit: "לשלוח את הבקשה",
+    submit: "שליחת הבקשה",
     sentTitle: "הבקשה נשלחה",
     sentBody: (building: string) => `ועד הבית של ${building} יקבל את הבקשה.`,
     sentNote:
