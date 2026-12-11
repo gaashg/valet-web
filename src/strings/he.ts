@@ -152,7 +152,7 @@ export const he = {
       "אפשר למחוק את החשבון בכל רגע, בלחיצה בפרופיל.",
     ],
     // Design review DR-16: both boxes are required, and the policy version is recorded.
-    adult: "הגיל שלי 18 ומעלה",
+    adult: "הגיל שלי הוא 18 ומעלה",
     consent:
       "קראתי את מדיניות הפרטיות, וידוע לי שהשם והטלפון שלי יוצגו לשכנים שמזמינים את החנייה שלי, ולשכנים שאת החנייה שלהם אזמין.",
     readPolicy: "לקריאת מדיניות הפרטיות",
