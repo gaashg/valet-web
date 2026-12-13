@@ -11,7 +11,7 @@
 
 import { MailIcon, SendIcon, ShieldCheckIcon } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
 import { ChoiceChip } from "@/components/choice-chip";
@@ -26,6 +26,11 @@ import { he } from "@/strings/he";
 
 type Step = "building" | "details" | "code" | "sent";
 type Details = { fullName: string; phone: string; email: string };
+/**
+ * The email code's send. It answers no sooner than the API's floor (about 5 seconds),
+ * so the code step shows at once and says only when the send failed, or when a resend went.
+ */
+type Sending = { status: "sending" | "sent" | "failed"; message?: string; again: boolean };
 
 const CODE_DIGITS = 6;
 
@@ -38,6 +43,18 @@ export default function JoinRequestPage() {
   const [joinCode, setJoinCode] = useState("");
   const [spots, setSpots] = useState<string[]>([]);
   const [details, setDetails] = useState<Details>({ fullName: "", phone: "", email: "" });
+  const [sending, setSending] = useState<Sending>({ status: "sent", again: false });
+  const latestSend = useRef(0);
+
+  /** Only the latest send's answer counts: going back and on again sends anew. */
+  function sendCode(email: string, again: boolean) {
+    const id = ++latestSend.current;
+    setSending({ status: "sending", again });
+    void run(api.POST("/api/join-requests/code", { body: { email } })).then((result) => {
+      if (id !== latestSend.current) return;
+      setSending(result.ok ? { status: "sent", again } : { status: "failed", message: messageFor(result.code), again });
+    });
+  }
 
   function restart() {
     setBuilding(null);
@@ -65,6 +82,8 @@ export default function JoinRequestPage() {
         joinCode={joinCode}
         spots={spots}
         details={details}
+        sending={sending}
+        onResend={() => sendCode(details.email, true)}
         onSent={() => setStep("sent")}
         onBack={() => setStep("details")}
         onRestart={restart}
@@ -79,6 +98,7 @@ export default function JoinRequestPage() {
         onBack={() => setStep("building")}
         onNext={(value) => {
           setDetails(value);
+          sendCode(value.email, false);
           setStep("code");
         }}
       />
@@ -227,10 +247,8 @@ function DetailsStep({
   const [email, setEmail] = useState(details.email);
   const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string; consent?: string }>({});
   const [consent, setConsent] = useState<Consent>({ adult: false, policy: false });
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
-  async function onSubmit(event: React.FormEvent) {
+  function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     const name = fullName.trim();
     const address = email.trim();
@@ -241,14 +259,8 @@ function DetailsStep({
       consent: consentGiven(consent) ? undefined : he.signup.mustAgree,
     };
     setErrors(found);
-    setError(null);
     if (Object.values(found).some(Boolean)) return;
-
-    setBusy(true);
-    const result = await run(api.POST("/api/join-requests/code", { body: { email: address } }));
-    setBusy(false);
-    if (result.ok) onNext({ fullName: name, phone: phone.trim(), email: address });
-    else setError(messageFor(result.code));
+    onNext({ fullName: name, phone: phone.trim(), email: address });
   }
 
   return (
@@ -309,8 +321,7 @@ function DetailsStep({
           }}
           error={errors.consent ?? null}
         />
-        {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" size="lg" disabled={busy || !consentGiven(consent)}>
+        <Button type="submit" size="lg" disabled={!consentGiven(consent)}>
           {he.joinRequest.sendCode}
         </Button>
         <Button type="button" variant="surface" onClick={onBack}>
@@ -326,6 +337,8 @@ function CodeStep({
   joinCode,
   spots,
   details,
+  sending,
+  onResend,
   onSent,
   onBack,
   onRestart,
@@ -334,6 +347,8 @@ function CodeStep({
   joinCode: string;
   spots: string[];
   details: Details;
+  sending: Sending;
+  onResend: () => void;
   onSent: () => void;
   onBack: () => void;
   onRestart: () => void;
@@ -342,7 +357,6 @@ function CodeStep({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasAccount, setHasAccount] = useState(false);
-  const [resent, setResent] = useState(false);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -369,13 +383,9 @@ function CodeStep({
     else setError(messageFor(result.code));
   }
 
-  async function resend() {
-    setBusy(true);
+  function resend() {
     setError(null);
-    const result = await run(api.POST("/api/join-requests/code", { body: { email: details.email } }));
-    setBusy(false);
-    if (result.ok) setResent(true);
-    else setError(messageFor(result.code));
+    onResend();
   }
 
   if (hasAccount) {
@@ -410,14 +420,15 @@ function CodeStep({
           dir="ltr"
           required
         />
-        {resent && <Notice tone="success">{he.signup.resent}</Notice>}
+        {sending.status === "sent" && sending.again && <Notice tone="success">{he.signup.resent}</Notice>}
+        {sending.status === "failed" && <Notice tone="error">{sending.message}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         <Button type="submit" size="lg" disabled={busy || code.length < CODE_DIGITS}>
           {he.joinRequest.submit}
         </Button>
       </form>
       <div className="flex flex-col gap-2">
-        <Button variant="surface" onClick={resend} disabled={busy}>
+        <Button variant="surface" onClick={resend} disabled={busy || sending.status === "sending"} needsNetwork>
           {he.signup.resend}
         </Button>
         <Button variant="link" onClick={onBack}>

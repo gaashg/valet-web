@@ -166,10 +166,13 @@ test("ask to join with no account, then the admin approves and the email link se
   await page.getByLabel(he.signup.consent).check();
   await expect(sendCode).toBeDisabled();
   await page.getByLabel(he.signup.adult).check();
+  // The code step shows at once; the email goes in the background (the API answers no sooner than its floor).
+  const sent = page.waitForResponse("**/api/join-requests/code");
   await sendCode.click();
 
   await expect(page.getByRole("heading", { name: he.joinRequest.codeTitle })).toBeVisible();
   await expectAccessible(page);
+  await sent;
   const { code } = await lastMail(page, email);
   await page.getByLabel(he.fields.emailCode).fill(code === "000000" ? "111111" : "000000");
   await page.getByRole("button", { name: he.joinRequest.submit }).click();
@@ -240,8 +243,10 @@ test("an email that has an account is sent to login instead of asking to join", 
   await page.getByLabel(he.fields.email).fill(seed.people.dana);
   await page.getByLabel(he.signup.adult).check();
   await page.getByLabel(he.signup.consent).check();
+  const sent = page.waitForResponse("**/api/join-requests/code");
   await page.getByRole("button", { name: he.joinRequest.sendCode }).click();
   await expect(page.getByRole("heading", { name: he.joinRequest.codeTitle })).toBeVisible();
+  await sent;
 
   // The email holds a login link, not a code, so any code is refused.
   const mail = await lastMail(page, seed.people.dana);
@@ -249,6 +254,52 @@ test("an email that has an account is sent to login instead of asking to join", 
   await page.getByLabel(he.fields.emailCode).fill("123456");
   await page.getByRole("button", { name: he.joinRequest.submit }).click();
   await expect(page.getByText(he.emailCode.invalid)).toBeVisible();
+});
+
+// The code step doesn't wait for the email: a send held back still shows it, and a failed
+// send says so there, with "send again".
+test.describe("the join request's code", () => {
+  // WebKit can't route a page's requests while a service worker is running.
+  test.use({ serviceWorkers: "block" });
+
+  test("asking to join moves to the code step at once, and a failed send shows there", async ({ page, seed }) => {
+    let release: () => void = () => {};
+    let reached: () => void = () => {};
+    const held = new Promise<void>((resolve) => (reached = resolve));
+    let calls = 0;
+    await page.route("**/api/join-requests/code", async (route) => {
+      calls += 1;
+      if (calls === 1) {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+          reached();
+        });
+        await route.fulfill({ status: 429, json: { code: "RATE_LIMITED", message: "" } });
+      } else await route.continue();
+    });
+    await open(page, "/join-request");
+    await page.getByLabel(he.fields.joinCode).fill(seed.join_code);
+    await page.getByRole("button", { name: he.signup.checkCode }).click();
+    await page.getByRole("button", { name: he.signup.noSpot }).click();
+    await page.getByRole("button", { name: he.common.next }).click();
+    await page.getByLabel(he.fields.fullName).fill("שיר אברהם");
+    await page.getByLabel(he.fields.phone, { exact: true }).fill("050-1234567");
+    await page.getByLabel(he.fields.email).fill("shir@example.org");
+    await page.getByLabel(he.signup.adult).check();
+    await page.getByLabel(he.signup.consent).check();
+    await page.getByRole("button", { name: he.joinRequest.sendCode }).click();
+
+    await expect(page.getByRole("heading", { name: he.joinRequest.codeTitle })).toBeVisible();
+    const again = page.getByRole("button", { name: he.signup.resend });
+    await expect(again).toBeDisabled();
+    await held;
+    release();
+    await expect(page.getByText(he.common.rateLimited)).toBeVisible();
+    await again.click();
+    await expect(page.getByText(he.signup.resent)).toBeVisible();
+    await expect(page.getByText(he.common.rateLimited)).toHaveCount(0);
+    expect(calls).toBe(2);
+  });
 });
 
 // CR-1: the code in the email works where the link can't. Only an invite opens the
