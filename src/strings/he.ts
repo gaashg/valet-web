@@ -60,6 +60,7 @@ export const he = {
     hello: (name: string) => `שלום, ${name}`,
     helloNoName: "שלום",
     bell: (count: number) => (count > 0 ? `התראות, ${count} חדשות` : "התראות"),
+    search: "חיפוש חנייה",
   },
 
   welcome: {
@@ -404,6 +405,7 @@ export const he = {
     dayDate: (weekday: string, dayMonth: string) =>
       `יום ${weekday}, ${dayMonth}`,
     range: (day: string, from: string, to: string) => `${day}, ${from}–${to}`,
+    at: (day: string, time: string) => `${day}, ${time}`,
     acrossDays: (fromDay: string, from: string, toDay: string, to: string) =>
       `${fromDay} ${from} – ${toDay} ${to}`,
     hours: (h: number) => (h === 1 ? "שעה" : h === 2 ? "שעתיים" : `${h} שעות`),
@@ -429,9 +431,16 @@ export const he = {
     publish: "לפרסם את החנייה שלי",
     occupied: "החנייה שלי תפוסה",
     freeNow: "פנויות עכשיו:",
-    freeNowUnknown: "חניות פנויות עכשיו",
+    freeNowLabel: (count: number) => `פנויות עכשיו: ${count} ${count === 1 ? "חנייה" : "חניות"}`,
+    freeNowUnknown: "לא הצלחנו לבדוק מה פנוי עכשיו.",
+    toSearch: "לחיפוש חנייה",
     spots: (count: number) => (count === 1 ? "חנייה" : "חניות"),
-    toList: "לצפייה ברשימה",
+    more: (count: number) => (count === 1 ? "ועוד חנייה" : `ועוד ${count} חניות`),
+    freeUntil: (until: string) => `פנויה עד ${until}`,
+    book: "להזמין",
+    bookSpot: (label: string) => `להזמין את חנייה ${label}`,
+    noneFree: "אין חנייה פנויה כרגע. אפשר לחפש לשעה אחרת, או לשאול את השכנים.",
+    askBuilding: "לשלוח בקשה לבניין",
   },
 
   vacate: {

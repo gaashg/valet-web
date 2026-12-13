@@ -15,7 +15,6 @@ import {
   clearJoinDraft,
   firstName,
   getJoinDraft,
-  initialOf,
   isPhone,
   passwordProblem,
   pathFor,
@@ -88,14 +87,12 @@ describe("pathFor", () => {
 });
 
 describe("names", () => {
-  it("takes the first letter and the first name", () => {
-    expect(initialOf("  דנה לוי ")).toBe("ד");
+  it("takes the first name", () => {
     expect(firstName("דנה  לוי")).toBe("דנה");
   });
 
   it("handles a missing name", () => {
-    expect(initialOf(null)).toBe("");
-    expect(initialOf("   ")).toBe("");
+    expect(firstName("   ")).toBe("");
     expect(firstName(undefined)).toBe("");
   });
 });

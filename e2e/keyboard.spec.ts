@@ -56,9 +56,10 @@ async function tabStops(page: Page, max = 40): Promise<Stop[]> {
 
 test("home: every control is reached, and shows the focus", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/");
-  await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+  await expect(page.getByRole("button", { name: he.home.bookSpot("12") })).toBeVisible();
   const stops = await tabStops(page);
-  expect(stops.map((s) => s.name).join(" | ")).toContain(he.home.find);
+  expect(stops.map((s) => s.name).join(" | ")).toContain(he.header.search);
+  expect(stops.map((s) => s.name).join(" | ")).toContain(he.home.bookSpot("12"));
   expect(stops.map((s) => s.name).join(" | ")).toContain(he.nav.history);
   expect(stops.filter((s) => !s.visible).map((s) => s.name), "stops without a visible focus").toEqual([]);
 });

@@ -9,16 +9,20 @@
 
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_LIMITS } from "./limits";
+
 import {
   activeView,
   contactLinks,
   currentBooking,
   dayLabel,
   extendChoices,
+  freeNow,
   groupByPhase,
   periodLabel,
   phaseOf,
   placeOf,
+  untilLabel,
 } from "./bookings";
 
 // Thursday 2026-12-10, 08:00 in Israel.
@@ -130,5 +134,52 @@ describe("contactLinks", () => {
       sms: "sms:+972501234567",
       tel: "tel:+972501234567",
     });
+  });
+});
+
+describe("freeNow", () => {
+  // 08:00 in Jerusalem (winter, UTC+2).
+  const start = "2026-12-10T06:00:00Z";
+  const spot = (number: string, free: [string, string][], floor: string | null = null) => ({
+    spot_id: `id-${number}`,
+    number,
+    floor,
+    entrance: null,
+    full: false,
+    free_minutes: 0,
+    free: free.map(([s, e]) => ({ start: s, end: e })),
+  });
+
+  it("keeps the spots free from the start for the next hour, longest free first", () => {
+    const spots = [
+      spot("3", [["2026-12-10T06:00:00Z", "2026-12-10T09:00:00Z"]]),
+      spot("7", [["2026-12-10T06:00:00Z", "2026-12-10T18:00:00Z"]], "-1"),
+      // Free only for half an hour, then later: not "now".
+      spot("9", [["2026-12-10T06:00:00Z", "2026-12-10T06:30:00Z"], ["2026-12-10T08:00:00Z", "2026-12-10T18:00:00Z"]]),
+      // Free from 09:00: not "now".
+      spot("12", [["2026-12-10T07:00:00Z", "2026-12-10T18:00:00Z"]]),
+    ];
+    expect(freeNow({ start, spots }, DEFAULT_LIMITS)).toEqual([
+      { spot_id: "id-7", number: "7", place: "קומה -1", until: "2026-12-10T18:00:00Z" },
+      { spot_id: "id-3", number: "3", place: "", until: "2026-12-10T09:00:00Z" },
+    ]);
+  });
+
+  it("asks for less than an hour when the building's longest booking is shorter", () => {
+    const spots = [spot("9", [["2026-12-10T06:00:00Z", "2026-12-10T06:30:00Z"]])];
+    expect(freeNow({ start, spots }, { ...DEFAULT_LIMITS, max_booking_minutes: 30 })).toHaveLength(1);
+  });
+});
+
+describe("untilLabel", () => {
+  const now = new Date("2026-12-10T14:20:00Z"); // 16:20 in Jerusalem
+
+  it("gives the time today, and names another day", () => {
+    expect(untilLabel("2026-12-10T17:00:00Z", now)).toBe("19:00");
+    expect(untilLabel("2026-12-11T02:20:00Z", now)).toBe("מחר, 04:20");
+  });
+
+  it("keeps midnight on today", () => {
+    expect(untilLabel("2026-12-10T22:00:00Z", now)).toBe("00:00");
   });
 });

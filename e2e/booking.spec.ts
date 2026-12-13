@@ -16,21 +16,41 @@ import { he } from "../src/strings/he";
 
 import { expect, expectAccessible, expectPhoneLayout, loginAs, test, tokenFor } from "./fixtures";
 
-/** Home's "פנויות עכשיו" pill, by the name a screen reader says. */
-const freeNow = (count: number) => new RegExp(String.raw`^${he.home.freeNow}\s*${count}\s*${he.home.spots(count)}`);
+/** Home's "פנויות עכשיו" card, by the name a screen reader says. */
+const freeNow = (count: number) => ({ name: he.home.freeNowLabel(count), exact: true });
 
 test("home shows the free spots, fits the phone and is accessible", async ({ page, seed }) => {
   await loginAs(page, seed, "dana");
-  await expect(page.getByRole("link", { name: freeNow(1) })).toBeVisible();
-  await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+  const free = page.getByRole("region", freeNow(1));
+  await expect(free).toBeVisible();
+  await expect(free.getByText(he.spot("12"))).toBeVisible();
+  await expect(free.getByRole("button", { name: he.home.bookSpot("12") })).toBeVisible();
+  // Residents see "חנייה 12 פנויה", never who owns it (design 6.1).
+  await expect(page.getByText("נועה")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: he.header.search })).toBeVisible();
   await expect(page.getByRole("navigation", { name: he.nav.label })).toBeVisible();
   await expectPhoneLayout(page);
   await expectAccessible(page);
 });
 
+// docs/mockups/home-toy-v3.html: "להזמין" books from now until the spot's free time ends.
+test("book a free spot from home, in one tap and a confirm", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana");
+  await page.getByRole("button", { name: he.home.bookSpot("12") }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText(he.book.oneSpot("12"))).toBeVisible();
+  await expectAccessible(page);
+  await sheet.getByRole("button", { name: he.book.confirm }).click();
+  await expect(sheet.getByText(he.book.doneTitle)).toBeVisible();
+  await sheet.getByRole("button", { name: he.book.done }).click();
+
+  await expect(page.getByRole("region", { name: he.home.activeLabel })).toContainText(he.spot("12"));
+  await expect(page.getByRole("region", freeNow(0))).toBeVisible();
+});
+
 test("search, book, see the owner only after booking, then vacate", async ({ page, seed }) => {
   await loginAs(page, seed, "dana");
-  await page.getByRole("link", { name: he.home.find }).click();
+  await page.getByRole("link", { name: he.header.search }).click();
 
   await expect(page.getByRole("heading", { name: he.search.title })).toBeVisible();
   const spot = page.getByRole("button", { name: new RegExp(he.spot("12")) });
@@ -135,7 +155,7 @@ test.describe("the booking confirmation", () => {
 // CR-7: an app left open shows what changed meanwhile when it comes back.
 test("home shows a booking made on another phone when the app comes back", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/");
-  await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+  await expect(page.getByRole("region", { name: he.home.freeNow })).toBeVisible();
   const active = page.getByRole("region", { name: he.home.activeLabel });
   await expect(active).toHaveCount(0);
 
@@ -204,8 +224,10 @@ test.describe("nothing free", () => {
 
   test("home and search say so, and offer to ask the neighbours", async ({ page, seed }) => {
     await loginAs(page, seed, "dana");
-    await expect(page.getByRole("link", { name: freeNow(0) })).toBeVisible();
-    await page.getByRole("link", { name: he.home.find }).click();
+    const free = page.getByRole("region", freeNow(0));
+    await expect(free.getByText(he.home.noneFree)).toBeVisible();
+    await expect(free.getByRole("link", { name: he.home.askBuilding })).toHaveAttribute("href", "/requests/new");
+    await page.getByRole("link", { name: he.header.search }).click();
     await expect(page.getByText(he.search.empty)).toBeVisible();
     await expect(page.getByRole("link", { name: he.search.sendRequest })).toBeVisible();
     await expectAccessible(page);

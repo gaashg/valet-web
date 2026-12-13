@@ -9,12 +9,13 @@
 
 "use client";
 
-import { ChevronLeftIcon, CircleAlertIcon, ClockIcon, SearchIcon, UploadIcon } from "lucide-react";
+import { ChevronLeftIcon, CircleAlertIcon, ClockIcon, UploadIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import { useCurrentMe } from "@/components/app-shell";
+import { BookSheet, type BookPlan } from "@/components/book-sheet";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { Curb, MeterDial } from "@/components/meter";
 import { Notice } from "@/components/notice";
@@ -29,7 +30,16 @@ import { toast } from "@/components/ui/toast";
 import { VacateButton } from "@/components/vacate-button";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
-import { activeView, currentBooking, nowWindow, placeOf, type ActiveView } from "@/lib/bookings";
+import {
+  activeView,
+  currentBooking,
+  freeNow,
+  homeWindow,
+  placeOf,
+  untilLabel,
+  type ActiveView,
+  type FreeSpot,
+} from "@/lib/bookings";
 import { type Limits, limitsOf } from "@/lib/limits";
 import { useOnline } from "@/lib/online";
 import { HOME_REFRESH_MS, useLoad } from "@/lib/use-load";
@@ -42,13 +52,13 @@ type Booking = Schemas["MyBookingOut"];
 type Spot = Schemas["SpotAvailabilityOut"];
 type Report = Schemas["ReportOut"];
 /**
- * freeNow is null when the count failed, and reports empty when they failed: both are
- * secondary, so home still shows (CR-2).
+ * free is null when the search failed, and reports empty when they failed: both are
+ * secondary, so home still shows (CR-2). start is where "להזמין" books from.
  */
-type Home = { bookings: Booking[]; freeNow: number | null; reports: Report[] };
+type Home = { bookings: Booking[]; free: { start: string; spots: FreeSpot[] } | null; reports: Report[] };
 
 async function loadHome(limits: Limits): Promise<ApiResult<Home>> {
-  const { start, end } = nowWindow(new Date(), limits);
+  const { start, end } = homeWindow(new Date(), limits);
   const [bookings, search, reports] = await Promise.all([
     run(api.GET("/api/bookings")),
     run(api.GET("/api/search", { params: { query: { start: start.toISOString(), end: end.toISOString() } } })),
@@ -59,15 +69,17 @@ async function loadHome(limits: Limits): Promise<ApiResult<Home>> {
     ok: true,
     data: {
       bookings: bookings.data.bookings,
-      freeNow: search.ok ? search.data.full_count : null,
+      free: search.ok ? { start: search.data.start, spots: freeNow(search.data, limits) } : null,
       reports: reports.ok ? reports.data.reports : [],
     },
   };
 }
 
-// Home (design 12.5.1, docs/mockups/home-toy.html). Requests from the building
-// reach only owners, so only they load the request card. An open "taken" report
-// gets a red card on top (open issue 8), for whoever the API returns it to.
+// Home (design 12.5.1, docs/mockups/home-toy-v3.html): the running booking, a request
+// from the building, what is free now, then publish and "taken". Search is in the
+// header and the tab bar. Requests from the building reach only owners, so only they
+// load the request card. An open "taken" report gets a red card on top (open issue 8),
+// for whoever the API returns it to.
 export default function HomePage() {
   const me = useCurrentMe();
   const now = useNow();
@@ -82,6 +94,7 @@ export default function HomePage() {
   );
   const { state, reload } = useLoad(load, { refresh: HOME_REFRESH_MS });
   const [publishing, setPublishing] = useState(false);
+  const [plan, setPlan] = useState<BookPlan | null>(null);
   const owner = me.memberships.some((m) => m.status === "active" && m.spots.length > 0);
 
   if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
@@ -108,22 +121,13 @@ export default function HomePage() {
         ))
       )}
 
-      {/* The ticket theme's find button is white paper with a serif title. */}
-      <Button
-        asChild
-        size="lg"
-        variant={ticket ? "surface" : "primary"}
-        className={cn(
-          "relative gap-2.5 seventies:h-[62px] seventies:text-[22px] seventies:font-black seventies:tracking-[-0.3px] meter:text-[28px] meter:font-extrabold meter:condensed meter:shadow-[0_5px_0_var(--primary-edge)]",
-          ticket && "font-heading text-[26px] ticket:border-0",
-        )}
-      >
-        <Link href="/search" className="no-underline">
-          <SearchIcon className="size-[22px] meter:size-6" strokeWidth={2.8} aria-hidden />
-          {he.home.find}
-          <TicketNotches size="md" />
-        </Link>
-      </Button>
+      {owner && <RequestCard />}
+
+      {state.status === "ready" ? (
+        <FreeNow free={state.data.free} onBook={setPlan} />
+      ) : (
+        <Skeleton className="h-36 rounded-card" />
+      )}
 
       {owner && (
         <div className="grid grid-cols-2 gap-3">
@@ -142,14 +146,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {state.status === "ready" ? (
-        <FreeNow count={state.data.freeNow} />
-      ) : (
-        <Skeleton className="h-[52px] rounded-full" />
-      )}
-
-      {owner && <RequestCard />}
-
+      <BookSheet plan={plan} onClose={() => setPlan(null)} onBooked={reload} />
       {owner && <PublishSheet open={publishing} onOpenChange={setPublishing} onPublished={reload} />}
     </>
   );
@@ -400,47 +397,102 @@ function ReportOccupied() {
   );
 }
 
-function FreeNow({ count }: { count: number | null }) {
+/**
+ * "פנויות עכשיו" (CR-2, docs/mockups/home-toy-v3.html): how many spots are free from
+ * now for the next hour, the two free longest, each with "להזמין" from now until its
+ * free time ends, and "ועוד" to the search. With none, a link to ask the building.
+ */
+function FreeNow({ free, onBook }: { free: Home["free"]; onBook: (plan: BookPlan) => void }) {
   const theme = useTheme();
+  const now = useNow();
+  const shown = free?.spots.slice(0, 2) ?? [];
+  const rest = free ? free.spots.length - shown.length : 0;
+  const count = free?.spots.length ?? 0;
   return (
-    <Link
-      href="/search"
-      className={cn(
-        "relative flex min-h-[52px] items-center justify-between border-ink bg-accent no-underline shadow-hard-md",
-        theme === "ticket" && "min-h-[54px] rounded-card px-5",
-        theme === "seventies" && "min-h-[50px] rounded-full px-[18px]",
-        theme === "toy" && "rounded-full ps-4 pe-2.5",
-        theme === "meter" && "min-h-[54px] rounded-button px-4",
-      )}
+    <section
+      aria-label={free ? he.home.freeNowLabel(count) : he.home.freeNow}
+      className="flex flex-col gap-3 rounded-card border-ink bg-surface px-4 pt-3.5 pb-4 shadow-hard-lg meter:overflow-hidden meter:pt-0"
     >
-      <span
-        className={cn(
-          "flex gap-2 text-[15px] font-semibold seventies:font-bold meter:font-bold",
-          theme === "toy" || theme === "meter" ? "items-center" : "items-baseline",
+      {/* The meter's head is a blue band across the card, as on the request card. */}
+      <div className="flex min-h-12 items-center justify-between gap-2 meter:-mx-4 meter:bg-secondary meter:px-4 meter:text-secondary-foreground">
+        <span
+          className={cn(
+            "flex gap-2 text-[17px] font-semibold seventies:font-bold meter:font-bold",
+            theme === "toy" || theme === "meter" ? "items-center" : "items-baseline",
+          )}
+        >
+          {/* The spaces keep the words apart for screen readers; flex hides them. */}
+          {free === null ? (
+            he.home.freeNowUnknown
+          ) : (
+            <>
+              {he.home.freeNow}{" "}
+              {theme === "ticket" ? (
+                <span className="font-heading text-[26px] leading-none">{count}</span>
+              ) : theme === "seventies" ? (
+                <span className="text-[24px] leading-none font-black">{count}</span>
+              ) : (
+                <span
+                  className={cn(
+                    "flex size-8 items-center justify-center rounded-full border-2 border-ink text-[17px] font-bold meter:border-0 meter:font-extrabold",
+                    count > 0 ? "bg-free" : "bg-surface",
+                  )}
+                >
+                  {count}
+                </span>
+              )}{" "}
+              {he.home.spots(count)}
+            </>
+          )}
+        </span>
+        {(rest > 0 || free === null) && (
+          <Link href="/search" className={moreLink}>
+            {free === null ? he.home.toSearch : he.home.more(rest)}
+            <ChevronLeftIcon className="size-3.5" strokeWidth={2.8} aria-hidden />
+          </Link>
         )}
-      >
-        {/* The spaces keep the words apart for screen readers; flex hides them. */}
-        {count === null ? (
-          he.home.freeNowUnknown
-        ) : (
-          <>
-            {he.home.freeNow}{" "}
-            {theme === "ticket" ? (
-              <span className="font-heading text-[26px] leading-none">{count}</span>
-            ) : theme === "seventies" ? (
-              <span className="text-[24px] leading-none font-black">{count}</span>
-            ) : (
-              <span className="flex size-8 items-center justify-center rounded-full border-2 border-ink bg-free text-[17px] font-bold meter:border-0 meter:font-extrabold">
-                {count}
-              </span>
-            )}{" "}
-            {he.home.spots(count)}
-          </>
-        )}
-        <span className="sr-only">, {he.home.toList}</span>
-      </span>
-      <ChevronLeftIcon className="size-[18px]" strokeWidth={2.8} aria-hidden />
-      <TicketNotches />
-    </Link>
+      </div>
+      {shown.length > 0 && (
+        <ul className="flex flex-col gap-2.5">
+          {shown.map((spot) => (
+            <li
+              key={spot.spot_id}
+              className="flex min-h-[68px] items-center justify-between gap-2.5 rounded-[18px] border-2 border-ink py-2 ps-3.5 pe-2"
+            >
+              <div className="flex min-w-0 flex-col">
+                <span className="text-[21px] leading-[1.15] font-bold">{he.spot(spot.number)}</span>
+                <span className="text-[14px] text-muted-foreground">
+                  {[he.home.freeUntil(untilLabel(spot.until, now)), spot.place].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+              <Button
+                variant="secondary"
+                className="shrink-0 px-3.5 ticket:rounded-full meter:rounded-full meter:font-bold"
+                aria-label={he.home.bookSpot(spot.number)}
+                needsNetwork
+                onClick={() =>
+                  free && onBook({ start: free.start, end: spot.until, spots: [{ spot_id: spot.spot_id, number: spot.number }] })
+                }
+              >
+                {he.home.book}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {free !== null && count === 0 && (
+        <>
+          <p className="text-[15px] leading-[1.45] text-muted-foreground">{he.home.noneFree}</p>
+          <Link href="/requests/new" className={cn(moreLink, "self-start meter:text-secondary")}>
+            {he.home.askBuilding}
+            <ChevronLeftIcon className="size-3.5" strokeWidth={2.8} aria-hidden />
+          </Link>
+        </>
+      )}
+    </section>
   );
 }
+
+/** The card's text links, blue as on the request card (the 70s in its deep rust, the meter's band in its ink). */
+const moreLink =
+  "inline-flex min-h-12 shrink-0 items-center gap-0.5 text-[14px] font-semibold text-secondary no-underline seventies:font-extrabold seventies:text-danger meter:font-bold meter:text-secondary-foreground";

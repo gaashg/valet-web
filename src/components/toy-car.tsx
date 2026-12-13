@@ -10,7 +10,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The toy car from the home mockup (docs/mockups/home-toy.html), drawn with
+ * The toy car from the home mockup (docs/mockups/home-toy-v3.html), drawn with
  * the theme's colours. It faces the start of the line: left in RTL.
  */
 export function ToyCar({ className }: { className?: string }) {

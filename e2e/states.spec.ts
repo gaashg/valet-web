@@ -32,7 +32,7 @@ test("no connection to the server: a message and a retry that works", async ({ p
 
   await page.unroute(BOOKINGS);
   await alert.getByRole("button", { name: he.common.retry }).click();
-  await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+  await expect(page.getByRole("region", { name: he.home.freeNow })).toBeVisible();
 });
 
 test("home still shows when the free count fails", async ({ page, seed }) => {
@@ -41,8 +41,9 @@ test("home still shows when the free count fails", async ({ page, seed }) => {
     route.fulfill({ status: 422, contentType: "application/json", body: '{"code":"BOOKING_TOO_LONG"}' }),
   );
   await loginAs(page, seed, "dana", "/");
-  await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
-  await expect(page.getByRole("link", { name: new RegExp(he.home.freeNowUnknown) })).toBeVisible();
+  const free = page.getByRole("region", { name: he.home.freeNow });
+  await expect(free.getByText(he.home.freeNowUnknown)).toBeVisible();
+  await expect(free.getByRole("link", { name: he.home.toSearch })).toBeVisible();
   await expect(page.getByRole("button", { name: he.common.retry })).toHaveCount(0);
 });
 
@@ -181,7 +182,7 @@ test("an unexpected server error shows the general message", async ({ page, seed
 
 test("offline: the banner shows, and goes when the connection is back", async ({ context, page, seed }) => {
   await loginAs(page, seed, "dana", "/");
-  await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+  await expect(page.getByRole("region", { name: he.home.freeNow })).toBeVisible();
   const banner = page.getByRole("status").filter({ hasText: he.offline.detail });
   await context.setOffline(true);
   await expect(banner).toBeVisible();
@@ -298,7 +299,7 @@ test.describe("the offline shell (CR-11)", () => {
   test("keeps the shell's pages but not a request's, and opens them offline", async ({ context, page, seed }) => {
     const REQUEST = "/requests/00000000-0000-4000-8000-000000000000";
     await loginAs(page, seed, "dana", "/");
-    await expect(page.getByRole("link", { name: he.home.find })).toBeVisible();
+    await expect(page.getByRole("region", { name: he.home.freeNow })).toBeVisible();
     // The worker takes over open pages once it's active. A page that loaded while it
     // was activating can miss that (clients.claim() saw no such client yet) and is
     // only controlled from its next load, so load it again.

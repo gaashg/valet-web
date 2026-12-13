@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
 
-import { nowWindow, NOW_WINDOW_MINUTES, SEARCH_WINDOW_MINUTES } from "./bookings";
+import { homeWindow, NOW_WINDOW_MINUTES, SEARCH_WINDOW_MINUTES } from "./bookings";
 import { DEFAULT_LIMITS, limitsOf, quantityMax, windowMinutes } from "./limits";
 
 const limits = (max_booking_minutes: number, max_future_bookings = 4) => ({
@@ -39,17 +39,16 @@ describe("quantityMax", () => {
   });
 });
 
-describe("nowWindow", () => {
-  it("starts on the current 10-minute slot and lasts the window", () => {
-    const { start, end } = nowWindow(new Date("2026-12-10T06:07:30Z"), DEFAULT_LIMITS);
+describe("homeWindow", () => {
+  it("starts on the current 10-minute slot and lasts the longest booking", () => {
+    const { start, end } = homeWindow(new Date("2026-12-10T06:07:30Z"), DEFAULT_LIMITS);
     expect(start.toISOString()).toBe("2026-12-10T06:00:00.000Z");
-    expect(end.toISOString()).toBe("2026-12-10T07:00:00.000Z");
+    expect(end.toISOString()).toBe("2026-12-10T18:00:00.000Z");
   });
 
-  it("is never longer than the building's longest booking", () => {
-    const { start, end } = nowWindow(new Date("2026-12-10T06:07:30Z"), limits(30));
-    expect(start.toISOString()).toBe("2026-12-10T06:00:00.000Z");
-    expect(end.toISOString()).toBe("2026-12-10T06:30:00.000Z");
+  it("follows the building's longest booking, rounded to slots", () => {
+    const { end } = homeWindow(new Date("2026-12-10T06:07:30Z"), limits(45));
+    expect(end.toISOString()).toBe("2026-12-10T06:40:00.000Z");
   });
 });
 

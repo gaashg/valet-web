@@ -24,18 +24,46 @@ import { he } from "@/strings/he";
 
 type Status = Schemas["BookingStatus"];
 
-/** How far ahead "פנויות עכשיו" looks on home. */
+/** How long a spot must be free to count in home's "פנויות עכשיו". */
 export const NOW_WINDOW_MINUTES = 60;
 /** The period search and a new request open with (design 11.1.2: "now, for 3 hours"). */
 export const SEARCH_WINDOW_MINUTES = 180;
 
 /**
- * Home's "פנויות עכשיו" period: from the current 10-minute slot, for the next hour
- * or the building's longest booking if that is shorter (CR-2).
+ * Home's search: from the current 10-minute slot, as long as one booking may be (and
+ * no further ahead than the building allows), so "להזמין" on a free spot can book it
+ * until its free time ends (design 12.5.1, docs/mockups/home-toy-v3.html).
  */
-export function nowWindow(now: Date, limits: Limits): { start: Date; end: Date } {
+export function homeWindow(now: Date, limits: Limits): { start: Date; end: Date } {
   const start = floorSlot(now);
-  return { start, end: addMinutes(start, windowMinutes(NOW_WINDOW_MINUTES, limits)) };
+  const longest = Math.min(windowMinutes(limits.max_booking_minutes, limits), limits.max_days_ahead * 24 * 60);
+  return { start, end: addMinutes(start, longest) };
+}
+
+export type FreeSpot = { spot_id: string; number: string; place: string; until: string };
+
+/**
+ * "פנויות עכשיו" (CR-2): the spots free from the search's start for at least the
+ * next hour, or the building's longest booking if that is shorter. Longest free
+ * first; `until` is when that free time ends, within the search.
+ */
+export function freeNow(search: Pick<Schemas["SearchOut"], "start" | "spots">, limits: Limits): FreeSpot[] {
+  const start = toDate(search.start).getTime();
+  const needed = addMinutes(start, windowMinutes(NOW_WINDOW_MINUTES, limits)).getTime();
+  const free = search.spots.flatMap((spot) => {
+    const first = spot.free[0];
+    if (!first || toDate(first.start).getTime() > start || toDate(first.end).getTime() < needed) return [];
+    return [{ spot_id: spot.spot_id, number: spot.number, place: placeOf(spot), until: first.end }];
+  });
+  return free.sort((a, b) => toDate(b.until).getTime() - toDate(a.until).getTime());
+}
+
+/** When free time ends: "19:00", or "מחר, 07:00" on another day (midnight stays "00:00"). */
+export function untilLabel(end: string | Date, now: Date): string {
+  const today = localDate(now);
+  const e = zonedParts(end);
+  if (e.date === today || (e.date === addDays(today, 1) && e.time === "00:00")) return e.time;
+  return he.time.at(dayLabel(e.date, today), e.time);
 }
 type Timed = { start: string; end: string; status: Status };
 

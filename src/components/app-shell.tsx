@@ -15,6 +15,7 @@ import {
   HistoryIcon,
   HouseIcon,
   InfoIcon,
+  MenuIcon,
   SearchIcon,
   SettingsIcon,
   ShieldIcon,
@@ -39,7 +40,7 @@ import {
 } from "@/components/ui/sheet";
 import { adminBuilding, adminNeedsSecondFactor } from "@/lib/admin";
 import type { Schemas } from "@/lib/api/client";
-import { firstName, initialOf, pathFor } from "@/lib/flow";
+import { firstName, pathFor } from "@/lib/flow";
 import { clearInviteToken, getInviteToken } from "@/lib/invite";
 import { useMe } from "@/lib/me";
 import { useUnread } from "@/lib/notifications";
@@ -133,50 +134,56 @@ function Header({ me }: { me: Me }) {
     void syncPush(userId);
   }, [userId]);
 
+  // The toy theme's header buttons are rounded squares with a hard shadow; the other
+  // themes draw them as rings in the page's ink (docs/mockups/home-toy-v3.html).
+  const tool = cn(
+    "relative flex size-12 shrink-0 items-center justify-center text-foreground no-underline",
+    toy
+      ? "rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
+      : "rounded-full border-2 border-foreground meter:bg-surface",
+  );
+
   return (
-    <header className="flex items-center justify-between px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-2.5">
-      <div className="flex items-center gap-3">
+    <header className="flex items-center justify-between gap-2 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-2.5">
+      <div className="flex min-w-0 items-center gap-3">
         <Sheet>
           <SheetTrigger
             aria-label={he.header.profile}
             title={he.header.profile}
-            className="flex size-12 items-center justify-center rounded-full border-ink bg-primary font-heading text-[20px] font-bold ticket:text-[24px] seventies:bg-accent seventies:text-[22px] seventies:font-black meter:bg-secondary meter:text-[22px] meter:font-extrabold meter:text-secondary-foreground"
+            className={cn(
+              "flex size-12 shrink-0 items-center justify-center border-ink bg-primary seventies:bg-accent meter:bg-secondary meter:text-secondary-foreground",
+              toy ? "rounded-small shadow-hard-sm active:translate-y-[3px] active:shadow-none" : "rounded-full",
+            )}
           >
-            <span aria-hidden>{initialOf(me.full_name)}</span>
+            <MenuIcon className="size-6" strokeWidth={2.6} aria-hidden />
           </SheetTrigger>
           <ProfileSheet me={me} />
         </Sheet>
         {/* A greeting, not the screen's title: each screen has its own h1 (CR-24). */}
-        <p className="text-[25px] font-semibold ticket:text-[28px] seventies:text-[27px] seventies:tracking-[-0.5px] meter:text-[30px] meter:leading-none">{name ? he.header.hello(name) : he.header.helloNoName}</p>
+        <p className="truncate text-[25px] font-semibold ticket:text-[28px] seventies:text-[27px] seventies:tracking-[-0.5px] meter:text-[30px] meter:leading-none">{name ? he.header.hello(name) : he.header.helloNoName}</p>
       </div>
-      <Link
-        href="/notifications"
-        aria-label={he.header.bell(unread)}
-        title={he.header.bell(unread)}
-        className={cn(
-          "relative flex size-12 items-center justify-center text-foreground no-underline",
-          // The other themes' bell is a ring in the page's ink, with a dot for news.
-          toy
-            ? "rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
-            : "rounded-full border-2 border-foreground meter:bg-surface",
-        )}
-      >
-        <BellIcon className="size-[22px]" strokeWidth={2.2} aria-hidden />
-        {unread > 0 &&
-          (!toy ? (
-            <span
-              aria-hidden
-              className="absolute top-0 end-0 size-3 rounded-full border-2 border-background bg-urgent seventies:bg-primary"
-            />
-          ) : (
-            <span
-              aria-hidden
-              className="absolute -top-1.5 -end-1.5 min-w-5 rounded-full border-2 border-ink bg-urgent px-1 text-[11px] leading-4 font-bold text-urgent-foreground"
-            >
-              {unread > 99 ? "99+" : unread}
-            </span>
-          ))}
-      </Link>
+      <div className="flex shrink-0 items-center gap-2.5">
+        <Link href="/notifications" aria-label={he.header.bell(unread)} title={he.header.bell(unread)} className={tool}>
+          <BellIcon className="size-[22px]" strokeWidth={2.2} aria-hidden />
+          {unread > 0 &&
+            (!toy ? (
+              <span
+                aria-hidden
+                className="absolute top-0 end-0 size-3 rounded-full border-2 border-background bg-urgent seventies:bg-primary"
+              />
+            ) : (
+              <span
+                aria-hidden
+                className="absolute -top-1.5 -end-1.5 min-w-5 rounded-full border-2 border-ink bg-urgent px-1 text-[11px] leading-4 font-bold text-urgent-foreground"
+              >
+                {unread > 99 ? "99+" : unread}
+              </span>
+            ))}
+        </Link>
+        <Link href="/search" aria-label={he.header.search} title={he.header.search} className={tool}>
+          <SearchIcon className="size-[22px]" strokeWidth={2.4} aria-hidden />
+        </Link>
+      </div>
     </header>
   );
 }

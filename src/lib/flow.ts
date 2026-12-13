@@ -29,12 +29,6 @@ export function pathFor(me: Me, hasInvite: boolean): string {
   return hasInvite ? "/signup/details" : "/signup/building";
 }
 
-/** The letter for the profile circle: the first letter of the name. */
-export function initialOf(fullName: string | null | undefined): string {
-  const first = fullName?.trim().split(/\s+/)[0];
-  return first ? Array.from(first)[0]! : "";
-}
-
 /** The first name, for "שלום, <name>". */
 export function firstName(fullName: string | null | undefined): string {
   return fullName?.trim().split(/\s+/)[0] ?? "";

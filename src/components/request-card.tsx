@@ -28,7 +28,7 @@ import { he } from "@/strings/he";
 const loadRequests = () => run(api.GET("/api/requests"));
 
 /**
- * Home's request card (design 12.5.1 item 6, docs/mockups/home-toy.html): one open
+ * Home's request card (design 12.5.1 item 3, docs/mockups/home-toy-v3.html): one open
  * request that reached this resident at a time, nearest first. "לבקשה הבאה" shows
  * only when there is more than one. Nothing shows while loading, after a failure,
  * or on a day the resident chose "לא לקבל בקשות היום".

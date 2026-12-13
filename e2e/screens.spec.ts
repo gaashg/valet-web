@@ -222,7 +222,7 @@ test("a resident suspended while the app is open is sent to the inactive screen"
   await page.getByRole("button", { name: he.common.confirm }).click();
   await expect(page.getByText(he.admin.members.done.suspend)).toBeVisible();
 
-  await phone.getByRole("link", { name: he.nav.search }).click();
+  await phone.getByRole("link", { name: he.nav.search, exact: true }).click();
   await expect(phone).toHaveURL(/\/inactive$/);
   await expect(phone.getByRole("heading", { name: he.inactive.title })).toBeVisible();
   await expect(phone.getByText(he.common.genericError)).toHaveCount(0);
@@ -293,7 +293,7 @@ test.describe("nothing free", () => {
     await expect(noa.getByText(he.occupied.answeredNotMe)).toBeVisible();
     await open(noa, "/");
     // The bar shows once home has loaded, so the card had its chance.
-    await expect(noa.getByRole("link", { name: he.home.freeNow })).toBeVisible();
+    await expect(noa.getByRole("region", { name: he.home.freeNow })).toBeVisible();
     await expect(noa.getByRole("link", { name: he.occupied.homeAll("7") })).toHaveCount(0);
     await other.close();
 
@@ -302,7 +302,7 @@ test.describe("nothing free", () => {
     await page.getByRole("button", { name: he.occupied.resolve }).click();
     await expect(page.getByText(he.occupied.closedResolved)).toBeVisible();
     await open(page, "/");
-    await expect(page.getByRole("link", { name: he.home.freeNow })).toBeVisible();
+    await expect(page.getByRole("region", { name: he.home.freeNow })).toBeVisible();
     await expect(mine).toHaveCount(0);
   });
 });
