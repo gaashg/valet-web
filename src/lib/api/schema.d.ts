@@ -668,6 +668,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/building/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Building Name
+         * @description Name the building on first opening the admin area, or rename it later. The name
+         *     shows in emails, notifications, the join screen and the guest page: 2 to 60
+         *     characters, with no line breaks or direction marks (422 VALIDATION_ERROR).
+         */
+        put: operations["save_building_name_api_admin_building_name_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/building/join-code": {
         parameters: {
             query?: never;
@@ -2054,6 +2076,11 @@ export interface components {
          * @enum {string}
          */
         BookingStatus: "confirmed" | "active" | "overstay" | "completed" | "cancelled";
+        /** BuildingNameIn */
+        BuildingNameIn: {
+            /** Name */
+            name: string;
+        };
         /** BuildingOut */
         BuildingOut: {
             /**
@@ -2063,6 +2090,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Named */
+            named: boolean;
             /** Join Code */
             join_code: string;
             /** Timezone */
@@ -5583,6 +5612,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_building_name_api_admin_building_name_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Needed only with 2+ buildings */
+                "x-building-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildingNameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

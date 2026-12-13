@@ -17,6 +17,7 @@ import {
   adminNeedsSecondFactor,
   arrowStep,
   changedSpots,
+  cleanBuildingName,
   compareLabels,
   fitWithin,
   isAdmin,
@@ -228,5 +229,22 @@ describe("pickForReplace (open issue 3)", () => {
     const picked = pickForReplace([], "7", spots).filter((n) => n !== "12");
     expect(picked).toEqual(["7"]);
     expect(pickForReplace(picked, "21", spots)).toEqual(["7", "21"]);
+  });
+});
+
+describe("cleanBuildingName", () => {
+  it("keeps what the server keeps", () => {
+    expect(cleanBuildingName("  הרצל   12 ")).toBe("הרצל 12");
+    expect(cleanBuildingName("building 1")).toBe("building 1");
+    expect(cleanBuildingName("א".repeat(60))).toBe("א".repeat(60));
+  });
+
+  it("refuses what the server refuses", () => {
+    expect(cleanBuildingName("א")).toBeNull();
+    expect(cleanBuildingName("   ")).toBeNull();
+    expect(cleanBuildingName("א".repeat(61))).toBeNull();
+    expect(cleanBuildingName("הרצל 12\nBcc: x")).toBeNull();
+    expect(cleanBuildingName("\u202eהרצל 12")).toBeNull();
+    expect(cleanBuildingName("הרצל\u200f 12")).toBeNull();
   });
 });

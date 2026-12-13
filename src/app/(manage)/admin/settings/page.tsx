@@ -13,6 +13,7 @@ import { LockIcon, RefreshCwIcon, ScrollTextIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { BuildingNameForm } from "@/components/admin/building-name";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { ScreenTitle } from "@/components/manage-shell";
 import { Notice } from "@/components/notice";
@@ -164,6 +165,8 @@ export default function SettingsPage() {
   return (
     <>
       <ScreenTitle>{he.admin.settings.title}</ScreenTitle>
+
+      <BuildingNameForm building={building} onSaved={(saved) => set({ settings, building: saved })} />
 
       <section className="flex flex-col gap-3 rounded-card border-ink bg-surface p-4 shadow-hard-md">
         <h3 className="text-[17px] font-bold">{he.admin.settings.joinCode}</h3>

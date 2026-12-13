@@ -2294,6 +2294,94 @@
         }
       }
     },
+    "/api/admin/building/name": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Save Building Name",
+        "description": "Name the building on first opening the admin area, or rename it later. The name\nshows in emails, notifications, the join screen and the guest page: 2 to 60\ncharacters, with no line breaks or direction marks (422 VALIDATION_ERROR).",
+        "operationId": "save_building_name_api_admin_building_name_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-building-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Needed only with 2+ buildings",
+              "title": "X-Building-Id"
+            },
+            "description": "Needed only with 2+ buildings"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildingNameIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/admin/building/join-code": {
       "post": {
         "tags": [
@@ -8800,6 +8888,20 @@
         ],
         "title": "BookingStatus"
       },
+      "BuildingNameIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "BuildingNameIn"
+      },
       "BuildingOut": {
         "properties": {
           "id": {
@@ -8810,6 +8912,10 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "named": {
+            "type": "boolean",
+            "title": "Named"
           },
           "join_code": {
             "type": "string",
@@ -8824,6 +8930,7 @@
         "required": [
           "id",
           "name",
+          "named",
           "join_code",
           "timezone"
         ],

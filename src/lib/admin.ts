@@ -188,3 +188,14 @@ export function isHourMinute(value: string): boolean {
 export function looksLikeCode(text: string, words: readonly string[]): boolean {
   return /\d{4,}/.test(text) || text.includes("#") || words.some((word) => text.includes(word));
 }
+
+/**
+ * A building name as the server saves it, or null when it would refuse it: NFC, one space
+ * between words, 2 to 60 characters, and no control or direction characters (2026-12-11).
+ */
+export function cleanBuildingName(text: string): string | null {
+  const normalized = text.normalize("NFC");
+  if (/\p{C}/u.test(normalized)) return null;
+  const name = normalized.split(/\s+/u).filter(Boolean).join(" ");
+  return name.length >= 2 && name.length <= 60 ? name : null;
+}

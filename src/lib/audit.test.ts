@@ -39,6 +39,11 @@ describe("labels", () => {
 });
 
 describe("auditDetails", () => {
+  it("shows the building's saved name", () => {
+    expect(actionLabel("building.name")).toBe("שם הבניין");
+    expect(auditDetails(entry("building.name", { building_name: "הרצל 12" }))).toEqual(["השם: הרצל 12"]);
+  });
+
   it("explains a resident who left", () => {
     const details = { reason: "replaced", bookings: 2, links: 1, requests: 0, spots: ["12"] };
     expect(auditDetails(entry("member.left", details))).toEqual([

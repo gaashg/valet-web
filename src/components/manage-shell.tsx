@@ -14,14 +14,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 
+import { BuildingNameForm } from "@/components/admin/building-name";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { MfaGate } from "@/components/mfa-gate";
 import { Notice } from "@/components/notice";
 import { ErrorState, ScreenSkeleton } from "@/components/states";
 import { adminBuilding } from "@/lib/admin";
-import type { Schemas } from "@/lib/api/client";
+import { api, run, type Schemas } from "@/lib/api/client";
 import { useMeOrLogin } from "@/lib/guards";
 import { leaveQuestion } from "@/lib/leave-guard";
+import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { he } from "@/strings/he";
 
@@ -79,8 +81,14 @@ export function ManageShell({ area, children }: { area: Area; children: React.Re
   else
     body = (
       <ManageContext.Provider value={{ me, buildingName: building?.building_name ?? null }}>
-        {area === "building" && <ManageTabs guard={guard} />}
-        {children}
+        {area === "building" ? (
+          <NameGate>
+            <ManageTabs guard={guard} />
+            {children}
+          </NameGate>
+        ) : (
+          children
+        )}
       </ManageContext.Provider>
     );
 
@@ -114,6 +122,23 @@ export function ManageShell({ area, children }: { area: Area; children: React.Re
         onCancel={() => setLeaving(null)}
       />
     </div>
+  );
+}
+
+const loadBuilding = () => run(api.GET("/api/admin/building"));
+
+/** A new building's first step: its admin names it (2026-12-11). Then the admin area. */
+function NameGate({ children }: { children: React.ReactNode }) {
+  const { state, reload, set } = useLoad(loadBuilding, { refresh: "off" });
+  if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
+  if (state.status !== "ready") return <ScreenSkeleton />;
+  // An API from before the name step sends no `named`: it never asks.
+  if (state.data.named !== false) return <>{children}</>;
+  return (
+    <>
+      <ScreenTitle>{he.admin.name.title}</ScreenTitle>
+      <BuildingNameForm building={state.data} first onSaved={set} />
+    </>
   );
 }
 

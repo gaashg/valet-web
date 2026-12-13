@@ -60,8 +60,10 @@ src/
   components/
     ui/                 shadcn/ui-style primitives, written here: button, input, label,
                         sheet, textarea, toast
-    admin/              admin sheets and editors: invite, spot, list import, plan marking
-    manage-shell.tsx    header and tabs of the admin areas; useManage(), ScreenTitle
+    admin/              admin sheets and editors: invite, spot, list import, plan marking,
+                        the building's name (a new building's first step, and the settings)
+    manage-shell.tsx    header and tabs of the admin areas; useManage(), ScreenTitle; asks
+                        a new building's admin for its name before the tabs
     mfa-gate.tsx        sets up or verifies TOTP to reach aal2, or a new code after 2 hours
     fresh-code.tsx      useFreshCode(): asks for a new code when an action answers
                         MFA_FRESH_REQUIRED, then runs it again (open issue 21)
