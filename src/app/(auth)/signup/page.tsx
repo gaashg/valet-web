@@ -12,7 +12,7 @@
 import { MailIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
 import { EmailCodeForm } from "@/components/email-code";
@@ -26,6 +26,12 @@ import { getInviteToken } from "@/lib/invite";
 import { signupSteps, useHasInvite } from "@/lib/use-invite";
 import { he } from "@/strings/he";
 
+/**
+ * The signup's send. It answers no sooner than the API's floor (about 5 seconds), so the
+ * code step shows at once and says only when the send failed, or when a resend went.
+ */
+type Sending = { status: "sending" | "sent" | "failed"; message?: string; again: boolean };
+
 // Signup step 1: the account, only with an invite. Step 2 comes after the email link.
 // Without an invite, a person asks to join instead, and the account is made only when
 // an admin approves (open issue 13).
@@ -35,10 +41,9 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [resent, setResent] = useState(false);
+  const [sending, setSending] = useState<Sending>({ status: "sent", again: false });
+  const latestSend = useRef(0);
   const step = he.signup.stepOf(1, signupSteps(hasInvite));
 
   // Read the token here, not the hook's value: the hook says "no invite" until hydration.
@@ -46,29 +51,33 @@ export default function SignupPage() {
     if (getInviteToken() === null) router.replace("/join-request");
   }, [router]);
 
-  async function onSubmit(event: React.FormEvent) {
+  function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setError(null);
     const problem = password ? passwordProblem(password) : null;
     setPasswordError(problem === "short" ? he.signup.passwordTooShort : problem === "long" ? he.signup.passwordTooLong : null);
     if (problem) return;
-    setBusy(true);
     const address = email.trim();
-    const result = await run(api.POST("/api/auth/signup", { body: { email: address, password: password || null } }));
-    setBusy(false);
-    if (result.ok) setSentTo(address);
-    else if (result.code === "WEAK_PASSWORD") setPasswordError(he.signup.passwordTooShort);
-    else if (result.code === "COMMON_PASSWORD") setPasswordError(he.signup.passwordCommon);
-    else setError(messageFor(result.code));
+    send(address, false);
+    setSentTo(address);
   }
 
-  async function resend() {
-    if (!sentTo) return;
-    setBusy(true);
-    const result = await run(api.POST("/api/auth/resend", { body: { email: sentTo } }));
-    setBusy(false);
-    if (result.ok) setResent(true);
-    else setError(messageFor(result.code));
+  /**
+   * Sending again repeats the signup: for an account that exists, the API sends the
+   * confirmation again, and it also covers a first send that failed. Only the latest
+   * send's answer counts. A password the API refuses (a common one) goes back to the form.
+   */
+  function send(address: string, again: boolean) {
+    const id = ++latestSend.current;
+    setSending({ status: "sending", again });
+    void run(api.POST("/api/auth/signup", { body: { email: address, password: password || null } })).then((result) => {
+      if (id !== latestSend.current) return;
+      if (result.ok) setSending({ status: "sent", again });
+      else if (result.code === "WEAK_PASSWORD" || result.code === "COMMON_PASSWORD") {
+        setPasswordError(result.code === "WEAK_PASSWORD" ? he.signup.passwordTooShort : he.signup.passwordCommon);
+        setSending({ status: "sent", again: false });
+        setSentTo(null);
+      } else setSending({ status: "failed", message: messageFor(result.code), again });
+    });
   }
 
   if (!hasInvite) return null;
@@ -84,9 +93,9 @@ export default function SignupPage() {
           </p>
         </div>
         <EmailCodeForm email={sentTo} type="signup" />
-        {resent && <Notice tone="success">{he.signup.resent}</Notice>}
-        {error && <Notice tone="error">{error}</Notice>}
-        <Button variant="surface" onClick={resend} disabled={busy}>
+        {sending.again && sending.status === "sent" && <Notice tone="success">{he.signup.resent}</Notice>}
+        {sending.status === "failed" && <Notice tone="error">{sending.message}</Notice>}
+        <Button variant="surface" onClick={() => send(sentTo, true)} disabled={sending.status === "sending"} needsNetwork>
           {he.signup.resend}
         </Button>
       </AuthScreen>
@@ -116,8 +125,7 @@ export default function SignupPage() {
           autoComplete="new-password"
           dir="ltr"
         />
-        {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" size="lg" disabled={busy || !email.trim()}>
+        <Button type="submit" size="lg" disabled={!email.trim()}>
           {he.signup.createAccount}
         </Button>
       </form>

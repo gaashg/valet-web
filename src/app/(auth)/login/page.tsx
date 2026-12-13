@@ -11,7 +11,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { AuthScreen } from "@/components/auth-screen";
 import { EmailCodeForm, type EmailCodeType } from "@/components/email-code";
@@ -26,6 +26,11 @@ import { he } from "@/strings/he";
 
 type Message = { tone: "info" | "success" | "error"; text: string; resend?: boolean };
 type SendKind = "magic-link" | "recover" | "resend";
+/**
+ * An email send. It answers no sooner than the API's floor (about 5 seconds), so the code
+ * step shows at once and says only when the send failed, or when a resend went.
+ */
+type Sending = { status: "sending" | "sent" | "failed"; message?: string; again: boolean };
 
 const CODE_TYPES: Record<SendKind, EmailCodeType> = { "magic-link": "email", recover: "recovery", resend: "signup" };
 const SENT_TEXT: Record<SendKind, string> = {
@@ -46,6 +51,8 @@ export default function LoginPage() {
   const [pending, setPending] = useState<Schemas["SessionOut"] | null>(null);
   const [code, setCode] = useState("");
   const [sent, setSent] = useState<SendKind | null>(null);
+  const [sending, setSending] = useState<Sending>({ status: "sent", again: false });
+  const latestSend = useRef(0);
 
   async function finish() {
     router.replace(await nextPathAfterAuth());
@@ -75,13 +82,20 @@ export default function LoginPage() {
 
   // "שלחו לי קישור", "שכחתי סיסמה" and resend all start from the email field
   // and always get the same answer, whether or not the account exists.
-  async function sendLink(kind: SendKind) {
+  function sendLink(kind: SendKind) {
     if (!email.trim()) {
       setMessage({ tone: "error", text: he.login.emailFirst });
       return;
     }
-    setBusy(true);
     setMessage(null);
+    send(kind, false);
+    setSent(kind); // then the code from the email (CR-1)
+  }
+
+  /** Only the latest send's answer counts: going back and choosing again sends anew. */
+  function send(kind: SendKind, again: boolean) {
+    const id = ++latestSend.current;
+    setSending({ status: "sending", again });
     const body = { email: email.trim() };
     const call =
       kind === "magic-link"
@@ -89,13 +103,10 @@ export default function LoginPage() {
         : kind === "recover"
           ? api.POST("/api/auth/recover", { body })
           : api.POST("/api/auth/resend", { body });
-    const result = await run(call);
-    setBusy(false);
-    if (!result.ok) {
-      setMessage({ tone: "error", text: messageFor(result.code) });
-      return;
-    }
-    setSent(kind); // then the code from the email (CR-1)
+    void run(call).then((result) => {
+      if (id !== latestSend.current) return;
+      setSending(result.ok ? { status: "sent", again } : { status: "failed", message: messageFor(result.code), again });
+    });
   }
 
   async function onMfa(event: React.FormEvent) {
@@ -150,8 +161,15 @@ export default function LoginPage() {
   if (sent) {
     return (
       <AuthScreen title={he.emailCode.title}>
-        <Notice tone="success">{SENT_TEXT[sent]}</Notice>
+        {sending.status === "failed" ? (
+          <Notice tone="error">{sending.message}</Notice>
+        ) : (
+          <Notice tone="success">{sending.again && sending.status === "sent" ? he.signup.resent : SENT_TEXT[sent]}</Notice>
+        )}
         <EmailCodeForm email={email.trim()} type={CODE_TYPES[sent]} />
+        <Button variant="surface" onClick={() => send(sent, true)} disabled={sending.status === "sending"} needsNetwork>
+          {he.signup.resend}
+        </Button>
         <Button variant="link" className="self-start" onClick={() => setSent(null)}>
           {he.emailCode.back}
         </Button>

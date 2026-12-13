@@ -203,11 +203,13 @@ test("ask to join with no account, then the admin approves and the email link se
 test("login with the code from the email", async ({ page, seed }) => {
   await open(page, "/login");
   await page.getByLabel(he.fields.email).fill(seed.people.dana);
+  const sent = page.waitForResponse("**/api/auth/magic-link");
   await page.getByRole("button", { name: he.login.magicLink }).click();
   await expect(page.getByText(he.login.linkSent)).toBeVisible();
   await expectAccessible(page);
   await expectPhoneLayout(page);
 
+  await sent;
   const { code } = await lastEmail(page, seed.people.dana);
   await page.getByLabel(he.fields.emailCode).fill(code === "000000" ? "111111" : "000000");
   await page.getByRole("button", { name: he.emailCode.submit }).click();
@@ -222,8 +224,10 @@ test("login with the code from the email", async ({ page, seed }) => {
 test("forgot password: the code from the email opens the new password screen", async ({ page, seed }) => {
   await open(page, "/login");
   await page.getByLabel(he.fields.email).fill(seed.people.dana);
+  const sent = page.waitForResponse("**/api/auth/recover");
   await page.getByRole("button", { name: he.login.forgot }).click();
   await expect(page.getByText(he.login.resetSent)).toBeVisible();
+  await sent;
   const { code, type } = await lastEmail(page, seed.people.dana);
   expect(type).toBe("recovery");
   await page.getByLabel(he.fields.emailCode).fill(code);
@@ -302,6 +306,60 @@ test.describe("the join request's code", () => {
   });
 });
 
+// The same for the login's email links and for signup.
+test.describe("the login's and signup's emails", () => {
+  // WebKit can't route a page's requests while a service worker is running.
+  test.use({ serviceWorkers: "block" });
+
+  test("the email code step shows at once, and a failed send shows there", async ({ page, seed }) => {
+    let release: () => void = () => {};
+    let reached: () => void = () => {};
+    const held = new Promise<void>((resolve) => (reached = resolve));
+    let calls = 0;
+    await page.route("**/api/auth/magic-link", async (route) => {
+      calls += 1;
+      if (calls === 1) {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+          reached();
+        });
+        await route.fulfill({ status: 429, json: { code: "RATE_LIMITED", message: "" } });
+      } else await route.continue();
+    });
+    await open(page, "/login");
+    await page.getByLabel(he.fields.email).fill(seed.people.dana);
+    await page.getByRole("button", { name: he.login.magicLink }).click();
+
+    await expect(page.getByText(he.login.linkSent)).toBeVisible();
+    const again = page.getByRole("button", { name: he.signup.resend });
+    await expect(again).toBeDisabled();
+    await held;
+    release();
+    await expect(page.getByText(he.common.rateLimited)).toBeVisible();
+    await again.click();
+    await expect(page.getByText(he.signup.resent)).toBeVisible();
+    await expect(page.getByText(he.common.rateLimited)).toHaveCount(0);
+    expect(calls).toBe(2);
+  });
+
+  test("a common password sends signup back to the form, with the reason", async ({ page, seed }) => {
+    await loginAs(page, seed, "avi", "/admin/members");
+    await page.getByRole("button", { name: he.admin.members.invite }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("button", { name: he.admin.invite.create }).click();
+    const link = (await sheet.getByText(/\/invite#/).textContent())!.trim();
+    await dropSession(page);
+
+    await page.goto(link);
+    await page.getByRole("link", { name: he.invite.continue }).click();
+    await page.getByLabel(he.fields.email).fill("noa@example.org");
+    await page.getByLabel(he.signup.passwordOptional).fill("1234567890");
+    await page.getByRole("button", { name: he.signup.createAccount }).click();
+    await expect(page.getByText(he.signup.passwordCommon)).toBeVisible();
+    await expect(page.getByLabel(he.fields.email)).toHaveValue("noa@example.org");
+  });
+});
+
 // CR-1: the code in the email works where the link can't. Only an invite opens the
 // account step (open issue 13).
 test("signup from an invite, confirmed with the code from the email", async ({ page, seed }) => {
@@ -317,9 +375,11 @@ test("signup from an invite, confirmed with the code from the email", async ({ p
   await page.getByRole("link", { name: he.invite.continue }).click();
   await expect(page).toHaveURL(/\/signup$/);
   await page.getByLabel(he.fields.email).fill(email);
+  const sent = page.waitForResponse("**/api/auth/signup");
   await page.getByRole("button", { name: he.signup.createAccount }).click();
   await expect(page.getByText(he.signup.checkEmailTitle)).toBeVisible();
   await expectAccessible(page);
+  await sent;
   const { code } = await lastEmail(page, email);
   await page.getByLabel(he.fields.emailCode).fill(code);
   await page.getByRole("button", { name: he.emailCode.submit }).click();
@@ -346,8 +406,10 @@ test("with a second factor, the password alone opens nothing", async ({ page, se
 test("with a second factor, an email code stops at the code step", async ({ page, seed }) => {
   await open(page, "/login");
   await page.getByLabel(he.fields.email).fill(seed.people.avi);
+  const sent = page.waitForResponse("**/api/auth/magic-link");
   await page.getByRole("button", { name: he.login.magicLink }).click();
   await expect(page.getByText(he.login.linkSent)).toBeVisible();
+  await sent;
   const { code } = await lastEmail(page, seed.people.avi);
   await page.getByLabel(he.fields.emailCode).fill(code);
   await page.getByRole("button", { name: he.emailCode.submit }).click();
