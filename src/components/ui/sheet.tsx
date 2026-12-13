@@ -94,7 +94,10 @@ function SheetContent({
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close className="absolute end-3 top-3 flex size-12 items-center justify-center rounded-full">
+          <SheetPrimitive.Close
+            title={he.common.close}
+            className="absolute end-3 top-3 flex size-12 items-center justify-center rounded-full"
+          >
             <XIcon className="size-6" strokeWidth={2.6} aria-hidden />
             <span className="sr-only">{he.common.close}</span>
           </SheetPrimitive.Close>

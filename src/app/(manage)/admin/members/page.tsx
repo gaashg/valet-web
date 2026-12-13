@@ -169,6 +169,7 @@ export default function MembersPage() {
                   <a
                     href={contactLinks(member.phone).tel}
                     aria-label={he.admin.members.call(nameOf(member))}
+                    title={he.admin.members.call(nameOf(member))}
                     className="flex size-12 shrink-0 items-center justify-center rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
                   >
                     <PhoneIcon className="size-5" strokeWidth={2.6} aria-hidden />

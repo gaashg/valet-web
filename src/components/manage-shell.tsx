@@ -91,6 +91,7 @@ export function ManageShell({ area, children }: { area: Area; children: React.Re
           href="/"
           onNavigate={guard("/")}
           aria-label={he.admin.backToApp}
+          title={he.admin.backToApp}
           className="flex size-12 shrink-0 items-center justify-center rounded-small border-ink bg-surface shadow-hard-sm active:translate-y-[3px] active:shadow-none"
         >
           <ArrowRightIcon className="size-6" strokeWidth={2.6} aria-hidden />

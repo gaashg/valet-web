@@ -493,8 +493,18 @@ test.describe("the plan editor", () => {
     const chips = page.getByRole("group", { name: he.admin.maps.pickSpot }).getByRole("button");
     const plan = page.getByRole("application");
 
+    // An icon button names itself in a tooltip, for a mouse.
+    const replace = page.getByRole("button", { name: he.admin.maps.replace });
+    await expect(replace).toHaveAttribute("title", he.admin.maps.replace);
+
+    // Pressing the plan before choosing a spot says what comes first (a mouse on a PC).
+    await page.mouse.click(...(await on(page, 0.5, 0.5)));
+    await expect(page.getByText(he.admin.maps.pickFirst)).toBeVisible();
+    await expect(page.getByTestId("corner")).toHaveCount(0);
+
     // Two taps: the first shows a corner, the second marks the spot.
     await chips.first().click();
+    await expect(page.getByText(he.admin.maps.pickFirst)).toHaveCount(0);
     await page.mouse.click(...(await on(page, 0.2, 0.2)));
     await expect(page.getByTestId("corner")).toBeVisible();
     await page.mouse.click(...(await on(page, 0.4, 0.5)));

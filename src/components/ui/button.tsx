@@ -50,6 +50,7 @@ function Button({
   asChild = false,
   needsNetwork,
   disabled,
+  title,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
@@ -69,6 +70,8 @@ function Button({
       data-variant={variant}
       className={cn(buttonVariants({ variant, size, className }))}
       disabled={disabled || offline ? true : disabled}
+      // An icon has no text: its name shows as a tooltip under a mouse pointer.
+      title={title ?? (size === "icon" ? props["aria-label"] : undefined)}
       {...props}
     />
   );

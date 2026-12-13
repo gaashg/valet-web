@@ -139,6 +139,7 @@ function Header({ me }: { me: Me }) {
         <Sheet>
           <SheetTrigger
             aria-label={he.header.profile}
+            title={he.header.profile}
             className="flex size-12 items-center justify-center rounded-full border-ink bg-primary font-heading text-[20px] font-bold ticket:text-[24px] seventies:bg-accent seventies:text-[22px] seventies:font-black meter:bg-secondary meter:text-[22px] meter:font-extrabold meter:text-secondary-foreground"
           >
             <span aria-hidden>{initialOf(me.full_name)}</span>
@@ -151,6 +152,7 @@ function Header({ me }: { me: Me }) {
       <Link
         href="/notifications"
         aria-label={he.header.bell(unread)}
+        title={he.header.bell(unread)}
         className={cn(
           "relative flex size-12 items-center justify-center text-foreground no-underline",
           // The other themes' bell is a ring in the page's ink, with a dot for news.

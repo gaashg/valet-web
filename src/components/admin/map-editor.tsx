@@ -70,6 +70,8 @@ export function MapEditor({
   const [drag, setDrag] = useState<{ start: Point; end: Point } | null>(null);
   // The first of two taps, waiting for the opposite corner.
   const [corner, setCorner] = useState<Point | null>(null);
+  // The plan was pressed with no spot chosen (a mouse on a wide screen may not see the chips).
+  const [pickFirst, setPickFirst] = useState(false);
   const [busy, setBusy] = useState(false);
   const overlay = useRef<HTMLDivElement>(null);
 
@@ -89,6 +91,7 @@ export function MapEditor({
   function select(id: string | null) {
     setSelected(id);
     setCorner(null);
+    setPickFirst(false);
   }
 
   /** A finished mark: store it, and move on to the next spot that isn't marked yet. */
@@ -104,7 +107,7 @@ export function MapEditor({
   }
 
   function onDown(event: React.PointerEvent) {
-    if (!selected) return;
+    if (!selected) return setPickFirst(true);
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = at(event);
     setDrag({ start: point, end: point });
@@ -164,6 +167,25 @@ export function MapEditor({
       <p className="text-[13px] text-muted-foreground">
         {he.admin.maps.marked(offered.filter((s) => marks[s.id]).length, offered.length)}
       </p>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-[15px] font-semibold">{he.admin.maps.pickSpot}</legend>
+        <p className="text-[13px] text-muted-foreground">{he.admin.maps.markHint}</p>
+        {offered.length === 0 && <Notice>{he.admin.maps.noSpots}</Notice>}
+        <div className="flex flex-wrap gap-2">
+          {offered.map((spot) => (
+            <ChoiceChip
+              key={spot.id}
+              selected={spot.id === selected}
+              onToggle={() => select(spot.id === selected ? null : spot.id)}
+              className={spot.id === selected ? "bg-primary" : marks[spot.id] ? "bg-free/40" : undefined}
+            >
+              {spot.number}
+            </ChoiceChip>
+          ))}
+        </div>
+      </fieldset>
+      {/* A press on the plan before a spot is chosen: say what comes first. */}
+      {pickFirst && !selected && <Notice>{he.admin.maps.pickFirst}</Notice>}
       {map.image_url ? (
         // Image coordinates run left to right whatever the text direction.
         <div
@@ -242,22 +264,6 @@ export function MapEditor({
         {selectedLabel && selectedMark ? he.admin.maps.markAt(selectedLabel, ...markBox(selectedMark)) : ""}
       </p>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-[15px] font-semibold">{he.admin.maps.pickSpot}</legend>
-        <p className="text-[13px] text-muted-foreground">{he.admin.maps.markHint}</p>
-        <div className="flex flex-wrap gap-2">
-          {offered.map((spot) => (
-            <ChoiceChip
-              key={spot.id}
-              selected={spot.id === selected}
-              onToggle={() => select(spot.id === selected ? null : spot.id)}
-              className={spot.id === selected ? "bg-primary" : marks[spot.id] ? "bg-free/40" : undefined}
-            >
-              {spot.number}
-            </ChoiceChip>
-          ))}
-        </div>
-      </fieldset>
       {selected && marks[selected] && (
         <Button variant="surface" onClick={() => onMarks({ ...marks, [selected]: null })}>
           {he.admin.maps.clear}
