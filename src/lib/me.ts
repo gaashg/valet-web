@@ -140,3 +140,19 @@ export async function deleteAccount(): Promise<ApiResult<unknown>> {
   }
   return answer;
 }
+
+/**
+ * Change the account's email with a code from each address (open issue 30). The
+ * server ends every session of the account and drops its push subscriptions, so,
+ * like logging out everywhere, this phone forgets the session once the server
+ * confirms. `action` is the call: an admin's may run twice, after a fresh code.
+ */
+export async function changeEmail(action: () => Promise<ApiResult<unknown>>): Promise<ApiResult<unknown>> {
+  const answer = await action();
+  if (answer.ok) {
+    await unsubscribeHere().catch(() => null);
+    clearSession();
+    forgetThisPerson();
+  }
+  return answer;
+}

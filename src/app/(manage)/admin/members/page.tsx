@@ -12,6 +12,7 @@
 import { PhoneIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { EmailLinkSheet } from "@/components/admin/email-link-sheet";
 import { InviteSheet } from "@/components/admin/invite-sheet";
 import { ChipRadioGroup } from "@/components/choice-chip";
 import { ConfirmSheet } from "@/components/confirm-sheet";
@@ -69,6 +70,12 @@ const inviteFromSearch = (search: string) => (new URLSearchParams(search).has("i
 
 const CONFIRM: Partial<Record<Action, (name: string) => string>> = he.admin.members.confirm;
 
+/**
+ * Who can get a link to change their email (open issue 30): a resident still in the
+ * building. Another admin's comes only from the system admin, as the server says.
+ */
+const canGetEmailLink = (member: Member) => member.role !== "building_admin" && member.status !== "left";
+
 type Filter = "all" | Member["status"];
 const FILTERS: readonly Filter[] = ["all", "pending", "active", "suspended", "left"];
 
@@ -80,6 +87,8 @@ export default function MembersPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [pending, setPending] = useState<{ member: Member; action: Action } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [linkFor, setLinkFor] = useState<Member | null>(null);
+  const [emailLink, setEmailLink] = useState<Schemas["EmailLinkOut"] | null>(null);
   // Removing a resident and making an admin need a code from the last 5 minutes (open
   // issue 21): the code's sheet opens over the confirmation.
   const { withFreshCode, sheet: freshCodeSheet } = useFreshCode();
@@ -102,6 +111,16 @@ export default function MembersPage() {
     },
     [reload, withFreshCode],
   );
+  async function makeEmailLink(member: Member) {
+    setBusy(true);
+    const result = await withFreshCode(() =>
+      run(api.POST("/api/admin/email-link/{user_id}", { params: { path: { user_id: member.user_id } } })),
+    );
+    setBusy(false);
+    if (!result.ok) return messageFor(result.code);
+    setLinkFor(null);
+    setEmailLink(result.data);
+  }
   /** An action with no question: its failure is a toast. */
   const actNow = async (member: Member, action: Action) => {
     const failed = await act(member, action);
@@ -190,7 +209,7 @@ export default function MembersPage() {
               {member.user_id !== me.user_id && member.role === "building_admin" && (
                 <p className="text-[13px] text-muted-foreground">{he.admin.members.adminNote}</p>
               )}
-              {member.user_id !== me.user_id && actionsFor(member).length > 0 && (
+              {member.user_id !== me.user_id && (actionsFor(member).length > 0 || canGetEmailLink(member)) && (
                 <div className="flex flex-wrap gap-2">
                   {actionsFor(member).map((action) => (
                     <Button
@@ -203,6 +222,11 @@ export default function MembersPage() {
                       {he.admin.members.actions[action]}
                     </Button>
                   ))}
+                  {canGetEmailLink(member) && (
+                    <Button variant="surface" disabled={busy} needsNetwork onClick={() => setLinkFor(member)}>
+                      {he.admin.members.emailLink.button}
+                    </Button>
+                  )}
                 </div>
               )}
             </li>
@@ -229,6 +253,14 @@ export default function MembersPage() {
         onConfirm={() => pending && act(pending.member, pending.action)}
         onCancel={() => setPending(null)}
       />
+      <ConfirmSheet
+        question={linkFor ? he.admin.members.emailLink.question(nameOf(linkFor)) : null}
+        confirmLabel={he.admin.members.emailLink.create}
+        busy={busy}
+        onConfirm={() => linkFor && makeEmailLink(linkFor)}
+        onCancel={() => setLinkFor(null)}
+      />
+      <EmailLinkSheet link={emailLink} onClose={() => setEmailLink(null)} />
       {freshCodeSheet}
     </>
   );

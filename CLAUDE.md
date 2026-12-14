@@ -45,7 +45,8 @@ src/
     manifest.ts         the PWA manifest
     (auth)/             screens without the tab bar: welcome, login, signup (3 steps),
                         invite, auth/confirm, pending, inactive, reset-password, consent
-                        (agree to the privacy policy, DR-16)
+                        (agree to the privacy policy, DR-16), email-change (a new
+                        address from an admin's one-time link, /email-change#<token>)
     (app)/              the app shell (header + tabs) for active residents: /, /search,
                         /my-spot, /history, /notifications (the bell), /settings,
                         /occupied/[id] (a "my spot is taken" report), /requests (building
@@ -61,7 +62,8 @@ src/
     ui/                 shadcn/ui-style primitives, written here: button, input, label,
                         sheet, textarea, toast
     admin/              admin sheets and editors: invite, spot, list import, plan marking,
-                        the building's name (a new building's first step, and the settings)
+                        the building's name (a new building's first step, and the settings),
+                        the one-time email link with its share buttons
     manage-shell.tsx    header and tabs of the admin areas; useManage(), ScreenTitle; asks
                         a new building's admin for its name before the tabs
     mfa-gate.tsx        sets up or verifies TOTP to reach aal2, or a new code after 2 hours
@@ -88,6 +90,8 @@ src/
     vacate-button.tsx   "פיניתי" with its confirmation
     delete-account.tsx  "מחיקת החשבון" with what it ends, and a confirm sheet
     logout-everywhere.tsx "להתנתק מכל המכשירים", with a confirm sheet
+    email-change.tsx    the email in the settings, "החלפת כתובת המייל": a code from each
+                        address, what changes, and the 7 days' lock
     consent-boxes.tsx   "18 or older" and "I read the privacy policy" (signup, /consent)
     toy-car.tsx         the toy car and the road strip of the home card
     ticket.tsx          the "כרטיס חניון" notches and tear line (hidden in other themes)
@@ -114,6 +118,7 @@ src/
     privacy.ts          needsConsent() against /api/me's privacy_current, the policy's
                         block types
     invite.ts           the invite token, kept across the email round trip
+    email-change.ts     emailLinkToken(): the token in an email-change link's fragment
     admin.ts            admin helpers: adminBuilding(me), plan polygons and marks (move,
                         resize, unsaved drafts), wa.me links
     leave-guard.ts      useLeaveGuard(question): unsaved work warns on closing the tab, and

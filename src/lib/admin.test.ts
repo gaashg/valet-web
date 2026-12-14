@@ -48,6 +48,7 @@ function me(memberships: Partial<Schemas["MembershipOut"]>[]): Schemas["MeOut"] 
     privacy_version: 1,
     privacy_current: 1,
     adult_confirmed: true,
+    email_change_locked_until: null,
     memberships: memberships.map((m, i) => ({
       building_id: `b${i}`,
       building_name: "הבניין",

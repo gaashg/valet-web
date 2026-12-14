@@ -1056,6 +1056,469 @@
         ]
       }
     },
+    "/api/me/email/codes": {
+      "post": {
+        "tags": [
+          "email change"
+        ],
+        "summary": "Send Codes",
+        "description": "Email a code to the current address and one to the new one. 409\nEMAIL_CHANGE_LOCKED within 7 days of a change. Whether the new address has an\naccount is told only after its code.",
+        "operationId": "send_codes_api_me_email_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewEmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/email": {
+      "post": {
+        "tags": [
+          "email change"
+        ],
+        "summary": "Change Email",
+        "description": "Change my email address with both codes; an admin also needs a two-factor code\nfrom the last 5 minutes (403 MFA_FRESH_REQUIRED). Every session ends, this one too,\nand both addresses get an email. 400 INVALID_LINK for a wrong code, 409 EMAIL_TAKEN.",
+        "operationId": "change_email_api_me_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/email-change/check": {
+      "post": {
+        "tags": [
+          "email change"
+        ],
+        "summary": "Check Link",
+        "description": "Whether the link still works, before the page asks for anything. 400\nINVALID_LINK if it was used, replaced or is over 24 hours old.",
+        "operationId": "check_link_api_email_change_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/email-change/code": {
+      "post": {
+        "tags": [
+          "email change"
+        ],
+        "summary": "Send Link Code",
+        "description": "Email a code to the new address. Works within 7 days of a change too.",
+        "operationId": "send_link_code_api_email_change_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkEmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/email-change": {
+      "post": {
+        "tags": [
+          "email change"
+        ],
+        "summary": "Change By Link",
+        "description": "Change the address with the link and the new address's code. The link is used\nup; every session of the account ends, and both addresses get an email.",
+        "operationId": "change_by_link_api_email_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/email-link/{user_id}": {
+      "post": {
+        "tags": [
+          "email change"
+        ],
+        "summary": "Make Link",
+        "description": "A one-time link for a resident who lost access to their email address, to pass to\nthem in person or by WhatsApp. It works for 24 hours, and a new one cancels it. Needs\na two-factor code from the last 5 minutes. 403 EMAIL_LINK_NOT_ALLOWED for an admin's\naccount: only the system admin makes that one.",
+        "operationId": "make_link_api_admin_email_link__user_id__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "x-building-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Needed only with 2+ buildings",
+              "title": "X-Building-Id"
+            },
+            "description": "Needed only with 2+ buildings"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailLinkOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/join/check": {
       "post": {
         "tags": [
@@ -9090,6 +9553,38 @@
         "type": "object",
         "title": "CancelIn"
       },
+      "ChangeIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "old_code": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 6,
+            "pattern": "^\\d+$",
+            "title": "Old Code",
+            "description": "The code sent to the current address"
+          },
+          "new_code": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 6,
+            "pattern": "^\\d+$",
+            "title": "New Code",
+            "description": "The code sent to the new address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "old_code",
+          "new_code"
+        ],
+        "title": "ChangeIn"
+      },
       "ClaimIn": {
         "properties": {
           "token": {
@@ -9351,6 +9846,25 @@
           "email"
         ],
         "title": "EmailIn"
+      },
+      "EmailLinkOut": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "EmailLinkOut"
       },
       "ErrorBody": {
         "properties": {
@@ -10433,6 +10947,72 @@
         ],
         "title": "JoinRequestOut"
       },
+      "LinkChangeIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Token"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 6,
+            "pattern": "^\\d+$",
+            "title": "Code",
+            "description": "The code sent to the new address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "email",
+          "code"
+        ],
+        "title": "LinkChangeIn"
+      },
+      "LinkEmailIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Token"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "email"
+        ],
+        "title": "LinkEmailIn"
+      },
+      "LinkIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 20,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "LinkIn"
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -10632,6 +11212,18 @@
           "adult_confirmed": {
             "type": "boolean",
             "title": "Adult Confirmed"
+          },
+          "email_change_locked_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Change Locked Until"
           }
         },
         "type": "object",
@@ -10647,7 +11239,8 @@
           "theme",
           "privacy_version",
           "privacy_current",
-          "adult_confirmed"
+          "adult_confirmed",
+          "email_change_locked_until"
         ],
         "title": "MeOut"
       },
@@ -11019,6 +11612,20 @@
           "bookings"
         ],
         "title": "MyBookingsOut"
+      },
+      "NewEmailIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "NewEmailIn"
       },
       "NewPassOut": {
         "properties": {

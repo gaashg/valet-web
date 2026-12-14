@@ -15,6 +15,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useCurrentMe } from "@/components/app-shell";
 import { Card } from "@/components/card";
 import { DeleteAccount } from "@/components/delete-account";
+import { EmailChange } from "@/components/email-change";
 import { LogoutEverywhere } from "@/components/logout-everywhere";
 import { DownloadMyData, MyDetails } from "@/components/my-details";
 import { Field } from "@/components/field";
@@ -94,6 +95,7 @@ export default function SettingsPage() {
 
       <Card title={he.details.title} level={2}>
         <MyDetails me={me} />
+        <EmailChange me={me} />
       </Card>
 
       <Card title={he.settings.channels} level={2}>

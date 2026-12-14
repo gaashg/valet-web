@@ -37,6 +37,7 @@ function me(...statuses: Status[]): Schemas["MeOut"] {
     privacy_version: 1,
     privacy_current: 1,
     adult_confirmed: true,
+    email_change_locked_until: null,
     memberships: statuses.map((status, index) => ({
       building_id: `b${index}`,
       building_name: "הבניין",
