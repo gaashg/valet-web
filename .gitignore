@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+/code-review/
+/designReview/
+
 # Dependencies
 node_modules/
 
