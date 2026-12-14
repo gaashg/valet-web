@@ -3704,6 +3704,13 @@ export interface components {
             values: components["schemas"]["SystemSettingsOut"];
             building_defaults: components["schemas"]["SystemSettingsOut"];
         };
+        /** TableSizeOut */
+        TableSizeOut: {
+            /** Name */
+            name: string;
+            /** Bytes */
+            bytes: number;
+        };
         /** TelegramLinkOut */
         TelegramLinkOut: {
             /** Link */
@@ -3764,6 +3771,10 @@ export interface components {
             database_bytes: number;
             /** Database Limit Bytes */
             database_limit_bytes: number;
+            /** Database Alert Bytes */
+            database_alert_bytes: number;
+            /** Largest Tables */
+            largest_tables: components["schemas"]["TableSizeOut"][] | null;
             /** Storage Bytes */
             storage_bytes: number | null;
             /** Storage Limit Bytes */

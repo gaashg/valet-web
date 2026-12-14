@@ -15,7 +15,8 @@ export type Usage = Schemas["UsageOut"];
 
 /** The tick runs every 5 minutes. Three missed runs mean the scheduler stopped. */
 export const STALE_TICK_MINUTES = 15;
-/** From this share of a free tier, the meter warns. */
+/** From this share of a free tier, the meter warns. The database warns from the API's
+ * database_alert_bytes instead, where the tick starts telling the system admin (DR-14). */
 export const NEAR_LIMIT = 0.8;
 
 const MB = 1024 * 1024;
@@ -37,6 +38,7 @@ function meter(
   used: number | null,
   limit: number,
   format: (value: number) => string,
+  warnFrom: number = limit * NEAR_LIMIT,
 ): Meter {
   if (used === null)
     return { label, text: he.system.unknown, share: null, near: false };
@@ -45,7 +47,7 @@ function meter(
     label,
     text: he.system.of(format(used), format(limit)),
     share,
-    near: share >= NEAR_LIMIT,
+    near: used >= warnFrom,
   };
 }
 
@@ -59,11 +61,24 @@ export function meters(usage: Usage): Meter[] {
       usage.database_bytes,
       usage.database_limit_bytes,
       megabytes,
+      usage.database_alert_bytes,
     ),
     meter(m.storage, usage.storage_bytes, usage.storage_limit_bytes, megabytes),
     meter(m.activeUsers, usage.active_users, usage.active_users_limit, plain),
     meter(m.emails, usage.emails_today, usage.emails_limit, plain),
   ];
+}
+
+export type TableSize = { name: string; size: string };
+
+/** The database's largest tables, largest first; null when the server couldn't read them. */
+export function largestTables(usage: Usage): TableSize[] | null {
+  return (
+    usage.largest_tables?.map((table) => ({
+      name: table.name,
+      size: megabytes(table.bytes),
+    })) ?? null
+  );
 }
 
 /** True when the last tick ran but some of its jobs failed (the server's log has which). */

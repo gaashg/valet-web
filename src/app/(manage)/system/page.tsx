@@ -24,7 +24,14 @@ import { toast } from "@/components/ui/toast";
 import { api, run, type ApiResult, type Schemas } from "@/lib/api/client";
 import { messageFor } from "@/lib/api/messages";
 import { whenLabel } from "@/lib/notifications";
-import { meters, tickHadFailures, tickIsStale, type Meter } from "@/lib/usage";
+import {
+  largestTables,
+  megabytes,
+  meters,
+  tickHadFailures,
+  tickIsStale,
+  type Meter,
+} from "@/lib/usage";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { he } from "@/strings/he";
@@ -334,6 +341,7 @@ function UsagePanel() {
   const failing =
     !stale && tickHadFailures(usage.last_tick, usage.last_ok_tick);
   const faults = usage.notifications_failed + usage.notifications_retrying;
+  const tables = largestTables(usage);
 
   return (
     <>
@@ -343,6 +351,32 @@ function UsagePanel() {
           <UsageMeter key={meter.label} meter={meter} />
         ))}
         <p className="text-[13px] text-muted-foreground">{t.usageHint}</p>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-card border-ink bg-surface p-4 shadow-hard-md">
+        <h3 className="text-[16px] font-bold">{t.largest}</h3>
+        {tables ? (
+          <ol className="flex flex-col gap-1 text-[14px]">
+            {tables.map((table) => (
+              <li
+                key={table.name}
+                className="flex items-baseline justify-between gap-3"
+              >
+                <bdi dir="ltr" className="min-w-0 truncate">
+                  {table.name}
+                </bdi>
+                <span className="shrink-0 text-muted-foreground">
+                  <bdi>{table.size}</bdi>
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-[14px]">{t.largestUnknown}</p>
+        )}
+        <p className="text-[13px] text-muted-foreground">
+          {t.databaseAlert(megabytes(usage.database_alert_bytes))}
+        </p>
       </section>
 
       <section className="flex flex-col gap-3 rounded-card border-ink bg-surface p-4 shadow-hard-md">

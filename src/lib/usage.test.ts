@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  largestTables,
   megabytes,
   meters,
   tickHadFailures,
@@ -21,6 +22,11 @@ const MB = 1024 * 1024;
 const usage: Usage = {
   database_bytes: 12.34 * MB,
   database_limit_bytes: 500 * MB,
+  database_alert_bytes: 300 * MB,
+  largest_tables: [
+    { name: "notifications", bytes: 3.5 * MB },
+    { name: "auth.users", bytes: 0.25 * MB },
+  ],
   storage_bytes: null,
   storage_limit_bytes: 1024 * MB,
   active_users: 45_000,
@@ -53,6 +59,21 @@ describe("usage", () => {
     });
     expect(users).toMatchObject({ share: 0.9, near: true });
     expect(emails).toMatchObject({ text: "3 מתוך 400", near: false });
+  });
+
+  it("warns about the database from the line where the system admin is told", () => {
+    const at = (used: number) =>
+      meters({ ...usage, database_bytes: used * MB })[0]!.near;
+    expect(at(299)).toBe(false);
+    expect(at(300)).toBe(true);
+  });
+
+  it("lists the largest tables in megabytes, or nothing when unread", () => {
+    expect(largestTables(usage)).toEqual([
+      { name: "notifications", size: "3.5 MB" },
+      { name: "auth.users", size: "0.3 MB" },
+    ]);
+    expect(largestTables({ ...usage, largest_tables: null })).toBeNull();
   });
 
   it("caps the share at the limit", () => {

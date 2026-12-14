@@ -1400,6 +1400,10 @@ export const he = {
     unknown: "לא ידוע כאן",
     megabytes: (value: string) => `${value} MB`,
     near: "קרוב למכסה",
+    databaseAlert: (from: string) =>
+      `מ-${from} נשלחת למנהל המערכת התראה, פעם ביום.`,
+    largest: "הטבלאות הגדולות",
+    largestUnknown: "הרשימה לא נטענה הפעם. אפשר לרענן את המסך.",
     scheduler: "התזמון",
     lastTick: (when: string) => `הפעלה אחרונה: ${when}`,
     neverTicked:

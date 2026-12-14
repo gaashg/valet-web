@@ -13260,6 +13260,24 @@
         ],
         "title": "SystemSettingsView"
       },
+      "TableSizeOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "bytes"
+        ],
+        "title": "TableSizeOut"
+      },
       "TelegramLinkOut": {
         "properties": {
           "link": {
@@ -13439,6 +13457,24 @@
             "type": "integer",
             "title": "Database Limit Bytes"
           },
+          "database_alert_bytes": {
+            "type": "integer",
+            "title": "Database Alert Bytes"
+          },
+          "largest_tables": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TableSizeOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Largest Tables"
+          },
           "storage_bytes": {
             "anyOf": [
               {
@@ -13507,6 +13543,8 @@
         "required": [
           "database_bytes",
           "database_limit_bytes",
+          "database_alert_bytes",
+          "largest_tables",
           "storage_bytes",
           "storage_limit_bytes",
           "active_users",
