@@ -358,7 +358,7 @@ export const he = {
     },
     telegram: {
       title: "טלגרם",
-      connect: "לחבר טלגרם",
+      connect: "לחבר לטלגרם",
       open: "לפתוח את הבוט בטלגרם",
       openHelp: 'בטלגרם צריך ללחוץ על "התחל". הקישור תקף ל-10 דקות.',
       connected: "מחובר",
@@ -910,6 +910,7 @@ export const he = {
     CANNOT_CHANGE_SELF: "אי אפשר לשנות את הסטטוס של החשבון שלך.",
     INVALID_STATUS_CHANGE: "אי אפשר לבצע את הפעולה הזו במצב הנוכחי.",
     REPLACE_NEEDS_SPOT: "בהזמנה של דייר מחליף צריך לבחור לפחות חנייה אחת.",
+    INVITE_TOO_MANY_SPOTS: "בהזמנה יש יותר חניות ממה שהגדרות הבניין מאפשרות.",
     SPOT_HELD_BY_ADMIN:
       "החנייה משויכת למנהל של הבניין. רק מנהל המערכת יכול להחליף מנהל.",
     LAST_ADMIN:
@@ -1067,6 +1068,10 @@ export const he = {
       spotsHint: "אפשר לבחור כמה חניות, או אף אחת.",
       replaceSpotsHint: "בחירת חנייה מסמנת גם את שאר החניות של הדייר שלה. חנייה שנשארת אצל הדייר הנוכחי? מבטלים את הסימון שלה.",
       noSpots: "אין עדיין חניות ברשימה.",
+      // The building's "spots in one invite" setting (the owner, 2026-12-14).
+      spotsLimit: (max: number) => (max === 1 ? "עד חנייה אחת בהזמנה." : `עד ${max} חניות בהזמנה.`),
+      spotsTooMany: (max: number) =>
+        `אפשר לבחור ${max === 1 ? "חנייה אחת" : `עד ${max} חניות`} בהזמנה אחת. את המספר משנים בהגדרות הבניין.`,
       email: "מייל (לא חובה)",
       emailHint: "אם ממלאים, הקישור נשלח במייל. הכתובת לא נשמרת.",
       create: "שליחת ההזמנה",
@@ -1229,6 +1234,7 @@ export const he = {
       groups: {
         bookings: "הזמנות",
         requests: "בקשות חניות",
+        invites: "הזמנת דיירים",
         guests: "אורחים",
         retention: "כמה זמן שומרים מידע",
       },
@@ -1236,6 +1242,7 @@ export const he = {
         max_booking_minutes: "אורך הזמנה מרבי (שעות)",
         max_days_ahead: "כמה ימים קדימה אפשר להזמין",
         max_future_bookings: "כמה הזמנות עתידיות לכל דייר",
+        max_spots_per_invite: "כמה חניות אפשר לתת בהזמנת דייר",
         reminder_minutes_before_end: "תזכורת לפני הסוף (דקות)",
         overstay_grace_minutes: "זמן חסד אחרי הסוף (דקות)",
         request_hours_start: "קבלת בקשות מהשעה",
