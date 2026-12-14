@@ -797,7 +797,7 @@ export const he = {
     bookPublished: "להזמין",
     cancel: "לבטל את הבקשה",
     cancelQuestion: "לבטל את הבקשה? החניות שכבר נמצאו נשארות שלך.",
-    cancelConfirm: "כן, לבטל",
+    cancelConfirm: "כן, לבטל את הבקשה",
     cancelled: "הבקשה בוטלה.",
     closed: {
       filled: "נמצאו כל החניות. תודה לשכנים!",
