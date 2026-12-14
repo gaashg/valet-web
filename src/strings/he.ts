@@ -439,7 +439,7 @@ export const he = {
     freeUntil: (until: string) => `פנויה עד ${until}`,
     book: "להזמין",
     bookSpot: (label: string) => `להזמין את חנייה ${label}`,
-    noneFree: "אין חנייה פנויה כרגע. אפשר לחפש לשעה אחרת, או לשאול את השכנים.",
+    noneFree: "אין חנייה פנויה כרגע. אפשר לשנות את השעה לשעה אחרת או לשאול את השכנים.",
     askBuilding: "לשלוח בקשה לבניין",
   },
 
