@@ -44,7 +44,7 @@ export const he = {
 
   // A reload failed and the screen shows what it had (CR-7).
   stale: {
-    banner: "המסך לא עודכן.",
+    banner: "המסך לא התעדכן.",
   },
 
   nav: {
