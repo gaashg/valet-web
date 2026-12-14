@@ -208,6 +208,36 @@ test("an invite link stays until it is sent, or the admin confirms leaving it", 
   await expect(sheet).toHaveCount(0);
 });
 
+// The owner, 2026-12-14: an invite gives at most the building's "spots in one invite".
+test("an invite gives no more spots than the building's setting", async ({ page, seed }) => {
+  await loginAsAdmin(page, seed);
+  await page.goto("/admin/settings");
+  await page.getByLabel(he.admin.settings.fields.max_spots_per_invite).fill("2");
+  await page.getByRole("button", { name: he.common.save }).click();
+  await expect(page.getByText(he.admin.settings.saved)).toBeVisible();
+
+  await page.goto("/admin/members");
+  await page.getByRole("button", { name: he.admin.members.invite }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText(he.admin.invite.spotsLimit(2))).toBeVisible();
+  const chip = (number: string) => sheet.getByRole("button", { name: number, exact: true });
+  await chip("7").click();
+  await chip("12").click();
+  await chip("15").click();
+  await expect(chip("15")).toHaveAttribute("aria-pressed", "false");
+  await expect(sheet.getByRole("status")).toHaveText(he.admin.invite.spotsTooMany(2));
+  await expectAccessible(page);
+
+  await chip("12").click();
+  await expect(sheet.getByText(he.admin.invite.spotsTooMany(2))).toHaveCount(0);
+  await chip("15").click();
+  await expect(chip("15")).toHaveAttribute("aria-pressed", "true");
+  const created = page.waitForResponse("**/api/admin/invites");
+  await sheet.getByRole("button", { name: he.admin.invite.create }).click();
+  expect((await created).status()).toBe(201);
+  await expect(sheet.getByText(/\/invite#/)).toBeVisible();
+});
+
 // The owner, 2026-12-14: only the switch itself changes a setting, not a tap on its text.
 test("a setting's switch changes only when the switch is pressed", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/settings");

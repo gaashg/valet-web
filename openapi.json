@@ -8981,6 +8981,13 @@
             "title": "Max Future Bookings",
             "default": 4
           },
+          "max_spots_per_invite": {
+            "type": "integer",
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Max Spots Per Invite",
+            "default": 5
+          },
           "reminder_minutes_before_end": {
             "type": "integer",
             "multipleOf": 5,
@@ -12572,6 +12579,19 @@
               }
             ],
             "title": "Max Future Bookings"
+          },
+          "max_spots_per_invite": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10,
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Spots Per Invite"
           },
           "reminder_minutes_before_end": {
             "anyOf": [

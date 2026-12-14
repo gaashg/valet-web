@@ -76,6 +76,10 @@ const GROUPS: { title: string; fields: FieldSpec[] }[] = [
     ],
   },
   {
+    title: he.admin.settings.groups.invites,
+    fields: [{ key: "max_spots_per_invite", kind: "number", min: 1, max: 10 }],
+  },
+  {
     title: he.admin.settings.groups.guests,
     fields: [
       { key: "guest_pass_minutes_after_end", kind: "number", min: 0, max: 1440 },

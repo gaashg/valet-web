@@ -36,15 +36,20 @@ export function InviteSheet({
   onOpenChange,
   buildingName,
   buildingSpots,
+  maxSpots,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   buildingName: string;
   /** The active spots, in display order. */
   buildingSpots: InviteSpot[];
+  /** The building's "spots in one invite" setting (the owner, 2026-12-14). */
+  maxSpots: number;
 }) {
   const [kind, setKind] = useState<Kind>("add");
   const [spots, setSpots] = useState<string[]>([]);
+  // A pick past the limit was refused: the limit shows in red until the next change.
+  const [tooMany, setTooMany] = useState(false);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +62,7 @@ export function InviteSheet({
   function reset() {
     setKind("add");
     setSpots([]);
+    setTooMany(false);
     setEmail("");
     setError(null);
     setCreated(null);
@@ -75,17 +81,23 @@ export function InviteSheet({
   }
 
   function toggle(number: string) {
-    setSpots((current) => {
-      if (current.includes(number)) return current.filter((n) => n !== number);
-      return kind === "replace" ? pickForReplace(current, number, buildingSpots) : [...current, number];
-    });
+    const next = spots.includes(number)
+      ? spots.filter((n) => n !== number)
+      : kind === "replace"
+        ? pickForReplace(spots, number, buildingSpots)
+        : [...spots, number];
+    const refused = next.length > maxSpots;
+    setTooMany(refused);
+    if (!refused) setSpots(next);
   }
 
   function chooseKind(next: Kind) {
     setKind(next);
-    if (next === "replace") {
-      setSpots((current) => current.reduce((picked, number) => pickForReplace(picked, number, buildingSpots), current));
-    }
+    // Past the limit, the holders' other spots are left unpicked, and the limit says why.
+    const picked =
+      next === "replace" ? spots.reduce((all, number) => pickForReplace(all, number, buildingSpots), spots) : spots;
+    setTooMany(picked.length > maxSpots);
+    if (picked.length <= maxSpots) setSpots(picked);
   }
 
   async function create(event: React.FormEvent) {
@@ -215,7 +227,12 @@ export function InviteSheet({
                     ))}
                   </div>
                   <p className="text-[13px] text-muted-foreground">
+                    {he.admin.invite.spotsLimit(maxSpots)}{" "}
                     {kind === "replace" ? he.admin.invite.replaceSpotsHint : he.admin.invite.spotsHint}
+                  </p>
+                  {/* Always there, so the refusal is spoken when it appears. */}
+                  <p role="status" className="text-[13px] font-semibold text-danger empty:hidden">
+                    {tooMany ? he.admin.invite.spotsTooMany(maxSpots) : ""}
                   </p>
                 </>
               )}

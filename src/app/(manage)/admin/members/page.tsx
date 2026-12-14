@@ -34,10 +34,16 @@ type Member = Schemas["MemberOut"];
 type Action = Schemas["MemberAction"];
 
 const loadPage = async () => {
-  const [members, spots] = await Promise.all([run(api.GET("/api/admin/members")), run(api.GET("/api/admin/spots"))]);
+  const [members, spots, settings] = await Promise.all([
+    run(api.GET("/api/admin/members")),
+    run(api.GET("/api/admin/spots")),
+    run(api.GET("/api/admin/settings")),
+  ]);
   if (!members.ok) return members;
   if (!spots.ok) return spots;
-  return { ok: true as const, data: { members: members.data, spots: spots.data } };
+  if (!settings.ok) return settings;
+  const maxInviteSpots = settings.data.values.max_spots_per_invite;
+  return { ok: true as const, data: { members: members.data, spots: spots.data, maxInviteSpots } };
 };
 
 /**
@@ -105,7 +111,7 @@ export default function MembersPage() {
   if (state.status === "error") return <ErrorState code={state.code} onRetry={reload} />;
   if (state.status !== "ready") return <ScreenSkeleton />;
 
-  const { members, spots } = state.data;
+  const { members, spots, maxInviteSpots } = state.data;
   const inviteSpots = spots
     .filter((spot) => spot.is_active)
     .sort((a, b) => compareLabels(a.number, b.number))
@@ -215,6 +221,7 @@ export default function MembersPage() {
         }}
         buildingName={buildingName ?? ""}
         buildingSpots={inviteSpots}
+        maxSpots={maxInviteSpots}
       />
       <ConfirmSheet
         question={pending ? (CONFIRM[pending.action]?.(nameOf(pending.member)) ?? null) : null}

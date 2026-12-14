@@ -2129,6 +2129,11 @@ export interface components {
              */
             max_future_bookings: number;
             /**
+             * Max Spots Per Invite
+             * @default 5
+             */
+            max_spots_per_invite: number;
+            /**
              * Reminder Minutes Before End
              * @default 15
              */
@@ -3502,6 +3507,8 @@ export interface components {
             max_days_ahead?: number | null;
             /** Max Future Bookings */
             max_future_bookings?: number | null;
+            /** Max Spots Per Invite */
+            max_spots_per_invite?: number | null;
             /** Reminder Minutes Before End */
             reminder_minutes_before_end?: number | null;
             /** Overstay Grace Minutes */
