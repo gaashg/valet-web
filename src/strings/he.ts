@@ -36,10 +36,10 @@ export const he = {
   },
 
   offline: {
-    banner: "אין חיבור",
-    detail: "הפעולות יחזרו כשהחיבור יחזור.",
+    banner: "אין חיבור לשרת",
+    detail: "יהיה אפשר לבצע פעולות כשהחיבור לשרת יחזור.",
     pageTitle: "אין חיבור",
-    pageBody: "האפליקציה תתעדכן כשהחיבור יחזור.",
+    pageBody: "האפליקציה תתעדכן כשהחיבור לשרת יחזור.",
   },
 
   // A reload failed and the screen shows what it had (CR-7).
@@ -472,6 +472,7 @@ export const he = {
     from: "משעה",
     to: "עד שעה",
     nextDay: "למחרת",
+    tooFar: (until: string) => `בבניין אפשר לבחור זמן עד ${until}.`,
     quantity: "כמה חניות",
     more: "להוסיף חנייה",
     less: "להוריד חנייה",
