@@ -64,7 +64,7 @@ test("the server is down: says so, and the retry works", async ({ page, seed }) 
 // published meanwhile; twice, the form stops and sends the person to search.
 test("a request that search and the server disagree on stops after one retry", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/requests/new");
-  await expect(page.getByRole("heading", { name: he.requests.newTitle })).toBeVisible();
+  await expect(page.getByRole("heading", { name: he.requests.newHeading(seed.building) })).toBeVisible();
   let searches = 0;
   let requests = 0;
   await page.route("**/api/search**", async (route) => {

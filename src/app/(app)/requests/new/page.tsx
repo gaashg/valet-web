@@ -42,7 +42,9 @@ type FreeFirst = { start: string; end: string; spots: Hit[] };
 export default function NewRequestPage() {
   const router = useRouter();
   const online = useOnline();
-  const limits = limitsOf(useCurrentMe());
+  const me = useCurrentMe();
+  const limits = limitsOf(me);
+  const building = me.memberships.find((m) => m.status === "active")?.building_name;
   const maxQuantity = quantityMax(MAX_QUANTITY, limits);
   // Search's link fills the form when it opens. No link leads here from this form.
   const params = useSearchParams();
@@ -170,7 +172,9 @@ export default function NewRequestPage() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <h1 className="text-[24px] leading-tight font-bold">{he.requests.newTitle}</h1>
+      <h1 className="text-[24px] leading-tight font-bold">
+        {building ? he.requests.newHeading(building) : he.requests.newTitle}
+      </h1>
       <p className="text-[15px] text-muted-foreground">{he.requests.newHelp}</p>
 
       <section className="flex flex-col gap-3.5 rounded-card border-ink bg-surface p-4 shadow-hard-md">

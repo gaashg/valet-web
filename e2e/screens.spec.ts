@@ -61,7 +61,7 @@ test("every resident screen has one h1 and its own title", async ({ page, seed }
     ["/notifications", he.notifications.title, he.notifications.title],
     ["/settings", he.settings.title, he.settings.title],
     ["/requests", he.requests.title, he.requests.title],
-    ["/requests/new", he.requests.newTitle, he.requests.newTitle],
+    ["/requests/new", he.requests.newHeading(seed.building), he.requests.newTitle],
   ] as const;
   for (const [path, heading, title] of screens) {
     await page.goto(path);
@@ -243,7 +243,7 @@ test.describe("nothing free", () => {
 
     // Avi has no spot.
     await loginAs(page, seed, "avi", "/requests/new");
-    await expect(page.getByRole("heading", { name: he.requests.newTitle })).toBeVisible();
+    await expect(page.getByRole("heading", { name: he.requests.newHeading(seed.building) })).toBeVisible();
     await expectPhoneLayout(page);
     await expectAccessible(page);
     await page.getByRole("button", { name: he.requests.send }).click();
