@@ -208,6 +208,23 @@ test("an invite link stays until it is sent, or the admin confirms leaving it", 
   await expect(sheet).toHaveCount(0);
 });
 
+// The owner, 2026-12-14: only the switch itself changes a setting, not a tap on its text.
+test("a setting's switch changes only when the switch is pressed", async ({ page, seed }) => {
+  await loginAs(page, seed, "dana", "/settings");
+  const guestVacated = page.getByRole("switch", { name: he.settings.guestVacated });
+  await expect(guestVacated).toHaveAccessibleDescription(he.settings.guestVacatedHelp);
+  const before = await guestVacated.getAttribute("aria-checked");
+  await page.getByText(he.settings.guestVacated, { exact: true }).click();
+  await page.getByText(he.settings.guestVacatedHelp, { exact: true }).click();
+  await expect(guestVacated).toHaveAttribute("aria-checked", before!);
+  const saved = page.waitForResponse(
+    (response) => response.url().includes("/api/profile/notifications") && response.request().method() === "PATCH",
+  );
+  await guestVacated.click();
+  expect((await saved).ok()).toBe(true);
+  await expect(guestVacated).toHaveAttribute("aria-checked", before === "true" ? "false" : "true");
+});
+
 // CR-8: suspended while the app is open, the next screen says why, not "something went wrong".
 test("a resident suspended while the app is open is sent to the inactive screen", async ({ browser, page, seed }) => {
   const other = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
