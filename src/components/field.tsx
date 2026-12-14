@@ -21,10 +21,13 @@ type FieldProps = React.ComponentProps<typeof Input> & {
   error?: string | null;
   /** Required, and says so next to the label. Screen readers hear it from `required`. */
   markRequired?: boolean;
+  /** Marked wrong, with the message shown elsewhere: `describedBy` names it. */
+  invalid?: boolean;
+  describedBy?: string;
 };
 
 /** A labelled input with an optional hint and error, linked for screen readers. */
-export function Field({ label, hint, error, id, markRequired, ...props }: FieldProps) {
+export function Field({ label, hint, error, id, markRequired, invalid, describedBy, ...props }: FieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
@@ -43,8 +46,8 @@ export function Field({ label, hint, error, id, markRequired, ...props }: FieldP
       <Input
         id={inputId}
         required={markRequired || undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
+        aria-invalid={error || invalid ? true : undefined}
+        aria-describedby={[hintId, errorId, describedBy].filter(Boolean).join(" ") || undefined}
         {...props}
       />
       {hint && (

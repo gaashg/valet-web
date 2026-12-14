@@ -152,6 +152,36 @@ test.describe("nothing free", () => {
   });
 });
 
+// The calendar ends at the building's days ahead. A date typed past it is marked on the
+// field as it is chosen, and "send" takes the person there without asking the server.
+test("a date too far ahead is marked on its field, and nothing is sent", async ({ page, seed }) => {
+  let searches = 0;
+  await page.route("**/api/search**", (route) => {
+    searches += 1;
+    return route.continue();
+  });
+  await loginAs(page, seed, "dana", "/requests/new");
+  await page.getByRole("radio", { name: he.search.date }).click();
+  const date = page.getByLabel(he.search.dateField);
+  const last = await date.getAttribute("max");
+  expect(last).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  const after = new Date(`${last}T12:00:00Z`);
+  after.setUTCDate(after.getUTCDate() + 1);
+
+  await date.fill(after.toISOString().slice(0, 10));
+  await expect(date).toHaveAttribute("aria-invalid", "true");
+  const [tooFar = ""] = he.search.tooFar("|").split("|");
+  await expect(date).toHaveAccessibleDescription(new RegExp(`^${tooFar}`));
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: he.requests.send }).click();
+  await expect(date).toBeFocused();
+  expect(searches).toBe(0);
+
+  await date.fill(last!);
+  await expect(date).not.toHaveAttribute("aria-invalid", "true");
+});
+
 // CR-7: a reload that fails keeps the screen, says it may be old, and retries.
 test("a failed refresh keeps the screen and offers to try again", async ({ page, seed }) => {
   await loginAs(page, seed, "dana", "/history");

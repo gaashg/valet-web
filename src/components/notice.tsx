@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 const tones = {
   info: { className: "bg-chip", Icon: InfoIcon },
   success: { className: "bg-free", Icon: CircleCheckIcon },
-  error: { className: "bg-surface text-danger", Icon: CircleAlertIcon },
+  // Red text and a red line, in every theme: an error must not look like the form.
+  error: { className: "bg-surface text-danger border-danger flat:border-2", Icon: CircleAlertIcon },
 } as const;
 
 /** A boxed message. The icon backs up the colour (design 11.3). */
@@ -34,7 +35,7 @@ export function Notice({
       className={cn("flex items-start gap-2 rounded-small border-ink p-3 text-[15px] font-semibold", toneClass, className)}
     >
       <Icon className="mt-0.5 size-5 shrink-0" strokeWidth={2.6} aria-hidden />
-      <div className="text-foreground">{children}</div>
+      <div className={tone === "error" ? "text-danger" : "text-foreground"}>{children}</div>
     </div>
   );
 }

@@ -188,9 +188,16 @@ test("search asks once for a time typed in steps", async ({ page, seed }) => {
   page.on("request", (request) => {
     if (/\/api\/search\?/.test(request.url())) asked.push(request.url());
   });
-  const from = page.getByLabel(he.search.from);
+  // The end, typed in steps an hour and a bit after the start: a period the building
+  // allows at any hour, so the fields' own check doesn't stop the search.
+  const [hours = 0, minutes = 0] = (await page.getByLabel(he.search.from).inputValue()).split(":").map(Number);
+  const later = (by: number) => {
+    const at = (hours * 60 + minutes + by) % (24 * 60);
+    return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`;
+  };
+  const to = page.getByLabel(he.search.to);
   const last = page.waitForResponse(/\/api\/search\?/);
-  for (const time of ["10:00", "10:10", "10:20", "10:30"]) await from.fill(time);
+  for (const by of [60, 70, 80, 90]) await to.fill(later(by));
   await last;
   expect(asked).toHaveLength(1);
 });

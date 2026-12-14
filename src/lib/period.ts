@@ -7,7 +7,22 @@
 //
 // Additional terms under Section 7(b): see the NOTICE file.
 
-import { addDays, addMinutes, floorSlot, formatTime, localDate, type LocalDate, type LocalTime } from "@/lib/time";
+import { untilLabel } from "@/lib/bookings";
+import { type Limits } from "@/lib/limits";
+import {
+  addDays,
+  addMinutes,
+  floorSlot,
+  formatTime,
+  isLocalTime,
+  localDate,
+  localPeriod,
+  minutesBetween,
+  SLOT_MINUTES,
+  type LocalDate,
+  type LocalTime,
+} from "@/lib/time";
+import { he } from "@/strings/he";
 
 /** The period fields of search and the request form (components/period-fields.tsx). */
 export type Day = "today" | "tomorrow" | "date";
@@ -47,4 +62,52 @@ export function requestPeriod(now: Date, draft: { start?: Date; end?: Date }, mi
   const date = localDate(start);
   const day = dayOf(date, today);
   return { day, date: day === "date" ? date : addDays(today, 2), from: formatTime(start), to: formatTime(end) };
+}
+
+/** The latest end the building allows: its days ahead, counted from this slot (design 7.1). */
+export function farthestEnd(now: Date, limits: Limits): Date {
+  return addMinutes(floorSlot(now), limits.max_days_ahead * 24 * 60);
+}
+
+/** The last date the date field offers: the day of the last slot before the farthest end. */
+export function lastDate(now: Date, limits: Limits): LocalDate {
+  return localDate(addMinutes(farthestEnd(now, limits), -SLOT_MINUTES));
+}
+
+export type PeriodField = "date" | "from" | "to";
+
+/** What is wrong with the fields, and which of them to mark. */
+export type PeriodProblem = { fields: PeriodField[]; message: string };
+
+/**
+ * What the API would refuse in the fields, checked as they change, so the error shows
+ * on the field: a date before today or past the building's days ahead, a period that
+ * has ended, one longer than the longest booking, one that ends too far ahead, and for
+ * a request (`startsAhead`), a start that has passed. Null when nothing is wrong, or
+ * when a field is still empty. The checks and their order are the API's (booking_period).
+ */
+export function periodProblem(
+  value: PeriodValue,
+  today: LocalDate,
+  now: Date,
+  limits: Limits,
+  startsAhead = false,
+): PeriodProblem | null {
+  const farthest = farthestEnd(now, limits);
+  const tooFar = he.search.tooFar(untilLabel(farthest, now));
+  const date = chosenDate(value, today);
+  if (value.day === "date" && date) {
+    if (date < today) return { fields: ["date"], message: he.errors.IN_THE_PAST };
+    if (date > lastDate(now, limits)) return { fields: ["date"], message: tooFar };
+  }
+  if (!date || !isLocalTime(value.from) || !isLocalTime(value.to)) return null;
+  const { start, end } = localPeriod(date, value.from, value.to);
+  if (end <= now) return { fields: ["from", "to"], message: he.errors.IN_THE_PAST };
+  const begins = start > floorSlot(now) ? start : floorSlot(now);
+  if (minutesBetween(begins, end) > limits.max_booking_minutes) {
+    return { fields: ["from", "to"], message: he.errors.BOOKING_TOO_LONG };
+  }
+  if (end > farthest) return { fields: start >= farthest ? ["from", "to"] : ["to"], message: tooFar };
+  if (startsAhead && start <= now) return { fields: ["from"], message: he.errors.REQUEST_STARTED };
+  return null;
 }

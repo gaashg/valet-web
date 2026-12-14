@@ -26,7 +26,7 @@ import { placeOf, SEARCH_WINDOW_MINUTES, timesLabel } from "@/lib/bookings";
 import { limitsOf, quantityMax, windowMinutes } from "@/lib/limits";
 import { useOnline } from "@/lib/online";
 import { newRequestHref } from "@/lib/requests";
-import { chosenDate, dayOf, searchPeriod } from "@/lib/period";
+import { chosenDate, dayOf, lastDate, periodProblem, searchPeriod } from "@/lib/period";
 import { formatTime, isLocalTime, localDate, localPeriod, minutesBetween } from "@/lib/time";
 import { useDebounced } from "@/lib/use-debounced";
 import { useLoad } from "@/lib/use-load";
@@ -51,7 +51,7 @@ export default function SearchPage() {
   const online = useOnline();
   const limits = limitsOf(useCurrentMe());
   const minutes = windowMinutes(SEARCH_WINDOW_MINUTES, limits);
-  const { today, value: when, change: setWhen } = usePeriod((now) => searchPeriod(now, minutes));
+  const { now, today, value: when, change: setWhen } = usePeriod((at) => searchPeriod(at, minutes));
   const [quantity, setQuantity] = useState(1);
   const [version, setVersion] = useState(0);
   const [selection, setSelection] = useState<{ key: string; ids: string[] }>({ key: "", ids: [] });
@@ -60,7 +60,9 @@ export default function SearchPage() {
   const date = chosenDate(when, today);
   const period =
     date && isLocalTime(when.from) && isLocalTime(when.to) ? localPeriod(date, when.from, when.to) : null;
-  const query = period ? `${period.start.toISOString()}|${period.end.toISOString()}` : "";
+  // What the API would refuse is shown on the fields, and not asked.
+  const problem = periodProblem(when, today, now, limits);
+  const query = period && !problem ? `${period.start.toISOString()}|${period.end.toISOString()}` : "";
   const key = `${query}|${version}`;
   const asked = useDebounced(query, TYPING_PAUSE_MS);
 
@@ -106,13 +108,19 @@ export default function SearchPage() {
       <h1 className="text-[24px] leading-tight font-bold">{he.search.title}</h1>
 
       <section className="flex flex-col gap-3.5 rounded-card border-ink bg-surface p-4 shadow-hard-md">
-        <PeriodFields today={today} value={when} onChange={setWhen} />
+        <PeriodFields
+          today={today}
+          lastDate={lastDate(now, limits)}
+          value={when}
+          problem={problem}
+          onChange={setWhen}
+        />
         <QuantityPicker value={quantity} max={quantityMax(MAX_QUANTITY, limits)} onChange={changeQuantity} />
       </section>
 
       {!period ? (
         <Notice tone="error">{he.common.required}</Notice>
-      ) : state.status === "loading" ? (
+      ) : problem ? null : state.status === "loading" ? (
         <div className="flex flex-col gap-3" aria-busy="true">
           <span className="sr-only">{he.common.loading}</span>
           <Skeleton className="h-20" />

@@ -29,7 +29,7 @@ import { periodLabel, SEARCH_WINDOW_MINUTES } from "@/lib/bookings";
 import { limitsOf, quantityMax, windowMinutes } from "@/lib/limits";
 import { useOnline } from "@/lib/online";
 import { draftFromSearch, MAX_QUANTITY, NOTE_LENGTH } from "@/lib/requests";
-import { chosenDate, requestPeriod } from "@/lib/period";
+import { chosenDate, lastDate, periodProblem, requestPeriod } from "@/lib/period";
 import { isLocalTime, localPeriod } from "@/lib/time";
 import { he } from "@/strings/he";
 
@@ -64,6 +64,8 @@ export default function NewRequestPage() {
   const date = chosenDate(when, today);
   const period =
     date && isLocalTime(when.from) && isLocalTime(when.to) ? localPeriod(date, when.from, when.to) : null;
+  // Checked as the fields change, and shown on them; a request must also start ahead.
+  const problem = periodProblem(when, today, now, limits, true);
 
   function change(next: () => void) {
     next();
@@ -112,8 +114,13 @@ export default function NewRequestPage() {
     setFreeFirst({ start: answer.data.start, end: answer.data.end, spots: full.slice(0, quantity) });
   }
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (problem) {
+      // The message is on the field: take the person there.
+      event.currentTarget.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     setToSearch(false);
@@ -167,7 +174,13 @@ export default function NewRequestPage() {
       <p className="text-[15px] text-muted-foreground">{he.requests.newHelp}</p>
 
       <section className="flex flex-col gap-3.5 rounded-card border-ink bg-surface p-4 shadow-hard-md">
-        <PeriodFields today={today} value={when} onChange={(value) => change(() => setWhen(value))} />
+        <PeriodFields
+          today={today}
+          lastDate={lastDate(now, limits)}
+          value={when}
+          problem={problem}
+          onChange={(value) => change(() => setWhen(value))}
+        />
         <QuantityPicker value={quantity} max={maxQuantity} onChange={(value) => change(() => setQuantity(value))} />
         <div className="flex flex-col gap-2">
           <Label htmlFor="request-note">{he.requests.noteField}</Label>
