@@ -439,6 +439,16 @@
               }
             }
           },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1410,6 +1420,61 @@
           },
           "503": {
             "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/email-change/not-me": {
+      "post": {
+        "tags": [
+          "email change"
+        ],
+        "summary": "Not Me",
+        "description": "Block the account: the change wasn't its holder's. Its sessions end, no one can log\nin, and nothing more is sent to it until a building admin's one-time link opens it.\nThe building admins and the system admin are told. 400 INVALID_LINK if the link was\nused, a later change replaced it, or the change was over 7 days ago.",
+        "operationId": "not_me_api_email_change_not_me_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -11301,6 +11366,12 @@
             "type": "string",
             "format": "date-time",
             "title": "Status Changed At"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked",
+            "description": "The old address blocked the account with \"not me\" after an email change; a one-time email link opens it (decision 31).",
+            "default": false
           }
         },
         "type": "object",

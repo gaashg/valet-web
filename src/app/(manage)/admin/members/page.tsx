@@ -206,6 +206,7 @@ export default function MembersPage() {
                   <bdi dir="ltr">{member.phone}</bdi>
                 </p>
               )}
+              {member.blocked && <p className="text-[13px] font-bold text-danger">{he.admin.members.blocked}</p>}
               {member.user_id !== me.user_id && member.role === "building_admin" && (
                 <p className="text-[13px] text-muted-foreground">{he.admin.members.adminNote}</p>
               )}

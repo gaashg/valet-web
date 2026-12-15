@@ -23,6 +23,7 @@ import {
   open,
   type Seed,
   test,
+  tokenFor,
 } from "./fixtures";
 
 // Changing the account's email (open issue 30).
@@ -138,4 +139,73 @@ test("with no access to the old address, the committee's one-time link changes i
   await page.goto("/admin/settings/log");
   await expect(page.getByText(he.admin.log.actions["profile.email_link"]!).first()).toBeVisible();
   await dropSession(page);
+});
+
+test('"not me" from the old address blocks the account until the committee\'s link opens it', async ({
+  browser,
+  page,
+  seed,
+}) => {
+  // Dana's address changes, by a code from each address.
+  const auth = { authorization: `Bearer ${await tokenFor(page, seed, "dana")}` };
+  expect((await page.request.post("/api/me/email/codes", { headers: auth, data: { email: NEW } })).ok()).toBe(true);
+  const old_code = (await lastMail(page, seed.people.dana)).code;
+  const new_code = (await lastMail(page, NEW)).code;
+  const changed = await page.request.post("/api/me/email", { headers: auth, data: { email: NEW, old_code, new_code } });
+  expect(changed.ok()).toBe(true);
+
+  // The old address's notice has the link; the new one's doesn't.
+  const link = (await lastMail(page, seed.people.dana)).text.match(/https?:\/\/\S+\/not-me#[A-Za-z0-9_-]{43}/)?.[0];
+  expect(link).toBeTruthy();
+  expect((await lastMail(page, NEW)).text).not.toContain("/not-me#");
+  const url = new URL(link!);
+
+  // Opening the link does nothing; the button blocks.
+  const phone = await browser.newContext({ baseURL: E2E_WEB, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+  const owner = await phone.newPage();
+  await owner.goto(url.pathname + url.hash);
+  await expect(owner.getByRole("heading", { name: he.notMe.title })).toBeVisible();
+  await expect(owner).toHaveURL(/\/not-me$/);
+  for (const line of he.notMe.effects) await expect(owner.getByText(line)).toBeVisible();
+  await expectAccessible(owner);
+  await expectHeadings(owner);
+  await expectPhoneLayout(owner);
+  await owner.getByRole("button", { name: he.notMe.button }).click();
+  await expect(owner.getByRole("heading", { name: he.notMe.doneTitle })).toBeVisible();
+  await expectAccessible(owner);
+
+  // Used once: the page asks the server only on the button.
+  await owner.goto("/about");
+  await owner.goto(url.pathname + url.hash);
+  await owner.getByRole("button", { name: he.notMe.button }).click();
+  await expect(owner.getByText(he.notMe.invalid)).toBeVisible();
+  await phone.close();
+
+  // The new address no longer logs in, and says why.
+  await open(page, "/login");
+  await page.getByLabel(he.fields.email).fill(NEW);
+  await page.getByLabel(he.fields.password).fill(seed.password);
+  await page.getByRole("button", { name: he.login.submit }).click();
+  await expect(page.getByText(he.errors.ACCOUNT_BLOCKED)).toBeVisible();
+
+  // The committee sees it, and its one-time link opens the account with the same address.
+  await loginAs(page, seed, "avi", "/admin/members");
+  const dana = page.getByRole("listitem").filter({ hasText: "דנה" });
+  await expect(dana.getByText(he.admin.members.blocked)).toBeVisible();
+  await expectAccessible(page);
+  await dana.getByRole("button", { name: he.admin.members.emailLink.button }).click();
+  await page.getByRole("dialog").getByRole("button", { name: he.admin.members.emailLink.create }).click();
+  const opening = await page.getByRole("dialog").locator("p[dir=ltr]").textContent();
+  await page.getByRole("button", { name: he.admin.members.emailLink.finished }).click();
+  await dropSession(page);
+
+  await page.goto(opening!);
+  await page.getByLabel(he.emailChange.newEmail).fill(NEW);
+  const sent = page.waitForResponse("**/api/email-change/code");
+  await page.getByRole("button", { name: he.emailChange.sendCode }).click();
+  await sent;
+  await page.getByLabel(he.emailChange.code).fill((await lastMail(page, NEW)).code);
+  await page.getByRole("button", { name: he.emailChange.submit }).click();
+  await expect(page.getByRole("heading", { name: he.emailChange.doneTitle })).toBeVisible();
+  await loginWith(page, seed, NEW);
 });

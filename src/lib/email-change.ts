@@ -7,7 +7,8 @@
 //
 // Additional terms under Section 7(b): see the NOTICE file.
 
-/** The committee's one-time link: /email-change#<token>, 43 URL-safe characters. */
+/** The committee's one-time link, /email-change#<token>, and the old address's "not me"
+ * link, /not-me#<token>: 43 URL-safe characters. */
 const LINK_TOKEN = /^[A-Za-z0-9_-]{20,100}$/;
 
 /** The token in the link's fragment, or null when it isn't one. */

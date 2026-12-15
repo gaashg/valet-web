@@ -46,7 +46,9 @@ src/
     (auth)/             screens without the tab bar: welcome, login, signup (3 steps),
                         invite, auth/confirm, pending, inactive, reset-password, consent
                         (agree to the privacy policy, DR-16), email-change (a new
-                        address from an admin's one-time link, /email-change#<token>)
+                        address from an admin's one-time link, /email-change#<token>; it
+                        also opens a blocked account), not-me (the old address's link
+                        after a change, /not-me#<token>: blocks the account, decision 31)
     (app)/              the app shell (header + tabs) for active residents: /, /search,
                         /my-spot, /history, /notifications (the bell), /settings,
                         /occupied/[id] (a "my spot is taken" report), /requests (building
@@ -118,7 +120,8 @@ src/
     privacy.ts          needsConsent() against /api/me's privacy_current, the policy's
                         block types
     invite.ts           the invite token, kept across the email round trip
-    email-change.ts     emailLinkToken(): the token in an email-change link's fragment
+    email-change.ts     emailLinkToken(): the token in an email-change or not-me link's
+                        fragment
     admin.ts            admin helpers: adminBuilding(me), plan polygons and marks (move,
                         resize, unsaved drafts), wa.me links
     leave-guard.ts      useLeaveGuard(question): unsaved work warns on closing the tab, and
