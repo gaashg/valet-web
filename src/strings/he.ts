@@ -768,9 +768,12 @@ export const he = {
     // The requester's own request: what was asked, with no "אשמח" and no name of their own.
     myRequest: "הבקשה שלי",
     myAsk: (quantity: number) => (quantity === 1 ? "חנייה אחת" : `${quantity} חניות`),
-    // Position as a word and total as a digit, as in the home mockup.
-    cardLabel: (position: string, total: number) =>
-      `בקשה מהבניין, ${position} מתוך ${total}`,
+    // Home's card: its heading, then the position as a word and the total as a digit,
+    // as in the home mockup.
+    cardLabel: (heading: string, position: string, total: number) =>
+      `${heading}, ${position} מתוך ${total}`,
+    // Home's card on the resident's own request (decision 32).
+    openMine: "לפרטים ולביטול",
     more: (count: number) =>
       count === 1 ? "ועוד בקשה" : `ועוד ${count} בקשות`,
     ask: (quantity: number, name: string) =>

@@ -77,8 +77,8 @@ async function loadHome(limits: Limits): Promise<ApiResult<Home>> {
 
 // Home (design 12.5.1, docs/mockups/home-toy-v3.html): the running booking, a request
 // from the building, what is free now, then publish and "taken". Search is in the
-// header and the tab bar. Requests from the building reach only owners, so only they
-// load the request card. An open "taken" report gets a red card on top (open issue 8),
+// header and the tab bar. The request card shows everyone their own open requests, and
+// owners also the building's (decision 32). An open "taken" report gets a red card on top (open issue 8),
 // for whoever the API returns it to.
 export default function HomePage() {
   const me = useCurrentMe();
@@ -121,7 +121,8 @@ export default function HomePage() {
         ))
       )}
 
-      {owner && <RequestCard />}
+      {/* Everyone sees their own open requests here; owners also see the building's (decision 32). */}
+      <RequestCard />
 
       {state.status === "ready" ? (
         <FreeNow free={state.data.free} onBook={setPlan} />

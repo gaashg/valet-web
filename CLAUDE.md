@@ -85,7 +85,8 @@ src/
     contact-buttons.tsx WhatsApp, SMS and call for the other side of a booking
     period-fields.tsx   day chips, from and to, and the quantity picker (search, requests)
     offer-sheet.tsx     "החנייה שלי פנויה": pick the spot, confirm, publish and book at once
-    request-card.tsx    home's card for requests from the building
+    request-card.tsx    home's card for requests: my own open ones first (everyone), then
+                        the building's (owners)
     share-sheet.tsx     share a guest link or remind the guest; SharePanel inside book-sheet
     guest-page.tsx      the guest's screen: spots, the plan, arrival, "חניתי כאן", "פיניתי"
     switch-row.tsx      an on/off setting row

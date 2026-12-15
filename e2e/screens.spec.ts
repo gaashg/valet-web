@@ -312,9 +312,25 @@ test.describe("nothing free", () => {
     await expectAccessible(page);
   });
 
-  test("the requester sees the request as their own, and a cancelled one only as cancelled", async ({ page, seed }) => {
+  test("the requester finds their request on home, opens it, and a cancelled one shows only as cancelled", async ({
+    page,
+    seed,
+  }) => {
+    // Avi has no spot.
     await loginAs(page, seed, "avi", "/requests/new");
     await page.getByRole("button", { name: he.requests.send }).click();
+    await expect(page.getByText(he.requests.waiting)).toBeVisible();
+
+    // Home's request card shows it as theirs, with no "my spot is free" (decision 32).
+    await page.getByRole("link", { name: he.nav.home }).click();
+    const card = page.getByRole("region", { name: he.requests.cardLabel(he.requests.myRequest, "אחת", 1) });
+    await expect(card.getByRole("link", { name: "חנייה אחת" })).toBeVisible();
+    await expect(card.getByText(he.requests.noneYet)).toBeVisible();
+    await expect(card.getByRole("button", { name: he.requests.offer })).toHaveCount(0);
+    await expectAccessible(page);
+    await expectPhoneLayout(page);
+    await card.getByRole("link", { name: he.requests.openMine }).click();
+
     await expect(page.getByText(he.requests.waiting)).toBeVisible();
     await expect(page.getByText(he.requests.myRequest)).toBeVisible();
     await expect(page.getByText(he.requests.fromBuilding)).toHaveCount(0);
@@ -328,6 +344,11 @@ test.describe("nothing free", () => {
     await expect(page.getByRole("region", { name: he.requests.progressLabel })).toHaveCount(0);
     await expect(page.getByText(he.requests.noneYet)).toHaveCount(0);
     await expectAccessible(page);
+
+    // Home no longer shows it.
+    await page.getByRole("link", { name: he.nav.home }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(he.requests.myRequest)).toHaveCount(0);
   });
 
   // Open issue 8: a red card on home while a report is open.
