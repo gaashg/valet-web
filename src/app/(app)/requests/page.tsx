@@ -25,7 +25,7 @@ import { messageFor } from "@/lib/api/messages";
 import { periodLabel } from "@/lib/bookings";
 import { whenLabel } from "@/lib/notifications";
 import { useOnline } from "@/lib/online";
-import { progressText, requestTitle, type ParkingRequest } from "@/lib/requests";
+import { myRequestTitle, progressText, requestTitle, type ParkingRequest } from "@/lib/requests";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { he } from "@/strings/he";
@@ -89,7 +89,7 @@ export default function RequestsPage() {
               href={`/requests/${request.id}`}
               className="flex flex-col gap-2 rounded-card border-ink bg-surface px-4 py-3 text-foreground no-underline shadow-hard-md"
             >
-              <span className="text-[18px] leading-snug font-semibold">{requestTitle(request)}</span>
+              <span className="text-[18px] leading-snug font-semibold">{myRequestTitle(request)}</span>
               <span className="flex flex-wrap items-center gap-2.5">
                 <PeriodChip request={request} now={now} />
                 <span className="text-[14px] font-semibold">{progressText(request.found, request.quantity)}</span>

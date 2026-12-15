@@ -12,7 +12,7 @@ import type { Metadata } from "next";
 import { he } from "@/strings/he";
 
 // The screen's name in the browser tab and for screen readers (CR-24).
-export const metadata: Metadata = { title: he.requests.fromBuilding };
+export const metadata: Metadata = { title: he.requests.pageTitle };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

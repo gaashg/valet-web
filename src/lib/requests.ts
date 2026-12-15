@@ -32,6 +32,11 @@ export function requestTitle(request: { quantity: number; name: string }): strin
   return he.requests.ask(request.quantity, request.name);
 }
 
+/** The requester's own request, without their own name. */
+export function myRequestTitle(request: { quantity: number }): string {
+  return he.requests.myAsk(request.quantity);
+}
+
 /** "אחת מתוך שתיים", or that nothing was found yet. */
 export function progressText(found: number, quantity: number): string {
   return found === 0 ? he.requests.noneYet : he.requests.progress(countWord(found), countWord(quantity));

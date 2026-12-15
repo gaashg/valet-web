@@ -32,6 +32,7 @@ import {
   offerFromSearch,
   POLL_MS,
   progressText,
+  myRequestTitle,
   requestTitle,
   type ParkingRequest,
   type RequestSpot,
@@ -77,12 +78,13 @@ export default function RequestPage() {
   );
 }
 
-function Header({ request }: { request: ParkingRequest }) {
+/** The requester sees their own request as theirs; an owner, as one from the building. */
+function Header({ request, mine = false }: { request: ParkingRequest; mine?: boolean }) {
   const now = useNow();
   return (
     <section className="flex flex-col gap-2 rounded-card border-ink bg-surface px-4 pt-2.5 pb-4 shadow-hard-lg">
-      <span className="text-[13px] text-muted-foreground">{he.requests.fromBuilding}</span>
-      <h1 className="text-[22px] leading-[1.35] font-bold">{requestTitle(request)}</h1>
+      <span className="text-[13px] text-muted-foreground">{mine ? he.requests.myRequest : he.requests.fromBuilding}</span>
+      <h1 className="text-[22px] leading-[1.35] font-bold">{mine ? myRequestTitle(request) : requestTitle(request)}</h1>
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="inline-flex h-[30px] items-center gap-1.5 rounded-full border-2 border-ink bg-chip px-3 text-[13px] font-semibold">
           <CalendarIcon className="size-3.5" strokeWidth={2.4} aria-hidden />
@@ -162,18 +164,22 @@ function RequesterView({ request, onChange }: { request: ParkingRequest; onChang
 
   return (
     <>
-      <Header request={request} />
+      <Header request={request} mine />
 
-      <section
-        aria-label={he.requests.progressLabel}
-        className="flex flex-col gap-1.5 rounded-card border-ink bg-surface px-4 py-3.5 shadow-hard-md"
-      >
-        <p className="text-[24px] leading-tight font-bold" aria-live="polite">
-          {progressText(request.found, request.quantity)}
-        </p>
-        {open && <p className="text-[14px] text-muted-foreground">{he.requests.sentTo(request.sent_to)}</p>}
-        {open && request.found === 0 && <p className="text-[14px] text-muted-foreground">{he.requests.waiting}</p>}
-      </section>
+      {/* A closed request with nothing found says only how it ended (below): "not found yet"
+          next to "cancelled" reads as two answers. */}
+      {(open || request.found > 0) && (
+        <section
+          aria-label={he.requests.progressLabel}
+          className="flex flex-col gap-1.5 rounded-card border-ink bg-surface px-4 py-3.5 shadow-hard-md"
+        >
+          <p className="text-[24px] leading-tight font-bold" aria-live="polite">
+            {progressText(request.found, request.quantity)}
+          </p>
+          {open && <p className="text-[14px] text-muted-foreground">{he.requests.sentTo(request.sent_to)}</p>}
+          {open && request.found === 0 && <p className="text-[14px] text-muted-foreground">{he.requests.waiting}</p>}
+        </section>
+      )}
 
       {!open && <Notice tone={request.status === "filled" ? "success" : "info"}>{closedText(request.status)}</Notice>}
 

@@ -312,6 +312,24 @@ test.describe("nothing free", () => {
     await expectAccessible(page);
   });
 
+  test("the requester sees the request as their own, and a cancelled one only as cancelled", async ({ page, seed }) => {
+    await loginAs(page, seed, "avi", "/requests/new");
+    await page.getByRole("button", { name: he.requests.send }).click();
+    await expect(page.getByText(he.requests.waiting)).toBeVisible();
+    await expect(page.getByText(he.requests.myRequest)).toBeVisible();
+    await expect(page.getByText(he.requests.fromBuilding)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).not.toContainText("אבי");
+
+    await page.getByRole("button", { name: he.requests.cancel }).click();
+    await page.getByRole("dialog").getByRole("button", { name: he.requests.cancelConfirm }).click();
+    // The page's own line (the toast says it too).
+    await expect(page.getByRole("main").getByText(he.requests.closed.cancelled)).toBeVisible();
+    // No "not found yet" next to "cancelled".
+    await expect(page.getByRole("region", { name: he.requests.progressLabel })).toHaveCount(0);
+    await expect(page.getByText(he.requests.noneYet)).toHaveCount(0);
+    await expectAccessible(page);
+  });
+
   // Open issue 8: a red card on home while a report is open.
   test("an open 'my spot is taken' report shows on home, until it's answered or solved", async ({
     browser,

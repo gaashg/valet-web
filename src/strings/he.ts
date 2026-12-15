@@ -763,6 +763,11 @@ export const he = {
     title: "בקשות מהבניין",
     toSearch: "לחיפוש החניות הפנויות",
     fromBuilding: "בקשה מהבניין",
+    // The request page's tab title: the requester and the owners both open it.
+    pageTitle: "בקשת חנייה",
+    // The requester's own request: what was asked, with no "אשמח" and no name of their own.
+    myRequest: "הבקשה שלי",
+    myAsk: (quantity: number) => (quantity === 1 ? "חנייה אחת" : `${quantity} חניות`),
     // Position as a word and total as a digit, as in the home mockup.
     cardLabel: (position: string, total: number) =>
       `בקשה מהבניין, ${position} מתוך ${total}`,

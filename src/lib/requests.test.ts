@@ -16,6 +16,7 @@ import {
   draftFromSearch,
   newRequestHref,
   offerFromSearch,
+  myRequestTitle,
   progressText,
   requestTitle,
 } from "./requests";
@@ -24,6 +25,11 @@ describe("requestTitle", () => {
   it("asks for one spot or for a number of spots", () => {
     expect(requestTitle({ quantity: 1, name: "דנה" })).toBe("אשמח למצוא חנייה - דנה");
     expect(requestTitle({ quantity: 2, name: "דנה" })).toBe("אשמח למצוא 2 חניות - דנה");
+  });
+
+  it("names no one on the requester's own request", () => {
+    expect(myRequestTitle({ quantity: 1 })).toBe("חנייה אחת");
+    expect(myRequestTitle({ quantity: 3 })).toBe("3 חניות");
   });
 });
 
